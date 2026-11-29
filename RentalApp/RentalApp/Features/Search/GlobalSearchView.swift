@@ -32,7 +32,10 @@ struct SearchTabRoot: View {
 struct GlobalSearchView: View {
 
     @State private var viewModel: GlobalSearchViewModel
+    @State private var variant = DesignVariant.saved(Self.designKey)
     @Environment(AppRouter.self) private var router
+
+    static let designKey = "PurrpertySearchDesign"
 
     init(container: AppContainer) {
         _viewModel = State(initialValue: GlobalSearchViewModel(
@@ -42,9 +45,35 @@ struct GlobalSearchView: View {
     }
 
     var body: some View {
+        Group {
+            switch variant {
+            case .now:
+                systemSearch
+            case .one:
+                SearchDeskDesign(viewModel: viewModel).toolbar(.hidden, for: .navigationBar)
+            case .two:
+                SearchShelvesDesign(viewModel: viewModel).toolbar(.hidden, for: .navigationBar)
+            case .three:
+                SearchSpotlightDesign(viewModel: viewModel).toolbar(.hidden, for: .navigationBar)
+            }
+        }
+        .background { if variant != .now { DSAmbientBackground() } }
+        // Opening a result counts as using the query.
+        .onChange(of: router.paths[.search]?.count ?? 0) { old, new in
+            if new > old, old == 0 { viewModel.commitToRecents() }
+        }
+        #if DEBUG
+        .overlay(alignment: .bottom) {
+            DesignVariantSwitcher(variant: $variant, key: Self.designKey).padding(.bottom, 8)
+        }
+        #endif
+    }
+
+    /// The system design: `.searchable`, scopes and an inset list.
+    private var systemSearch: some View {
         @Bindable var viewModel = viewModel
 
-        List {
+        return List {
             switch viewModel.presentation {
             case .suggestions:
                 suggestionSections
@@ -60,10 +89,6 @@ struct GlobalSearchView: View {
         .navigationSubtitle(resultSummary)
         .searchable(text: $viewModel.text, prompt: "Properties, tenants, requests")
         .onSubmit(of: .search) { viewModel.commitToRecents() }
-        // Opening a result counts as using the query.
-        .onChange(of: router.paths[.search]?.count ?? 0) { old, new in
-            if new > old, old == 0 { viewModel.commitToRecents() }
-        }
         .toolbar {
             if viewModel.presentation == .results {
                 ToolbarItem(placement: .topBarTrailing) {

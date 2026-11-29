@@ -16,6 +16,9 @@ struct ConversationListView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var viewModel: ConversationListViewModel
+    @State private var variant = DesignVariant.saved(Self.designKey)
+
+    static let designKey = "PurrpertyMessagesDesign"
 
     init(container: AppContainer = .shared) {
         _viewModel = State(initialValue: ConversationListViewModel(
@@ -40,14 +43,25 @@ struct ConversationListView: View {
         ZStack {
             DSAmbientBackground()
 
-            ScrollView(showsIndicators: false) {
-                listContent { conversation in
-                    viewModel.open(conversation)
-                    router.push(.conversation(conversationID: conversation.id))
+            switch variant {
+            case .now:
+                ScrollView(showsIndicators: false) {
+                    listContent(onOpen: open)
+                        .padding(DS.Spacing.lg)
                 }
-                .padding(DS.Spacing.lg)
+            case .one:
+                MessagesCardsDesign(viewModel: viewModel, onOpen: open).toolbar(.hidden, for: .navigationBar)
+            case .two:
+                MessagesTriageDesign(viewModel: viewModel, onOpen: open).toolbar(.hidden, for: .navigationBar)
+            case .three:
+                MessagesBubblesDesign(viewModel: viewModel, onOpen: open).toolbar(.hidden, for: .navigationBar)
             }
         }
+        #if DEBUG
+        .overlay(alignment: .bottom) {
+            DesignVariantSwitcher(variant: $variant, key: Self.designKey).padding(.bottom, 8)
+        }
+        #endif
         .task { await viewModel.load() }
         .liveUpdates(container.sync) {
             LiveList.reloadSubscription(topic: .conversations) {
@@ -56,6 +70,11 @@ struct ConversationListView: View {
         }
         .navigationTitle("Messages")
         .navigationSubtitle(viewModel.totalUnread > 0 ? "\(viewModel.totalUnread) unread" : "All caught up")
+    }
+
+    private func open(_ conversation: Conversation) {
+        viewModel.open(conversation)
+        router.push(.conversation(conversationID: conversation.id))
     }
 
     // MARK: Split (iPad)
