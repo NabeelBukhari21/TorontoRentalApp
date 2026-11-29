@@ -167,42 +167,10 @@ struct DSAmbientBackground: View {
         DS.Colors.accentGold.opacity(0.10)
     ]
 
+    /// The page: plain white (warm black at night). The manga look puts
+    /// its colour in panels and Purr, not behind them.
     var body: some View {
-        GeometryReader { proxy in
-            let size = proxy.size
-
-            ZStack {
-                DS.Colors.background
-
-                blob(0, width: size.width * 0.9,
-                     at: CGPoint(x: 0.20, y: -0.32),
-                     in: size)
-                blob(1, width: size.width * 0.8,
-                     at: CGPoint(x: -0.22, y: 0.18),
-                     in: size)
-                blob(2, width: size.width * 0.7,
-                     at: CGPoint(x: 0.15, y: 0.22),
-                     in: size)
-                blob(3, width: size.width * 0.6,
-                     at: CGPoint(x: 0.05, y: 0.40),
-                     in: size)
-            }
-            .blur(radius: 80)
-            .ignoresSafeArea()
-            // Still: a blur this size, moving forever, cost every screen
-            // that sits on it a steady share of the CPU.
-            .drawingGroup()
-        }
-    }
-
-    @ViewBuilder
-    private func blob(_ index: Int, width: CGFloat, at unit: CGPoint, in size: CGSize) -> some View {
-        if colors.indices.contains(index) {
-            Circle()
-                .fill(colors[index])
-                .frame(width: width)
-                .offset(x: size.width * unit.x, y: size.height * unit.y)
-        }
+        DS.Colors.background.ignoresSafeArea()
     }
 }
 

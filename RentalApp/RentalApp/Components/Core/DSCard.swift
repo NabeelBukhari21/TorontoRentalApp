@@ -44,11 +44,7 @@ struct DSCard<Content: View>: View {
         case .elevated:
             content
                 .padding(padding)
-                .background(
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(DS.Colors.surface)
-                )
-                .dsShadow(DS.Shadows.soft)
+                .inkPanel(radius: min(cornerRadius, 22))
 
         case .raised:
             content
@@ -58,14 +54,7 @@ struct DSCard<Content: View>: View {
         case .outlined:
             content
                 .padding(padding)
-                .background(
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(DS.Colors.surfaceSecondary)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .strokeBorder(DS.Colors.outline, lineWidth: 1)
-                )
+                .inkPanel(radius: min(cornerRadius, 22), lift: .flat, line: 2)
         }
     }
 }

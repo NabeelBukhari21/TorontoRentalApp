@@ -65,7 +65,7 @@ struct MaintenanceDetailView: View {
 
                         vendorCard(ticket).dsEntrance(index: 4)
                         commentsCard(ticket).dsEntrance(index: 5)
-                        timelineCard(ticket).dsEntrance(index: 6)
+                        RepairComicStrip(ticket: ticket, events: viewModel.timelineEvents).dsEntrance(index: 6)
                     }
                     .padding(DS.Spacing.lg)
                     .padding(.bottom, DS.Spacing.huge)
@@ -602,24 +602,6 @@ struct MaintenanceDetailView: View {
                     .disabled(viewModel.commentText.isEmpty)
                 }
                 .padding(.top, DS.Spacing.xs)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    // MARK: Timeline
-
-    private func timelineCard(_ ticket: MaintenanceTicket) -> some View {
-        DSCard(style: .raised) {
-            VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                Text("Timeline").dsOverline()
-
-                VStack(spacing: 0) {
-                    let events = viewModel.timelineEvents
-                    ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
-                        TenantTimelineRow(event: event, isLast: index == events.count - 1)
-                    }
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

@@ -33,17 +33,11 @@ struct DSSurfaceModifier: ViewModifier {
     var fill: Color = DS.Colors.surfaceRaised
     var shadow: DSShadowStyle = DS.Shadows.card
 
+    /// Drawn as a manga panel: paper, an ink edge, a hard shadow. `fill`
+    /// and `shadow` are kept for callers; white fills read as paper.
     func body(content: Content) -> some View {
-        content
-            .background(
-                fill,
-                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(DS.Gradients.cardHairline, lineWidth: 1)
-            )
-            .dsShadow(shadow)
+        content.inkPanel(radius: min(cornerRadius, 22),
+                         fill: fill == DS.Colors.surfaceRaised ? DS.Ink.paper : fill)
     }
 }
 
