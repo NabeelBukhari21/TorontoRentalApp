@@ -60,21 +60,10 @@ struct PropertyListView: View {
                     }
                     .dsEntrance(index: 1)
 
-                    // Filter chips.
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: DS.Spacing.sm) {
-                            ForEach(PropertyFilter.allCases) { filter in
-                                DSChip(
-                                    title: filter.rawValue,
-                                    icon: filter.icon,
-                                    isSelected: viewModel.filter == filter
-                                ) {
-                                    viewModel.filter = filter
-                                }
-                            }
-                        }
-                        .padding(.horizontal, 1)
-                    }
+                    // Filter tabs.
+                    SakugaTabs(values: PropertyFilter.allCases, title: \.rawValue,
+                               selection: Binding(get: { viewModel.filter }, set: { viewModel.filter = $0 }))
+                        .padding(.top, 14).padding(.trailing, 5)
                     .dsEntrance(index: 2)
 
                     // Cards.

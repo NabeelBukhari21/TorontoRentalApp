@@ -127,13 +127,11 @@ final class GlobalSearchViewModel {
     // MARK: Controls
 
     func setScope(_ kind: SearchKind?) {
-        // Nil is "All". Tapping the active chip clears it, which is what the
-        // affordance implies.
-        if let kind {
-            scope = scope.contains(kind) ? [] : [kind]
-        } else {
-            scope = []
-        }
+        // Nil is "All". Picking the kind already picked keeps it: a tab,
+        // unlike a chip, doesn't switch off.
+        let picked: Set<SearchKind> = kind.map { [$0] } ?? []
+        guard picked != scope else { return }
+        scope = picked
         selectedIndex = nil
         scheduleSearch()
     }

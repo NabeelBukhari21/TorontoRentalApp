@@ -343,20 +343,10 @@ struct PropertyFormView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             Text("TYPE").dsOverline()
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: DS.Spacing.sm) {
-                    ForEach(PropertyKind.allCases, id: \.self) { kind in
-                        DSChip(
-                            title: kind.rawValue,
-                            icon: kind.icon,
-                            isSelected: viewModel.kind == kind
-                        ) {
-                            withAnimation(DS.Motion.bouncy) { viewModel.kind = kind }
-                        }
-                    }
-                }
-                .padding(.horizontal, 1)
-            }
+            SakugaTabs(values: PropertyKind.allCases, title: \.rawValue,
+                       selection: Binding(get: { viewModel.kind },
+                                          set: { kind in withAnimation(DS.Motion.bouncy) { viewModel.kind = kind } }))
+                .padding(.top, 14).padding(.trailing, 5)
         }
     }
 

@@ -24,10 +24,11 @@ struct DSAvatar: View {
 
         var font: Font {
             switch self {
-            case .small: .system(size: 12, weight: .semibold, design: .rounded)
-            case .medium: .system(size: 16, weight: .semibold, design: .rounded)
-            case .large: .system(size: 22, weight: .bold, design: .rounded)
-            case .xlarge: .system(size: 32, weight: .bold, design: .rounded)
+            // The brand's Fredoka, at a fixed size: the circle doesn't grow.
+            case .small: DS.Typography.brandFixed(12, weight: .semibold)
+            case .medium: DS.Typography.brandFixed(16, weight: .semibold)
+            case .large: DS.Typography.brandFixed(22)
+            case .xlarge: DS.Typography.brandFixed(32)
             }
         }
     }

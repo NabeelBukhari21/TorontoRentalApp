@@ -555,29 +555,38 @@ struct SakugaTabs: View {
     @Binding var selection: Int
     @State private var frames: [Int: CGRect] = [:]
     @State private var lift: CGFloat = 1
+    @Namespace private var raisedSpace
     @Environment(\.sakuga) private var stage
     @Environment(\.feedback) private var feedback
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Up to four short ones share the width; more, or longer words,
+    /// scroll sideways, each as wide as its word (so do any at the largest
+    /// text sizes), rather than shrink the words to fit.
+    private var scrolls: Bool {
+        titles.count > 4 || titles.reduce(0) { $0 + $1.count } > 30 || typeSize.isAccessibilitySize
+    }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(titles.indices, id: \.self) { i in
-                Button { selection = i } label: {
-                    Text(titles[i])
-                        .font(manga(16))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .padding(.horizontal, 4)
-                        .foregroundStyle(selection == i ? SakugaInk.fill : SakugaInk.ink)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 44)
-                        .tracksFrame(Binding(get: { frames[i] ?? .zero }, set: { frames[i] = $0 }))
+        Group {
+            if scrolls {
+                ScrollViewReader { reader in
+                    ScrollView(.horizontal) {
+                        row
+                            // Room for the ears and the drop shadow.
+                            .padding(.top, 20).padding(.bottom, 8).padding(.horizontal, 2)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollClipDisabled()
+                    .padding(.top, -20).padding(.bottom, -8)
+                    .onChange(of: selection, initial: true) { _, i in
+                        withAnimation(DS.Motion.smooth) { reader.scrollTo(i, anchor: .center) }
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selection == i ? .isSelected : [])
+            } else {
+                row
             }
         }
-        .background { raised }
-        .paperCard()
         .animation(.spring(response: 0.36, dampingFraction: 0.62), value: selection)
         .onChange(of: selection) { old, i in
             feedback?.play(.tabSelect)
@@ -594,6 +603,43 @@ struct SakugaTabs: View {
         }
     }
 
+    private var row: some View {
+        HStack(spacing: 0) {
+            ForEach(titles.indices, id: \.self) { i in
+                Button { selection = i } label: {
+                    Text(titles[i])
+                        .font(manga(16))
+                        .lineLimit(1)
+                        .minimumScaleFactor(scrolls ? 1 : 0.7)
+                        .padding(.horizontal, scrolls ? 18 : 4)
+                        .foregroundStyle(selection == i ? SakugaInk.fill : SakugaInk.ink)
+                        .frame(minWidth: scrolls ? 72 : nil, maxWidth: scrolls ? nil : .infinity)
+                        .frame(minHeight: 44)
+                        .background { if selection == i { raised } }
+                        .contentShape(.rect)
+                        .tracksFrame(Binding(get: { frames[i] ?? .zero }, set: { frames[i] = $0 }))
+                }
+                .buttonStyle(.plain)
+                .id(i)
+                .accessibilityAddTraits(selection == i ? .isSelected : [])
+            }
+        }
+        .paperCard()
+    }
+
+    /// The raised tab, with ears. One piece that slides between tabs.
+    private var raised: some View {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(SakugaInk.cherry)
+            .strokeBorder(SakugaInk.ink, lineWidth: 3)
+            .background(alignment: .top) {
+                EarsShape().fill(SakugaInk.cherry).stroke(SakugaInk.ink, lineWidth: 3).frame(width: 54, height: 17).offset(y: -13)
+            }
+            .padding(.vertical, -5)
+            .scaleEffect(y: lift, anchor: .bottom)
+            .matchedGeometryEffect(id: "raised", in: raisedSpace)
+    }
+
     /// Over any set of values.
     init<Value: Equatable>(values: [Value], title: (Value) -> String, selection: Binding<Value>) {
         titles = values.map(title)
@@ -606,22 +652,6 @@ struct SakugaTabs: View {
     init(titles: [String], selection: Binding<Int>) {
         self.titles = titles
         _selection = selection
-    }
-
-    /// The raised tab, with ears. One piece, so it slides.
-    private var raised: some View {
-        GeometryReader { proxy in
-            let w = proxy.size.width / CGFloat(max(titles.count, 1))
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(SakugaInk.cherry)
-                .strokeBorder(SakugaInk.ink, lineWidth: 3)
-                .background(alignment: .top) {
-                    EarsShape().fill(SakugaInk.cherry).stroke(SakugaInk.ink, lineWidth: 3).frame(width: 54, height: 17).offset(y: -13)
-                }
-                .frame(width: w, height: proxy.size.height + 10)
-                .scaleEffect(y: lift, anchor: .bottom)
-                .offset(x: w * CGFloat(selection), y: -5)
-        }
     }
 
     struct EarsShape: Shape {

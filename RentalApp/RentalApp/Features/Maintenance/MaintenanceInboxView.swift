@@ -89,26 +89,11 @@ struct MaintenanceInboxView: View {
             }
             .dsEntrance(index: 1)
 
-            // Priority filter chips.
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: DS.Spacing.sm) {
-                    DSChip(title: "All", isSelected: viewModel.priorityFilter == nil) {
-                        viewModel.priorityFilter = nil
-                    }
-
-                    ForEach(TicketPriority.allCases) { priority in
-                        DSChip(
-                            title: priority.title,
-                            icon: priority.icon,
-                            isSelected: viewModel.priorityFilter == priority
-                        ) {
-                            viewModel.priorityFilter =
-                                viewModel.priorityFilter == priority ? nil : priority
-                        }
-                    }
-                }
-                .padding(.horizontal, 1)
-            }
+            // Priority filter tabs.
+            SakugaTabs(values: [nil] + TicketPriority.allCases.map(Optional.some),
+                       title: { $0?.title ?? "All" },
+                       selection: Binding(get: { viewModel.priorityFilter }, set: { viewModel.priorityFilter = $0 }))
+                .padding(.top, 14).padding(.trailing, 5)
             .dsEntrance(index: 2)
         }
         .padding(.horizontal, DS.Spacing.lg)

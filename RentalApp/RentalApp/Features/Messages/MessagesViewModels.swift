@@ -28,6 +28,26 @@ final class ConversationListViewModel {
     }
     var selectedConversationID: String?
 
+    /// The list's one filter: everyone, one role, or unread only.
+    var inboxFilter: InboxFilter {
+        get {
+            if unreadOnly { return .unread }
+            switch roleFilter {
+            case .tenant: return .tenants
+            case .vendor: return .vendors
+            case nil: return .all
+            }
+        }
+        set {
+            roleFilter = switch newValue {
+            case .tenants: .tenant
+            case .vendors: .vendor
+            case .all, .unread: nil
+            }
+            unreadOnly = newValue == .unread
+        }
+    }
+
     private(set) var list: AsyncListModel<Conversation>!
     private(set) var totalUnread = 0
     private(set) var unreadNotifications = 0
@@ -93,6 +113,20 @@ final class ConversationListViewModel {
                 guard !Task.isCancelled else { return }
             }
             await self?.list.reload()
+        }
+    }
+}
+
+/// What the conversation list shows.
+enum InboxFilter: CaseIterable, Equatable {
+    case all, tenants, vendors, unread
+
+    var title: String {
+        switch self {
+        case .all: "All"
+        case .tenants: "Tenants"
+        case .vendors: "Vendors"
+        case .unread: "Unread"
         }
     }
 }

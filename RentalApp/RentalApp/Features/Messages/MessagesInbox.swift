@@ -24,7 +24,10 @@ struct ConversationAvatar: View {
 
     var body: some View {
         let unread = highlightsUnread && conversation.unreadCount > 0
-        DSAvatar(name: conversation.name, size: size, status: conversation.isOnline ? .success : nil)
+        // The ring's full width: the avatar, a gap, and the ring itself.
+        let ring = size.diameter + 6
+        let dot = max(10, size.diameter * 0.24)
+        DSAvatar(name: conversation.name, size: size)
             .padding(3)
             .overlay(
                 Circle().strokeBorder(
@@ -34,6 +37,21 @@ struct ConversationAvatar: View {
                     lineWidth: unread ? 3 : 2
                 )
             )
+            // On top of the ring, sitting on its edge at the lower right,
+            // so the ring never cuts through it.
+            .overlay {
+                if conversation.isOnline {
+                    Circle()
+                        .fill(DSAccent.mint.fill)
+                        .overlay(Circle().strokeBorder(DS.Colors.surfaceRaised, lineWidth: 2.5))
+                        .frame(width: dot, height: dot)
+                        .offset(x: ring / 2 * 0.707, y: ring / 2 * 0.707)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(width: ring, height: ring)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(conversation.isOnline ? "\(conversation.name), online" : conversation.name)
     }
 }
 
@@ -55,47 +73,14 @@ struct PawUnreadBadge: View {
     }
 }
 
-/// The role filter, as chips with a count each.
-struct MessageFilterChips: View {
-    let viewModel: ConversationListViewModel
+/// Everyone, tenants, vendors or unread, as the app's eared tabs.
+struct MessageFilterTabs: View {
+    @Bindable var viewModel: ConversationListViewModel
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                chip("All", symbol: "tray.full.fill", isOn: viewModel.roleFilter == nil && !viewModel.unreadOnly) {
-                    viewModel.roleFilter = nil
-                    viewModel.unreadOnly = false
-                }
-                chip("Tenants", symbol: DS.Icons.tenant, isOn: viewModel.roleFilter == .tenant) {
-                    viewModel.roleFilter = viewModel.roleFilter == .tenant ? nil : .tenant
-                }
-                chip("Vendors", symbol: DS.Icons.vendor, isOn: viewModel.roleFilter == .vendor) {
-                    viewModel.roleFilter = viewModel.roleFilter == .vendor ? nil : .vendor
-                }
-                chip("Unread", symbol: "envelope.badge.fill", isOn: viewModel.unreadOnly) {
-                    viewModel.unreadOnly.toggle()
-                }
-            }
-            .padding(.horizontal, 1)
-        }
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
-    }
-
-    private func chip(_ title: String, symbol: String, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: symbol).font(.system(size: 13, weight: .bold))
-                Text(title)
-            }
-            .font(DS.Typography.brand(.subheadline, weight: .semibold))
-            .foregroundStyle(isOn ? DS.Colors.textOnBrand : DS.Colors.textPrimary)
-            .padding(.horizontal, 14).frame(minHeight: 38)
-            .background(Capsule().fill(isOn ? DS.Colors.brand : DS.Colors.surfaceRaised))
-            .overlay(Capsule().strokeBorder(isOn ? .clear : DS.Colors.outline, lineWidth: 1))
-        }
-        .buttonStyle(SquishStyle(scale: 0.93))
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+        SakugaTabs(values: InboxFilter.allCases, title: \.title, selection: $viewModel.inboxFilter)
+            .padding(.top, 14)
+            .padding(.trailing, 5)
     }
 }
 
@@ -106,10 +91,12 @@ struct MessageSearchField: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .bold)).foregroundStyle(DS.Colors.textSecondary)
-            TextField("Search people and messages", text: $text)
+            TextField("Search people and units", text: $text)
                 .font(DS.Typography.brand(.body))
                 .foregroundStyle(DS.Colors.textPrimary)
                 .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(.search)
             if !text.isEmpty {
                 Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
                     .labelStyle(.iconOnly)
@@ -135,17 +122,44 @@ struct MessageListStates: View {
             DSErrorView(error: error) { await viewModel.retry() }
         } else if viewModel.isEmpty {
             VStack(spacing: 8) {
-                PurrMascot(mood: .inboxEmpty, size: 120, isInteractive: false)
-                Text("No conversations here")
+                PurrMascot(mood: mood, size: 120, isInteractive: false)
+                Text(title)
                     .font(DS.Typography.brand(.title3, weight: .bold))
                     .foregroundStyle(DS.Colors.textPrimary)
-                Text("Try another filter, or start one from a tenant's page.")
+                    .multilineTextAlignment(.center)
+                Text(detail)
                     .font(DS.Typography.brand(.subheadline))
                     .foregroundStyle(DS.Colors.textSecondary)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 30)
+        }
+    }
+
+    private var query: String { viewModel.searchText.trimmingCharacters(in: .whitespaces) }
+
+    private var mood: PurrMood {
+        if !query.isEmpty { return .noResults }
+        return viewModel.inboxFilter == .unread ? .allCaughtUp : .inboxEmpty
+    }
+
+    private var title: String {
+        if !query.isEmpty { return "Nothing matches \u{201C}\(query)\u{201D}" }
+        switch viewModel.inboxFilter {
+        case .unread: return "You've read every message"
+        case .tenants: return "No tenant conversations"
+        case .vendors: return "No vendor conversations"
+        case .all: return "No conversations yet"
+        }
+    }
+
+    private var detail: String {
+        if !query.isEmpty { return "Search by a person's name, their unit or company, or their latest message." }
+        switch viewModel.inboxFilter {
+        case .unread: return "New messages show up here."
+        case .tenants, .all: return "Start one from a tenant's page."
+        case .vendors: return "Vendors you message show up here."
         }
     }
 }
@@ -199,9 +213,9 @@ struct MessagesInbox: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if showsHeader { MessagesHeader(viewModel: viewModel) }
-                if !viewModel.isLoading, !viewModel.filteredConversations.isEmpty { peopleRow }
+                if !viewModel.isLoading, viewModel.searchText.isEmpty, !viewModel.filteredConversations.isEmpty { peopleRow }
                 MessageSearchField(text: $viewModel.searchText)
-                MessageFilterChips(viewModel: viewModel)
+                MessageFilterTabs(viewModel: viewModel)
                 MessageListStates(viewModel: viewModel)
                 LazyVStack(spacing: 10) {
                     ForEach(viewModel.filteredConversations) { conversation in
@@ -216,6 +230,7 @@ struct MessagesInbox: View {
             .padding(.bottom, 120)
         }
         .scrollDismissesKeyboard(.interactively)
+        .purrRefreshable { await viewModel.refresh() }
         .animation(DS.Motion.smooth, value: viewModel.filteredConversations.map(\.id))
     }
 

@@ -85,26 +85,12 @@ struct DocumentCenterView: View {
                     }
                     .dsEntrance(index: 6)
 
-                    // Type filter chips.
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: DS.Spacing.sm) {
-                            DSChip(title: "All", isSelected: viewModel.typeFilter == nil) {
-                                withAnimation(DS.Motion.smooth) { viewModel.typeFilter = nil }
-                            }
-                            ForEach(DocFileType.allCases) { type in
-                                DSChip(
-                                    title: type.rawValue,
-                                    icon: type.icon,
-                                    isSelected: viewModel.typeFilter == type
-                                ) {
-                                    withAnimation(DS.Motion.smooth) {
-                                        viewModel.typeFilter = viewModel.typeFilter == type ? nil : type
-                                    }
-                                }
-                            }
-                        }
-                        .padding(.horizontal, 1)
-                    }
+                    // Type filter tabs.
+                    SakugaTabs(values: [nil] + DocFileType.allCases.map(Optional.some),
+                               title: { $0?.rawValue ?? "All" },
+                               selection: Binding(get: { viewModel.typeFilter },
+                                                  set: { type in withAnimation(DS.Motion.smooth) { viewModel.typeFilter = type } }))
+                        .padding(.top, 14).padding(.trailing, 5)
                     .dsEntrance(index: 7)
 
                     // Tag chips.

@@ -514,7 +514,7 @@ final class InMemoryMessageRepository: MessageRepositoryProtocol {
         var result = source
 
         if let term = query.searchTerm {
-            result = result.filter { $0.name.matches(term) || $0.context.matches(term) }
+            result = result.filter { $0.name.matches(term) || $0.context.matches(term) || $0.lastMessage.matches(term) }
         }
         if let role = query.filter.role {
             result = result.filter { $0.role == role }

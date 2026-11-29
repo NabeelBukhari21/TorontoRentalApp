@@ -78,6 +78,7 @@ struct PurrSearchField: View {
                 .focused(isFocused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
                 .onSubmit(onSubmit)
             if !text.isEmpty {
                 Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
@@ -193,7 +194,7 @@ struct SearchStateView: View {
                 title("Looking…")
             case .noResults:
                 title("Nothing called \u{201C}\(viewModel.text)\u{201D}")
-                line(viewModel.scope.isEmpty ? "Check the spelling or try a shorter word." : "Nothing of this kind matches.")
+                line(viewModel.scope.first.map { "Nothing in \($0.label) matches. Try everything instead." } ?? "Check the spelling or try a shorter word.")
                 if !viewModel.scope.isEmpty {
                     Button("Search everything") { viewModel.setScope(nil) }
                         .font(DS.Typography.brand(.subheadline, weight: .semibold))
@@ -222,46 +223,24 @@ struct SearchStateView: View {
     }
 }
 
-/// "All" and each kind that matched, with how many.
+/// "All" and each kind that matched, with how many, as the app's eared
+/// tabs.
 struct SearchScopeChips: View {
     let viewModel: GlobalSearchViewModel
 
     var body: some View {
-        if viewModel.matchedKinds.count > 1 || !viewModel.scope.isEmpty {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    chip("All", count: nil, kind: nil, accent: .cherry)
-                    ForEach(viewModel.matchedKinds) { kind in
-                        chip(kind.label, count: viewModel.counts[kind], kind: kind, accent: kind.accent)
-                    }
-                }
-                .padding(.horizontal, 1)
-            }
-            .scrollIndicators(.hidden)
-            .scrollClipDisabled()
+        let kinds = viewModel.matchedKinds
+        if kinds.count > 1 || !viewModel.scope.isEmpty {
+            SakugaTabs(
+                titles: ["All"] + kinds.map { "\($0.label) \(viewModel.counts[$0] ?? 0)" },
+                selection: Binding(
+                    get: { viewModel.scope.first.flatMap { kinds.firstIndex(of: $0) }.map { $0 + 1 } ?? 0 },
+                    set: { viewModel.setScope($0 == 0 ? nil : kinds[$0 - 1]) }
+                )
+            )
+            .padding(.top, 14)
+            .padding(.trailing, 5)
         }
-    }
-
-    private func chip(_ title: String, count: Int?, kind: SearchKind?, accent: DSAccent) -> some View {
-        let isOn = kind == nil ? viewModel.scope.isEmpty : viewModel.scope.contains(kind!)
-        return Button { viewModel.setScope(kind) } label: {
-            HStack(spacing: 6) {
-                Text(title)
-                if let count {
-                    Text(count, format: .number)
-                        .font(DS.Typography.brandFixed(12))
-                        .padding(.horizontal, 6).frame(minHeight: 20)
-                        .background(Capsule().fill(isOn ? .white.opacity(0.25) : accent.tint))
-                }
-            }
-            .font(DS.Typography.brand(.subheadline, weight: .semibold))
-            .foregroundStyle(isOn ? DS.Colors.textOnBrand : DS.Colors.textPrimary)
-            .padding(.horizontal, 14).frame(minHeight: 38)
-            .background(Capsule().fill(isOn ? DS.Colors.brand : DS.Colors.surfaceRaised))
-            .overlay(Capsule().strokeBorder(isOn ? .clear : DS.Colors.outline, lineWidth: 1))
-        }
-        .buttonStyle(SquishStyle(scale: 0.93))
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 

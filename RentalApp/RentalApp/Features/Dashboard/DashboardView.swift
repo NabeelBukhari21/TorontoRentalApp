@@ -31,9 +31,6 @@ struct DashboardView: View {
     @State private var day = Date.now
     @State private var query = ""
     @FocusState private var isSearching: Bool
-    @State private var pinStyle = DesignVariant.saved(Self.pinDesignKey)
-
-    static let pinDesignKey = "PurrpertyPinDesign"
 
     /// Room the rail takes down the left of the map.
     private static let railWidth: CGFloat = 76
@@ -72,8 +69,7 @@ struct DashboardView: View {
                     tapThrough: tapThrough,
                     screenHeight: screen,
                     lens: toe?.lens,
-                    focus: toe?.lens.map { model.homes($0).map(\.id) } ?? [],
-                    pinStyle: pinStyle
+                    focus: toe?.lens.map { model.homes($0).map(\.id) } ?? []
                 )
                 .ignoresSafeArea()
 
@@ -109,14 +105,6 @@ struct DashboardView: View {
                 .padding(.top, 4)
             }
             .overlay(alignment: .bottom) { popup.padding(.horizontal, 14).padding(.bottom, 10) }
-            #if DEBUG
-            .overlay(alignment: .topTrailing) {
-                if search.isEmpty {
-                    DesignVariantSwitcher(variant: $pinStyle, key: Self.pinDesignKey)
-                        .padding(.top, Self.railTop).padding(.trailing, 12)
-                }
-            }
-            #endif
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationTitle("Home")
