@@ -38,19 +38,8 @@ struct DSSearchBar: View {
             }
         }
         .padding(.horizontal, DS.Spacing.lg)
-        .frame(height: 46)
-        .background(
-            RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                .fill(DS.Colors.surfaceRaised)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                .strokeBorder(
-                    isFocused ? DS.Colors.brand.opacity(0.5) : DS.Colors.outline,
-                    lineWidth: isFocused ? 1.5 : 1
-                )
-        )
-        .dsShadow(isFocused ? DS.Shadows.glow(DS.Colors.brand, intensity: 0.12) : DS.Shadows.soft)
+        .frame(height: 48)
+        .inkPanel(radius: 16, lift: isFocused ? .hot : .ink)
         .animation(DS.Motion.gentle, value: isFocused)
         .animation(DS.Motion.snappy, value: text.isEmpty)
     }

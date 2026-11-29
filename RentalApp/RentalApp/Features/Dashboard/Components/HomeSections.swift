@@ -38,17 +38,18 @@ struct HomeQuickActions: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            action("Record rent", "dollarsign", .mint) { router.push(.rentCollection) }
-            action("New repair", "wrench.fill", .cherry) { router.present(.newMaintenanceRequest) }
-            action("Message", "bubble.left.fill", .sky) { router.select(.messages) }
-            action("Add home", "plus", .gold) { router.present(.newProperty) }
+            action("Record rent", "dollarsign", .gold) { router.push(.rentCollection) }
+            action("New repair", "wrench.fill", nil) { router.present(.newMaintenanceRequest) }
+            action("Message", "bubble.left.fill", nil) { router.select(.messages) }
+            action("Add home", "plus", nil) { router.present(.newProperty) }
         }
     }
 
-    private func action(_ title: String, _ symbol: String, _ accent: DSAccent, run: @escaping () -> Void) -> some View {
+    /// No accent: a plain ink tile. Gold is for money.
+    private func action(_ title: String, _ symbol: String, _ accent: DSAccent?, run: @escaping () -> Void) -> some View {
         Button(action: run) {
             VStack(spacing: 6) {
-                IconTile(symbol: symbol, accent: accent, size: 50)
+                IconTile(symbol: symbol, accent: accent ?? .sky, size: 46, isPlain: accent == nil)
                 Text(title)
                     .font(DS.Typography.brand(.caption, weight: .semibold))
                     .foregroundStyle(DS.Colors.textPrimary)
@@ -56,7 +57,7 @@ struct HomeQuickActions: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .homeGlass(radius: 22)
+            .inkPanel(radius: 18)
         }
         .buttonStyle(SquishStyle(scale: 0.92))
     }

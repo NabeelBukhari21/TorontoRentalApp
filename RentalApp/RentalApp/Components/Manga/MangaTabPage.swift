@@ -15,7 +15,7 @@ import SwiftUI
 struct PurrHostStage<Bubble: View>: View {
     let mood: PurrMood
     var mark: EmotionMark? = nil
-    var purrSize: CGFloat = 200
+    var purrSize: CGFloat = 176
     @ViewBuilder var bubble: () -> Bubble
 
     var body: some View {
@@ -89,6 +89,8 @@ struct MangaTabPage<Bubble: View, Trailing: View, Content: View>: View {
                 Text(title)
                     .font(DS.Typography.brand(.title, weight: .bold))
                     .foregroundStyle(DS.Colors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 0)
@@ -112,6 +114,9 @@ struct MangaTabPage<Bubble: View, Trailing: View, Content: View>: View {
         .inkPanel(radius: 18, lift: .soft)
         .padding(.horizontal, 12)
         .padding(.top, 4)
+        .padding(.bottom, 10)
+        // A band of page behind the status bar, so nothing scrolls under it.
+        .background(DS.Colors.background.ignoresSafeArea(edges: .top))
     }
 }
 

@@ -2,9 +2,10 @@
 //  SearchDesk.swift
 //  RentalApp (Purrperty)
 //
-//  Search — The Search tab's screen: Purr at the top reacting as you
-//  type, four filter tiles and recent searches, then results in a card
-//  per kind. Its parts (field, rows, chips, states) live here too.
+//  Search — The Search tab's screen, drawn the manga way: Purr on stage
+//  says how the search is going, the field sits under him, four "Jump to"
+//  panels carry live counts, and results land in a panel per kind. Its
+//  parts (field, rows, chips, states) live here too.
 //
 
 import SwiftUI
@@ -53,6 +54,26 @@ extension GlobalSearchViewModel {
         }
     }
 
+    /// What Purr says about the search, in his bubble.
+    var stageLine: String {
+        switch presentation {
+        case .suggestions: "Who or what are we looking for?"
+        case .tooShort: "Two letters or more."
+        case .searching: "Looking…"
+        case .results: totalCount == 1 ? "Found 1!" : "Found \(totalCount)!"
+        case .noResults: "Nothing called \u{201C}\(text.trimmingCharacters(in: .whitespaces))\u{201D}."
+        case .failed: "I couldn't search just now."
+        }
+    }
+
+    var stageMark: EmotionMark {
+        switch presentation {
+        case .results: .sparkles
+        case .failed: .scribble
+        default: .question
+        }
+    }
+
     /// Kinds with at least one match, in display order.
     var matchedKinds: [SearchKind] {
         SearchKind.allCases.filter { (counts[$0] ?? 0) > 0 }.sorted { $0.sortIndex < $1.sortIndex }
@@ -88,11 +109,8 @@ struct PurrSearchField: View {
             }
         }
         .padding(.leading, 18).padding(.trailing, 4)
-        .frame(minHeight: 54)
-        .background(DS.Colors.surfaceRaised, in: Capsule())
-        .overlay(Capsule().strokeBorder(isFocused.wrappedValue ? DS.Colors.brand : DS.Colors.outline, lineWidth: isFocused.wrappedValue ? 2 : 1))
-        .dsShadow(DS.Shadows.soft)
-        .animation(DS.Motion.smooth, value: isFocused.wrappedValue)
+        .frame(minHeight: 56)
+        .inkPanel(radius: 18, lift: isFocused.wrappedValue ? .hot : .ink)
     }
 }
 
@@ -179,47 +197,45 @@ struct SearchResultRow: View {
     }
 }
 
-/// Typing, searching, nothing found, or a failure, with Purr.
+/// What to do when a search finds nothing or fails. Purr, on stage,
+/// already says what happened.
 struct SearchStateView: View {
     let viewModel: GlobalSearchViewModel
 
     var body: some View {
         VStack(spacing: 10) {
-            PurrMascot(mood: viewModel.purrMood, size: 120, isInteractive: false)
             switch viewModel.presentation {
-            case .tooShort:
-                title("Keep typing")
-                line("Two letters or more.")
-            case .searching:
-                title("Looking…")
             case .noResults:
-                title("Nothing called \u{201C}\(viewModel.text)\u{201D}")
                 line(viewModel.scope.first.map { "Nothing in \($0.label) matches. Try everything instead." } ?? "Check the spelling or try a shorter word.")
                 if !viewModel.scope.isEmpty {
-                    Button("Search everything") { viewModel.setScope(nil) }
-                        .font(DS.Typography.brand(.subheadline, weight: .semibold))
-                        .foregroundStyle(DS.Colors.brandInk)
+                    action("Search everything") { viewModel.setScope(nil) }
                 }
             case .failed(let error):
-                title("Couldn't search")
                 line(error.errorDescription ?? "Something went wrong.")
-                Button("Try again") { Task { await viewModel.retry() } }
-                    .font(DS.Typography.brand(.subheadline, weight: .semibold))
-                    .foregroundStyle(DS.Colors.brandInk)
-            case .suggestions, .results:
+                action("Try again") { Task { await viewModel.retry() } }
+            case .searching:
+                ProgressView()
+            case .tooShort, .suggestions, .results:
                 EmptyView()
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 30)
-    }
-
-    private func title(_ text: String) -> some View {
-        Text(text).font(DS.Typography.brand(.title3, weight: .bold)).foregroundStyle(DS.Colors.textPrimary).multilineTextAlignment(.center)
+        .padding(.top, 8)
     }
 
     private func line(_ text: String) -> some View {
         Text(text).font(DS.Typography.brand(.subheadline)).foregroundStyle(DS.Colors.textSecondary).multilineTextAlignment(.center)
+    }
+
+    private func action(_ title: String, _ run: @escaping () -> Void) -> some View {
+        Button(title, action: run)
+            .font(DS.Typography.brand(.subheadline, weight: .semibold))
+            .foregroundStyle(DS.Colors.textOnBrand)
+            .padding(.horizontal, 16).frame(minHeight: 44)
+            .background(DS.Colors.brand, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.Ink.line, lineWidth: 3))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.Ink.line).offset(x: 3, y: 4))
+            .buttonStyle(SquishStyle(scale: 0.94))
     }
 }
 
@@ -260,99 +276,92 @@ struct SearchLoadMore: View {
 
 // MARK: - Desk
 
-/// Purr at the top, reacting as you type; four filter tiles and your
-/// recent searches; results in a card per kind.
+/// The Search tab: Purr on stage, the field under him, then "Jump to"
+/// panels and recents, or results in a panel per kind.
 struct SearchDesk: View {
     @Bindable var viewModel: GlobalSearchViewModel
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .bottom, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Search")
-                            .font(DS.Typography.brand(34, weight: .bold))
-                            .foregroundStyle(DS.Colors.textPrimary)
-                        Text(headline)
-                            .font(DS.Typography.brand(.subheadline))
-                            .foregroundStyle(DS.Colors.textSecondary)
-                            .contentTransition(.opacity)
+        MangaTabPage(title: "Search", mood: viewModel.purrMood, mark: viewModel.stageMark) {
+            SayBubble { Text(viewModel.stageLine).contentTransition(.opacity) }
+                .overlay(alignment: .topTrailing) {
+                    if viewModel.presentation == .results {
+                        SFXText(text: "FOUND!", size: 20, tilt: 8).offset(x: 30, y: -16)
+                            .transition(.scale(scale: 1.8).combined(with: .opacity))
                     }
-                    Spacer(minLength: 0)
-                    PurrMascot(mood: viewModel.purrMood, size: 92, isInteractive: false)
-                        .padding(-8)
                 }
-                PurrSearchField(text: $viewModel.text, isFocused: $isFocused) { viewModel.commitToRecents() }
+        } content: {
+            PurrSearchField(text: $viewModel.text, isFocused: $isFocused) { viewModel.commitToRecents() }
+                .padding(.top, -10)
 
-                switch viewModel.presentation {
-                case .suggestions:
-                    suggestions
-                case .results:
-                    SearchScopeChips(viewModel: viewModel)
-                    ForEach(viewModel.groups, id: \.kind) { group in
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack {
-                                Text(group.kind.label)
-                                    .font(DS.Typography.brand(.headline, weight: .bold))
-                                Spacer()
-                                Text("\(viewModel.counts[group.kind] ?? group.results.count)")
-                                    .font(DS.Typography.brand(.subheadline, weight: .semibold))
-                                    .foregroundStyle(group.kind.accent.ink)
-                            }
-                            .foregroundStyle(DS.Colors.textPrimary)
-                            .padding(.bottom, 4)
-                            ForEach(group.results) { result in
-                                SearchResultLink(result: result) { SearchResultRow(result: result) }
-                                if result.id != group.results.last?.id { Divider() }
+            switch viewModel.presentation {
+            case .suggestions:
+                suggestions
+            case .results:
+                SearchScopeChips(viewModel: viewModel)
+                ForEach(viewModel.groups, id: \.kind) { group in
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack {
+                            Text(group.kind.label)
+                                .font(DS.Typography.brand(.headline, weight: .bold))
+                            Spacer()
+                            Text("\(viewModel.counts[group.kind] ?? group.results.count)")
+                                .font(DS.Typography.brand(.subheadline, weight: .bold))
+                                .foregroundStyle(DS.Colors.brandInk)
+                        }
+                        .foregroundStyle(DS.Colors.textPrimary)
+                        .padding(.bottom, 4)
+                        ForEach(group.results) { result in
+                            SearchResultLink(result: result) { SearchResultRow(result: result) }
+                            if result.id != group.results.last?.id {
+                                Rectangle().fill(DS.Ink.tone).frame(height: 2)
                             }
                         }
-                        .padding(16)
-                        .dsSurface(cornerRadius: 24)
                     }
-                    SearchLoadMore(viewModel: viewModel)
-                default:
-                    SearchStateView(viewModel: viewModel)
+                    .padding(16)
+                    .inkPanel(radius: 20)
                 }
+                SearchLoadMore(viewModel: viewModel)
+            default:
+                SearchStateView(viewModel: viewModel)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 120)
         }
-        .scrollDismissesKeyboard(.interactively)
         .animation(DS.Motion.smooth, value: viewModel.presentation)
-    }
-
-    private var headline: String {
-        switch viewModel.presentation {
-        case .results: viewModel.totalCount == 1 ? "1 result" : "\(viewModel.totalCount) results"
-        default: "Find any home, tenant, unit or repair."
-        }
+        .task { await viewModel.loadFilterCounts() }
     }
 
     @ViewBuilder private var suggestions: some View {
         Text("Jump to")
             .font(DS.Typography.brand(.title3, weight: .bold))
             .foregroundStyle(DS.Colors.textPrimary)
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            .padding(.top, 4)
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
             ForEach(SearchFilter.allCases) { filter in
+                let count = viewModel.filterCounts[filter]
+                let needsYou = filter == .urgent && (count ?? 0) > 0
                 Button { viewModel.apply(filter.suggestion) } label: {
                     VStack(alignment: .leading, spacing: 10) {
-                        IconTile(symbol: filter.icon, accent: filter.accent, size: 44)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(filter.title)
-                                .font(DS.Typography.brand(.headline, weight: .bold))
-                                .foregroundStyle(DS.Colors.textPrimary)
-                            Text(filter.subtitle)
-                                .font(DS.Typography.brand(.caption))
-                                .foregroundStyle(DS.Colors.textSecondary)
-                                .lineLimit(2)
+                        HStack(alignment: .top) {
+                            IconTile(symbol: filter.icon, accent: filter.accent, size: 44, isPlain: filter.accent == .sky)
+                            Spacer(minLength: 0)
+                            if let count {
+                                Text(count, format: .number)
+                                    .font(DS.Typography.brandFixed(32, weight: .bold))
+                                    .foregroundStyle(DS.Colors.textPrimary)
+                                    .contentTransition(.numericText())
+                            }
                         }
+                        Text(filter.title)
+                            .font(DS.Typography.brand(.headline, weight: .bold))
+                            .foregroundStyle(DS.Colors.textPrimary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(filter.accent.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .inkPanel(radius: 18, lift: needsYou ? .hot : .soft)
                 }
                 .buttonStyle(SquishStyle(scale: 0.95))
+                .accessibilityLabel(count.map { "\(filter.title), \($0)" } ?? filter.title)
             }
         }
         if !viewModel.recents.recents.isEmpty {
@@ -366,6 +375,7 @@ struct SearchDesk: View {
                     .foregroundStyle(DS.Colors.brandInk)
                     .frame(minHeight: 44)
             }
+            .padding(.top, 4)
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(viewModel.recents.recents, id: \.self) { recent in
@@ -384,9 +394,10 @@ struct SearchDesk: View {
                         .padding(.leading, 14).padding(.trailing, 4)
                         .frame(minHeight: 40)
                         .background(DS.Colors.surfaceRaised, in: Capsule())
-                        .overlay(Capsule().strokeBorder(DS.Colors.outline, lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(DS.Ink.line, lineWidth: 2.5))
                     }
                 }
+                .padding(.vertical, 4)
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()

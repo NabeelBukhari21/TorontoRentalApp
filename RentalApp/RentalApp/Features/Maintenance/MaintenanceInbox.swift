@@ -22,42 +22,6 @@ extension TicketStatus {
     }
 }
 
-/// The big title, the counts under it, Purr, and the new-request button.
-struct MaintenanceHeader: View {
-    let viewModel: MaintenanceInboxViewModel
-    let onNew: () -> Void
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Maintenance")
-                    .font(DS.Typography.brand(34, weight: .bold))
-                    .foregroundStyle(DS.Colors.textPrimary)
-                Text(subtitle)
-                    .font(DS.Typography.brand(.subheadline, weight: .semibold))
-                    .foregroundStyle(viewModel.urgentCount > 0 ? DS.Colors.brandInk : DS.Colors.textSecondary)
-                    .contentTransition(.numericText())
-            }
-            Spacer(minLength: 0)
-            PurrMascot(mood: viewModel.urgentCount > 0 ? .urgentIssue : viewModel.openCount > 0 ? .builder : .noRequests,
-                       size: 84, isInteractive: false)
-                .padding(-8)
-            Button(action: onNew) {
-                IconTile(symbol: "plus", accent: .cherry, size: 44)
-            }
-            .buttonStyle(SquishStyle(scale: 0.9))
-            .accessibilityLabel("New request")
-        }
-    }
-
-    private var subtitle: String {
-        if viewModel.openCount == 0 { return "Nothing open" }
-        return viewModel.urgentCount > 0
-            ? "\(viewModel.openCount) open · \(viewModel.urgentCount) urgent"
-            : "\(viewModel.openCount) open"
-    }
-}
-
 /// The search field for requests, in the app's type.
 struct MaintenanceSearchField: View {
     @Binding var text: String
@@ -79,9 +43,8 @@ struct MaintenanceSearchField: View {
             }
         }
         .padding(.leading, 16).padding(.trailing, 4)
-        .frame(minHeight: 48)
-        .background(DS.Colors.surfaceRaised, in: Capsule())
-        .overlay(Capsule().strokeBorder(DS.Colors.outline, lineWidth: 1))
+        .frame(minHeight: 50)
+        .inkPanel(radius: 18, lift: .ink)
     }
 }
 
@@ -123,9 +86,10 @@ private struct TicketPill: View {
         Label(text, systemImage: symbol)
             .labelStyle(.titleAndIcon)
             .font(DS.Typography.brand(.caption, weight: .bold))
-            .foregroundStyle(accent.ink)
+            .foregroundStyle(accent == .cherry ? DS.Colors.textOnBrand : DS.Colors.textPrimary)
             .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(accent.tint, in: Capsule())
+            .background(accent == .cherry ? DS.Colors.brand : accent == .gold ? DS.Ink.gold : DS.Colors.surfaceRaised, in: Capsule())
+            .overlay(Capsule().strokeBorder(DS.Ink.line, lineWidth: 2))
     }
 }
 
@@ -193,10 +157,7 @@ struct MaintenanceTicketCard: View {
             }
         }
         .padding(14)
-        .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-            .strokeBorder(ticket.priority == .urgent && ticket.status != .done ? ticket.priority.accent.fill.opacity(0.55) : DS.Colors.outline,
-                          lineWidth: ticket.priority == .urgent && ticket.status != .done ? 1.5 : 1))
+        .inkPanel(radius: 20, lift: ticket.priority == .urgent && ticket.status != .done ? .hot : .soft)
         .contentShape(.rect)
     }
 }
@@ -220,28 +181,41 @@ struct MaintenanceInbox: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                MaintenanceHeader(viewModel: viewModel, onNew: onNew)
-                MaintenanceSearchField(text: $viewModel.searchText)
-                MaintenanceListStates(viewModel: viewModel)
-
-                if !viewModel.isLoading, viewModel.error == nil, !viewModel.isEmpty {
-                    urgentSection
-                    sectionTitle("The work", count: nil, accent: .sky)
-                    SakugaTabs(values: Self.flow,
-                               title: { "\($0.title) \(viewModel.columnTickets($0).count)" },
-                               selection: $step)
-                        .padding(.top, 14).padding(.trailing, 5)
-                    stepList
+        MangaTabPage(title: "Maintenance", eyebrow: eyebrow, mood: mood, mark: urgent.isEmpty ? nil : .anger,
+                     onRefresh: { await viewModel.refresh() }) {
+            if let first = urgent.first {
+                ShoutBubble {
+                    Text("\(Text("\(urgent.count) urgent!").foregroundStyle(DS.Colors.brandInk)) Start with \(first.title.lowercased()) at \(first.propertyName).")
+                        .lineLimit(3)
                 }
+            } else {
+                SayBubble { Text(viewModel.openCount > 0 ? "Nothing urgent. \(viewModel.openCount) open, all in hand." : "Nothing broken. Enjoy it.") }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 120)
+        } trailing: {
+            InkIconButton(symbol: "plus", label: "New request", isHot: true, action: onNew)
+        } content: {
+            MaintenanceSearchField(text: $viewModel.searchText)
+            MaintenanceListStates(viewModel: viewModel)
+
+            if !viewModel.isLoading, viewModel.error == nil, !viewModel.isEmpty {
+                urgentSection
+                sectionTitle("The work", count: nil, accent: .sky)
+                SakugaTabs(values: Self.flow,
+                           title: { "\($0.title) \(viewModel.columnTickets($0).count)" },
+                           selection: $step)
+                    .padding(.top, 14).padding(.trailing, 5)
+                stepList
+            }
         }
-        .scrollDismissesKeyboard(.interactively)
-        .purrRefreshable { await viewModel.refresh() }
         .animation(DS.Motion.smooth, value: viewModel.filteredTickets.map(\.id))
+    }
+
+    private var eyebrow: String {
+        viewModel.openCount == 0 ? "Nothing open" : "\(viewModel.openCount) open · \(viewModel.averageResolutionText) to fix"
+    }
+
+    private var mood: PurrMood {
+        viewModel.urgentCount > 0 ? .urgentIssue : viewModel.openCount > 0 ? .builder : .noRequests
     }
 
     // MARK: Urgent
@@ -249,14 +223,14 @@ struct MaintenanceInbox: View {
     @ViewBuilder private var urgentSection: some View {
         if urgent.isEmpty {
             HStack(spacing: 10) {
-                PurrMascot(mood: .resolved, size: 56, isInteractive: false).padding(-6)
+                IconTile(symbol: "checkmark", accent: .mint, size: 40, lifts: false)
                 Text("Nothing urgent right now.")
                     .font(DS.Typography.brand(.headline, weight: .semibold))
                     .foregroundStyle(DS.Colors.textPrimary)
                 Spacer(minLength: 0)
             }
             .padding(14)
-            .background(DSAccent.mint.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .inkPanel(radius: 20)
         } else {
             sectionTitle("Urgent first", count: urgent.count, accent: .cherry)
             ScrollView(.horizontal) {
@@ -323,9 +297,7 @@ struct MaintenanceInbox: View {
         }
         .padding(16)
         .frame(width: 270, alignment: .leading)
-        .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(DSAccent.cherry.fill.opacity(0.45), lineWidth: 1.5))
-        .dsShadow(DS.Shadows.soft)
+        .inkPanel(radius: 22, lift: .hot)
     }
 
     // MARK: Steps
@@ -341,7 +313,7 @@ struct MaintenanceInbox: View {
                 Spacer(minLength: 0)
             }
             .padding(14)
-            .background(step.accent.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .inkPanel(radius: 20)
         }
         LazyVStack(spacing: 10) {
             ForEach(tickets) { ticket in
@@ -367,8 +339,10 @@ struct MaintenanceInbox: View {
                     Label("Move to \(next.title)", systemImage: "arrow.right")
                         .font(DS.Typography.brand(.subheadline, weight: .semibold))
                         .foregroundStyle(DS.Colors.textOnBrand)
-                        .padding(.horizontal, 14).frame(minHeight: 36)
-                        .background(DS.Colors.brand, in: Capsule())
+                        .padding(.horizontal, 14).frame(minHeight: 40)
+                        .background(DS.Colors.brand, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(DS.Ink.line, lineWidth: 3))
+                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(DS.Ink.line).offset(x: 3, y: 4))
                 }
                 .buttonStyle(SquishStyle(scale: 0.94))
             }
@@ -381,9 +355,10 @@ struct MaintenanceInbox: View {
                 Image(systemName: "ellipsis")
                     .font(DS.Typography.brandFixed(15, weight: .bold))
                     .foregroundStyle(DS.Colors.textSecondary)
-                    .frame(width: 44, height: 36)
-                    .background(DS.Colors.surfaceRaised, in: Capsule())
-                    .overlay(Capsule().strokeBorder(DS.Colors.outline, lineWidth: 1))
+                    .frame(width: 46, height: 40)
+                    .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(DS.Ink.line, lineWidth: 3))
+                    .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(DS.Ink.line).offset(x: 3, y: 4))
             }
             .accessibilityLabel("Move somewhere else")
         }

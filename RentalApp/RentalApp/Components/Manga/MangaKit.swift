@@ -282,7 +282,7 @@ struct Screentone: View {
 
 /// Manga focus lines radiating from a point, fading toward it.
 struct FocusLines: View {
-    var color: Color = DS.Ink.shade
+    var color: Color = DS.Ink.shade.opacity(0.6)
     var center = UnitPoint(x: 0.5, y: 0.6)
     var count = 54
 

@@ -29,21 +29,14 @@ struct ConversationAvatar: View {
         let dot = max(10, size.diameter * 0.24)
         DSAvatar(name: conversation.name, size: size)
             .padding(3)
-            .overlay(
-                Circle().strokeBorder(
-                    unread
-                        ? AnyShapeStyle(LinearGradient(colors: [DS.Colors.brand, DS.Colors.accentGold], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        : AnyShapeStyle(conversation.role.accent.fill.opacity(0.6)),
-                    lineWidth: unread ? 3 : 2
-                )
-            )
+            .overlay(Circle().strokeBorder(unread ? DS.Colors.brand : DS.Ink.line, lineWidth: unread ? 3.5 : 2.5))
             // On top of the ring, sitting on its edge at the lower right,
             // so the ring never cuts through it.
             .overlay {
                 if conversation.isOnline {
                     Circle()
                         .fill(DSAccent.mint.fill)
-                        .overlay(Circle().strokeBorder(DS.Colors.surfaceRaised, lineWidth: 2.5))
+                        .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
                         .frame(width: dot, height: dot)
                         .offset(x: ring / 2 * 0.707, y: ring / 2 * 0.707)
                         .accessibilityHidden(true)
@@ -105,9 +98,8 @@ struct MessageSearchField: View {
             }
         }
         .padding(.leading, 16).padding(.trailing, 4)
-        .frame(minHeight: 48)
-        .background(DS.Colors.surfaceRaised, in: Capsule())
-        .overlay(Capsule().strokeBorder(DS.Colors.outline, lineWidth: 1))
+        .frame(minHeight: 50)
+        .inkPanel(radius: 18, lift: .ink)
     }
 }
 
@@ -164,28 +156,6 @@ struct MessageListStates: View {
     }
 }
 
-/// The big title with Purr and the unread count.
-struct MessagesHeader: View {
-    let viewModel: ConversationListViewModel
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Messages")
-                    .font(DS.Typography.brand(34, weight: .bold))
-                    .foregroundStyle(DS.Colors.textPrimary)
-                Text(viewModel.totalUnread > 0 ? "\(viewModel.totalUnread) unread" : "All caught up")
-                    .font(DS.Typography.brand(.subheadline, weight: .semibold))
-                    .foregroundStyle(viewModel.totalUnread > 0 ? DS.Colors.brandInk : DS.Colors.textSecondary)
-                    .contentTransition(.numericText())
-            }
-            Spacer(minLength: 0)
-            PurrMascot(mood: viewModel.totalUnread > 0 ? .newMessage : .allCaughtUp, size: 88, isInteractive: false)
-                .padding(-8)
-        }
-    }
-}
-
 // MARK: - Inbox
 
 /// The conversation list: the people you talk to across the top, ringed
@@ -210,28 +180,51 @@ struct MessagesInbox: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if showsHeader { MessagesHeader(viewModel: viewModel) }
-                if !viewModel.isLoading, viewModel.searchText.isEmpty, !viewModel.filteredConversations.isEmpty { peopleRow }
-                MessageSearchField(text: $viewModel.searchText)
-                MessageFilterTabs(viewModel: viewModel)
-                MessageListStates(viewModel: viewModel)
-                LazyVStack(spacing: 10) {
-                    ForEach(viewModel.filteredConversations) { conversation in
-                        Button { onOpen(conversation) } label: { card(conversation) }
-                            .buttonStyle(SquishStyle(scale: 0.97))
-                            .accessibilityAddTraits(conversation.id == selectedID ? .isSelected : [])
-                            .task { await viewModel.loadMoreIfNeeded(currentItem: conversation) }
-                    }
-                }
+        if showsHeader {
+            MangaTabPage(title: "Messages", eyebrow: unreadLine, mood: viewModel.totalUnread > 0 ? .newMessage : .allCaughtUp,
+                         mark: viewModel.totalUnread > 0 ? .exclaim : .sleepy, onRefresh: { await viewModel.refresh() }) {
+                SayBubble { Text(stageLine).lineLimit(3) }
+            } content: {
+                list
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 120)
+            .animation(DS.Motion.smooth, value: viewModel.filteredConversations.map(\.id))
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) { list }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 120)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .purrRefreshable { await viewModel.refresh() }
+            .animation(DS.Motion.smooth, value: viewModel.filteredConversations.map(\.id))
         }
-        .scrollDismissesKeyboard(.interactively)
-        .purrRefreshable { await viewModel.refresh() }
-        .animation(DS.Motion.smooth, value: viewModel.filteredConversations.map(\.id))
+    }
+
+    private var unreadLine: String {
+        viewModel.totalUnread > 0 ? "\(viewModel.totalUnread) unread" : "All caught up"
+    }
+
+    /// What Purr says: the newest unread message, or that there's none.
+    private var stageLine: String {
+        guard let first = viewModel.filteredConversations.first(where: { $0.unreadCount > 0 }),
+              viewModel.totalUnread > 0 else { return "You've read every message." }
+        let name = first.name.split(separator: " ").first.map(String.init) ?? first.name
+        return "\(name) wrote: \u{201C}\(first.lastMessage)\u{201D}"
+    }
+
+    @ViewBuilder private var list: some View {
+        if !viewModel.isLoading, viewModel.searchText.isEmpty, !viewModel.filteredConversations.isEmpty { peopleRow }
+        MessageSearchField(text: $viewModel.searchText)
+        MessageFilterTabs(viewModel: viewModel)
+        MessageListStates(viewModel: viewModel)
+        LazyVStack(spacing: 14) {
+            ForEach(viewModel.filteredConversations) { conversation in
+                Button { onOpen(conversation) } label: { card(conversation) }
+                    .buttonStyle(SquishStyle(scale: 0.97))
+                    .accessibilityAddTraits(conversation.id == selectedID ? .isSelected : [])
+                    .task { await viewModel.loadMoreIfNeeded(currentItem: conversation) }
+            }
+        }
     }
 
     private var peopleRow: some View {
@@ -261,17 +254,15 @@ struct MessagesInbox: View {
     private func card(_ conversation: Conversation) -> some View {
         let unread = conversation.unreadCount > 0
         let selected = conversation.id == selectedID
-        let bubble = UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 16,
-                                            bottomTrailingRadius: 16, topTrailingRadius: 16, style: .continuous)
         return HStack(alignment: .top, spacing: 12) {
             ConversationAvatar(conversation: conversation)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 6) {
                     Text(conversation.name)
                         .font(DS.Typography.brand(.headline, weight: .bold))
                         .lineLimit(1)
                     if conversation.isPinned {
-                        Image(systemName: "pin.fill").font(.caption).foregroundStyle(DS.Colors.accentGold)
+                        Image(systemName: "pin.fill").font(.caption).foregroundStyle(DS.Colors.brandInk)
                     }
                     Spacer(minLength: 0)
                     Text(conversation.lastTime)
@@ -279,25 +270,22 @@ struct MessagesInbox: View {
                         .foregroundStyle(unread ? DS.Colors.brandInk : DS.Colors.textSecondary)
                 }
                 HStack(spacing: 6) {
-                    Label(conversation.role.rawValue, systemImage: conversation.role.symbol)
-                        .labelStyle(.titleAndIcon)
-                        .font(DS.Typography.brand(.caption2, weight: .bold))
-                        .foregroundStyle(conversation.role.accent.ink)
-                        .padding(.horizontal, 7).padding(.vertical, 2)
-                        .background(conversation.role.accent.tint, in: Capsule())
+                    InkChip(text: conversation.role.rawValue, style: conversation.role == .vendor ? .gold : .plain)
                     Text(conversation.context)
                         .font(DS.Typography.brand(.caption))
                         .foregroundStyle(DS.Colors.textSecondary)
                         .lineLimit(1)
                 }
-                HStack(alignment: .bottom, spacing: 6) {
+                HStack(alignment: .bottom, spacing: 8) {
                     Text(conversation.lastMessage)
                         .font(DS.Typography.brand(.subheadline, weight: unread ? .semibold : .regular))
                         .foregroundStyle(DS.Colors.textPrimary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                         .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(conversation.role.accent.tint, in: bubble)
+                        .background(SayShape(tail: .leading, radius: 16).fill(DS.Colors.surfaceRaised))
+                        .overlay(SayShape(tail: .leading, radius: 16).stroke(DS.Ink.line, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round)))
+                        .padding(.leading, 10)
                     Spacer(minLength: 0)
                     if unread { PawUnreadBadge(count: conversation.unreadCount) }
                 }
@@ -305,9 +293,6 @@ struct MessagesInbox: View {
         }
         .foregroundStyle(DS.Colors.textPrimary)
         .padding(14)
-        .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-            .strokeBorder(selected || unread ? DS.Colors.brand.opacity(selected ? 0.8 : 0.35) : DS.Colors.outline,
-                          lineWidth: selected || unread ? 1.5 : 1))
+        .inkPanel(radius: 20, lift: unread || selected ? .hot : .soft)
     }
 }

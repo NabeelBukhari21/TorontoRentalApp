@@ -74,8 +74,8 @@ struct ShoutBubble<Content: View>: View {
             .font(DS.Typography.brand(.callout, weight: .semibold))
             .foregroundStyle(DS.Colors.textPrimary)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 44)
-            .padding(.vertical, 28)
+            .padding(.horizontal, 38)
+            .padding(.vertical, 20)
             .background(ShoutShape().fill(DS.Colors.surfaceRaised))
             .overlay(ShoutShape().stroke(line, style: StrokeStyle(lineWidth: 3.5, lineJoin: .round)))
     }

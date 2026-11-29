@@ -2,12 +2,12 @@
 //  DashboardView.swift
 //  RentalApp (Purrperty)
 //
-//  Dashboard — Home. Toronto fills the screen with a pin on every
-//  property. Across the top, one search finds any home, tenant or unit;
-//  down the side, the paw's toes are gauges that light up their homes on
-//  the map. The day scrolls up over the city in glass: the week, Purr's
-//  brief, quick actions, the day's plan and the paw. Touch a pin for a
-//  quick look at that home; touch the look to go inside.
+//  Dashboard — Home, drawn as a manga. Purr hosts the day on stage, with a
+//  mark for how things are; under him the month's rent, the day as a
+//  four-panel strip from your numbers, quick actions, the week and plan,
+//  and Toronto framed as a map panel. Open the map to explore the city
+//  full screen: a pin per home, the paw's gauges down the side, one
+//  search across the top.
 //
 
 import SwiftUI
@@ -18,13 +18,13 @@ struct DashboardView: View {
     @Environment(\.container) private var container
     @Environment(\.feedback) private var feedback
     @Environment(\.toasts) private var toasts
+    @Environment(SessionViewModel.self) private var session
 
     @State private var model: HomeModel
     @State private var selection: String?
     @State private var picked: PawToe = .rent
     /// The gauge picked on the rail, if any; its homes light up.
     @State private var toe: PawToe?
-    @State private var offset: CGFloat = 0
     @State private var isExploring = false
     @State private var tapThrough: CGPoint?
     @State private var showsWardrobe = false
@@ -56,55 +56,12 @@ struct DashboardView: View {
     private var search: String { query.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
-        GeometryReader { proxy in
-            let screen = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
-            // The city gets most of the screen, and at least the rail's
-            // length, so the day starts under the gauges and peeks in below.
-            let clear = max(Self.railBottom + 16, proxy.size.height * 0.66)
-            let underCards = screen - proxy.safeAreaInsets.top - clear + 20
-            ZStack(alignment: .top) {
-                HomeMap(
-                    model: model, selection: $selection,
-                    insets: EdgeInsets(top: Self.topBars, leading: Self.railWidth, bottom: isExploring ? 150 : underCards, trailing: 0),
-                    tapThrough: tapThrough,
-                    screenHeight: screen,
-                    lens: toe?.lens,
-                    focus: toe?.lens.map { model.homes($0).map(\.id) } ?? []
-                )
-                .ignoresSafeArea()
-
-                // The map fades behind the cards as they cover it. A wash,
-                // not a blur: blurring a live 3D map each frame is costly.
-                LinearGradient(colors: [DS.Colors.background.opacity(0), DS.Colors.background.opacity(0.92)], startPoint: .top, endPoint: .bottom)
-                    .opacity(isExploring ? 0 : min(1, max(0, offset / 160)))
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-
-                if isExploring {
-                    exploreBar.transition(.move(edge: .bottom).combined(with: .opacity))
-                } else {
-                    cards(clear: clear)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+        Group {
+            if isExploring {
+                explore.transition(.opacity)
+            } else {
+                dayPage.transition(.opacity)
             }
-            .overlay(alignment: .topLeading) { rail }
-            .overlay(alignment: .top) {
-                VStack(spacing: 10) {
-                    HomeBar(model: model, onGlass: true) { showsWardrobe = true }
-                    HomeSearchField(query: $query, isFocused: $isSearching)
-                    if !search.isEmpty {
-                        HomeSearchResults(model: model, query: search) { home in
-                            isSearching = false
-                            query = ""
-                            selection = home.id
-                        }
-                        .transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-            }
-            .overlay(alignment: .bottom) { popup.padding(.horizontal, 14).padding(.bottom, 10) }
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationTitle("Home")
@@ -151,12 +108,143 @@ struct DashboardView: View {
         }
     }
 
+    // MARK: Day
+
+    /// The day: Purr on stage with the brief, the month's rent, the
+    /// day's strip, quick actions, the week and the plan, and the city.
+    private var dayPage: some View {
+        ZStack {
+            DS.Colors.background.ignoresSafeArea()
+            MangaTabPage(title: dashboard.greeting(for: session.session?.fullName), eyebrow: eyebrow,
+                         mood: stageMood, mark: stageMark, onRefresh: { await model.refresh() }) {
+                SayBubble { Text(stageLine) }
+            } trailing: {
+                headerButtons
+            } content: {
+                if let error = dashboard.error {
+                    DSErrorView(error: error) { await model.refresh() }.inkPanel()
+                }
+                HomeRentCard(model: model) { router.push(.rentCollection) }
+                    .padding(.top, -10)
+                HomeStrip(model: model)
+                HomeQuickActions()
+                HomeWeekStrip(model: model, day: $day)
+                HomeDayPlan(model: model, day: day)
+                HomeMapPanel(model: model) { withAnimation(DS.Motion.smooth) { isExploring = true } }
+            }
+        }
+    }
+
+    private var eyebrow: String {
+        var line = Date.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        if let weather = dashboard.weather { line += " · \(weather.summary), Open-Meteo" }
+        return line
+    }
+
+    private var stageMood: PurrMood {
+        if !model.urgentHomes.isEmpty { return .urgentIssue }
+        if model.roll.owingCount > 0 { return .rentDue }
+        return model.roll.rows.isEmpty ? .dashboard : .celebrate
+    }
+
+    private var stageMark: EmotionMark? {
+        if !model.urgentHomes.isEmpty { return .anger }
+        if model.roll.owingCount > 0 { return .sweat }
+        return model.roll.rows.isEmpty ? nil : .sparkles
+    }
+
+    private var stageLine: String {
+        if model.properties.isEmpty { return "Add your first home and I'll start keeping an eye on things." }
+        let hour = Calendar.current.component(.hour, from: .now)
+        let hello = hour < 12 ? "Morning!" : hour < 18 ? "Afternoon!" : "Evening!"
+        return "\(hello) Here's your day in four panels."
+    }
+
+    private var headerButtons: some View {
+        HStack(spacing: 8) {
+            Menu {
+                Button("New property", systemImage: AppSymbol.properties.rawValue) { router.present(.newProperty) }
+                Button("New request", systemImage: AppSymbol.maintenance.rawValue) { router.present(.newMaintenanceRequest) }
+                Button("Ask Copilot", systemImage: AppSymbol.assistant.rawValue) { router.push(.assistant) }
+                Button("Purr's wardrobe", systemImage: "tshirt.fill") { showsWardrobe = true }
+                Section("Go to") {
+                    Button("Rent", systemImage: AppSymbol.rent.rawValue) { router.push(.rentCollection) }
+                    Button("Tenants", systemImage: AppSymbol.tenants.rawValue) { router.push(.tenants) }
+                    Button("Documents", systemImage: AppSymbol.documents.rawValue) { router.push(.documents) }
+                }
+            } label: {
+                Image(systemName: "plus")
+                    .font(DS.Typography.brandFixed(18, weight: .bold))
+                    .foregroundStyle(DS.Colors.textOnBrand)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(DS.Colors.brand))
+                    .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+                    .background(Circle().fill(DS.Ink.line).offset(x: 2, y: 3))
+            }
+            .accessibilityLabel("New")
+            InkIconButton(symbol: "bell.fill", label: "Notifications, \(dashboard.unreadNotifications) unread") { router.push(.notifications) }
+                .overlay(alignment: .topTrailing) {
+                    if dashboard.unreadNotifications > 0 {
+                        Circle().fill(DS.Colors.brand).overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2))
+                            .frame(width: 13, height: 13).offset(x: 1, y: -1)
+                            .allowsHitTesting(false)
+                    }
+                }
+            InkIconButton(symbol: "person.fill", label: "Account and Settings") { router.push(.settings) }
+        }
+    }
+
+    // MARK: Explore
+
+    /// Toronto full screen: a pin per home, the gauges down the side, the
+    /// search across the top.
+    private var explore: some View {
+        GeometryReader { proxy in
+            let screen = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
+            // The city gets most of the screen, and at least the rail's
+            // length, so the day starts under the gauges and peeks in below.
+            let clear = max(Self.railBottom + 16, proxy.size.height * 0.66)
+            let underCards = screen - proxy.safeAreaInsets.top - clear + 20
+            ZStack(alignment: .top) {
+                HomeMap(
+                    model: model, selection: $selection,
+                    insets: EdgeInsets(top: Self.topBars, leading: Self.railWidth, bottom: isExploring ? 150 : underCards, trailing: 0),
+                    tapThrough: tapThrough,
+                    screenHeight: screen,
+                    lens: toe?.lens,
+                    focus: toe?.lens.map { model.homes($0).map(\.id) } ?? []
+                )
+                .ignoresSafeArea()
+
+                exploreBar.transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            .overlay(alignment: .topLeading) { rail }
+            .overlay(alignment: .top) {
+                VStack(spacing: 10) {
+                    HomeBar(model: model, onGlass: true) { showsWardrobe = true }
+                    HomeSearchField(query: $query, isFocused: $isSearching)
+                    if !search.isEmpty {
+                        HomeSearchResults(model: model, query: search) { home in
+                            isSearching = false
+                            query = ""
+                            selection = home.id
+                        }
+                        .transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+            }
+            .overlay(alignment: .bottom) { popup.padding(.horizontal, 14).padding(.bottom, 10) }
+        }
+    }
+
     // MARK: Rail
 
     /// The gauges down the side of the map. They step aside while the
     /// search shows results, and fade as the day scrolls up over the map.
     @ViewBuilder private var rail: some View {
-        let covered = isExploring ? 0 : min(1, offset / 48)
+        let covered: CGFloat = 0
         if search.isEmpty {
             HomeToeRail(model: model, toe: $toe)
                 .padding(.leading, 12)
@@ -165,55 +253,6 @@ struct DashboardView: View {
                 .allowsHitTesting(covered < 0.5)
                 .transition(.move(edge: .leading).combined(with: .opacity))
         }
-    }
-
-    // MARK: Cards
-
-    private func cards(clear: CGFloat) -> some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                // See-through: the map shows here. A tap is passed down to
-                // the nearest pin; the scroll view would otherwise take it.
-                Color.clear
-                    .frame(height: clear)
-                    .contentShape(.rect)
-                    .onTapGesture(coordinateSpace: .global) { tapThrough = $0 }
-                    .overlay(alignment: .bottomTrailing) {
-                        Button { withAnimation(DS.Motion.smooth) { isExploring = true } } label: {
-                            Label("Explore map", systemImage: "map.fill")
-                                .font(DS.Typography.brand(.subheadline, weight: .semibold))
-                                .foregroundStyle(DS.Colors.textPrimary)
-                                .padding(.horizontal, 14).frame(height: 40)
-                                .homeGlass(radius: 20)
-                        }
-                        .buttonStyle(SquishStyle())
-                        .padding(.bottom, 8)
-                    }
-                    .accessibilityHidden(true)
-
-                if let error = dashboard.error {
-                    DSErrorView(error: error) { await model.refresh() }.homeGlass()
-                }
-                if let toe {
-                    HomeToeCard(model: model, toe: toe) { self.toe = nil }
-                }
-                HomeWeekStrip(model: model, day: $day)
-                HomeBrief(model: model)
-                HomeQuickActions()
-                HomeDayPlan(model: model, day: day)
-                PawPanel(model: model, picked: $picked, pawSize: 170, compact: true)
-            }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 24)
-        }
-        .scrollIndicators(.hidden)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
-            // Only what the wash and the rail need: rounding stops a
-            // redraw per point.
-            let stepped = (min(160, max(0, y)) / 8).rounded() * 8
-            if stepped != offset { offset = stepped }
-        }
-        .purrRefreshable { await model.refresh() }
     }
 
     /// The whole city, with the gauge you picked explained over it.

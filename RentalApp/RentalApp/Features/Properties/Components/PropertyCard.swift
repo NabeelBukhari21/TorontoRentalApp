@@ -109,80 +109,134 @@ struct PropertyOccupancyBadge: View {
     }
 }
 
+// MARK: - Building picture
+
+/// A home drawn the manga way: its building, outlined in ink, on a
+/// dotted sky. The shape follows the kind: a tower, a low-rise, a house
+/// or a storefront.
+struct BuildingPicture: View {
+    let kind: PropertyKind
+    var size: CGFloat = 104
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.14, style: .continuous)
+        ZStack {
+            Color(light: Color(hex: 0xEAF6FF), dark: Color(hex: 0x1D2A33))
+            Screentone(color: Color(light: Color(hex: 0xB9DEF6), dark: Color(hex: 0x2C4352)), spacing: 7, dot: 1.4)
+            Canvas { context, canvas in
+                let k = canvas.width / 96
+                draw(&context, k: k)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(DS.Ink.line, lineWidth: 3))
+        .background(shape.fill(DS.Ink.line).offset(x: 3, y: 4))
+        .accessibilityHidden(true)
+    }
+
+    private func draw(_ c: inout GraphicsContext, k: CGFloat) {
+        func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x * k, y: y * k, width: w * k, height: h * k) }
+        func block(_ rect: CGRect, _ fill: Color, line: CGFloat = 3) {
+            c.fill(Path(rect), with: .color(fill))
+            c.stroke(Path(rect), with: .color(DS.Ink.line), lineWidth: line * k)
+        }
+        func poly(_ pts: [CGPoint], _ fill: Color) {
+            var p = Path(); p.addLines(pts.map { CGPoint(x: $0.x * k, y: $0.y * k) }); p.closeSubpath()
+            c.fill(p, with: .color(fill))
+            c.stroke(p, with: .color(DS.Ink.line), style: StrokeStyle(lineWidth: 3 * k, lineJoin: .round))
+        }
+        func windows(_ rects: [CGRect]) { for w in rects { c.fill(Path(w), with: .color(DS.Ink.line)) } }
+        let paper = DS.Ink.paper, cherry = DS.Colors.brand, gold = DS.Ink.gold
+        var ground = Path(); ground.move(to: CGPoint(x: 0, y: 84 * k)); ground.addLine(to: CGPoint(x: 96 * k, y: 84 * k))
+
+        switch kind {
+        case .condo:
+            block(r(30, 12, 36, 72), paper)
+            block(r(24, 8, 48, 8), cherry)
+            windows([r(36, 22, 7, 7), r(53, 22, 7, 7), r(36, 36, 7, 7), r(53, 36, 7, 7), r(36, 50, 7, 7), r(53, 50, 7, 7)])
+            block(r(43, 66, 10, 18), gold, line: 2.5)
+            c.fill(Path(ellipseIn: r(7, 61, 18, 18)), with: .color(DS.Colors.accentMint))
+            c.stroke(Path(ellipseIn: r(7, 61, 18, 18)), with: .color(DS.Ink.line), lineWidth: 2.5 * k)
+        case .multiUnit:
+            block(r(10, 34, 76, 50), paper)
+            poly([CGPoint(x: 6, y: 34), CGPoint(x: 90, y: 34), CGPoint(x: 82, y: 24), CGPoint(x: 14, y: 24)], cherry)
+            windows([r(18, 42, 10, 9), r(34, 42, 10, 9), r(52, 42, 10, 9), r(68, 42, 10, 9), r(18, 58, 10, 9), r(68, 58, 10, 9)])
+            block(r(42, 70, 12, 14), gold, line: 2.5)
+        case .house:
+            block(r(62, 22, 9, 18), paper, line: 2.5)
+            poly([CGPoint(x: 16, y: 46), CGPoint(x: 48, y: 18), CGPoint(x: 80, y: 46)], cherry)
+            block(r(22, 46, 52, 38), paper)
+            windows([r(30, 54, 12, 11)])
+            block(r(52, 60, 13, 24), gold, line: 2.5)
+        case .commercial:
+            block(r(12, 30, 72, 54), paper)
+            poly([CGPoint(x: 8, y: 40), CGPoint(x: 88, y: 40), CGPoint(x: 84, y: 30), CGPoint(x: 12, y: 30)], cherry)
+            for i in 0..<5 {
+                c.fill(Path(r(14 + CGFloat(i) * 14, 40, 7, 6)), with: .color(paper))
+            }
+            block(r(20, 56, 26, 18), Color(hex: 0xBFE6FF), line: 2.5)
+            block(r(54, 56, 14, 28), gold, line: 2.5)
+        }
+        c.stroke(ground, with: .color(DS.Ink.line), lineWidth: 3 * k)
+    }
+}
+
 // MARK: - Property Card
 
+/// A home on the list: its drawn building, name and where, then a charge
+/// gauge of its units, rented ones filled.
 struct PropertyCard: View {
 
     let property: Property
     let action: () -> Void
 
+    /// Up to ten segments: more units share one each.
+    private var segments: (total: Int, filled: Int) {
+        guard property.unitCount > 10 else { return (property.unitCount, property.occupiedCount) }
+        return (10, Int((property.occupancyRate * 10).rounded()))
+    }
+
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 0) {
-                PropertyHeroImage(property: property)
-
-                // Info body.
-                VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(property.name)
-                                .font(DS.Typography.title3)
-                                .foregroundStyle(DS.Colors.textPrimary)
-                                .lineLimit(1)
-
-                            Text("\(property.neighborhood) · \(property.address)")
-                                .font(DS.Typography.caption)
-                                .foregroundStyle(DS.Colors.textSecondary)
-                                .lineLimit(1)
-                        }
-
-                        Spacer(minLength: DS.Spacing.sm)
-
-                        PropertyOccupancyBadge(property: property)
-                    }
-
-                    // Occupancy bar.
-                    DSProgressBar(
-                        value: property.occupancyRate,
-                        gradient: property.isFull ? DS.Gradients.success : DS.Gradients.warm,
-                        height: 6
-                    )
-
-                    // Stats row. Labels drop before anything wraps: a narrow
-                    // card with an urgent count shows icons and values only.
-                    HStack(spacing: DS.Spacing.lg) {
-                        ViewThatFits(in: .horizontal) {
-                            stats(labelled: true)
-                            stats(labelled: false)
-                        }
-
-                        Spacer(minLength: 0)
-
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 14) {
+                    BuildingPicture(kind: property.kind)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(property.name)
+                            .font(DS.Typography.brand(.title3, weight: .bold))
+                            .foregroundStyle(DS.Colors.textPrimary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        Text("\(property.address) · \(property.neighborhood)")
+                            .font(DS.Typography.brand(.subheadline))
+                            .foregroundStyle(DS.Colors.textSecondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                         Group {
                             if property.urgentRequests > 0 {
-                                DSStatusLabel(text: "\(property.urgentRequests) urgent", kind: .danger, pulses: true)
-                            } else if property.openRequests > 0 {
-                                DSStatusLabel(text: "\(property.openRequests) open", kind: .info)
+                                InkChip(text: "\(property.urgentRequests) urgent", symbol: "flame.fill", style: .hot)
+                            } else if property.isFull {
+                                InkChip(text: "Full", style: .gold)
+                            } else if property.vacantCount > 0 {
+                                InkChip(text: "\(property.vacantCount) empty")
                             }
                         }
-                        .fixedSize()
-
-                        Image(systemName: DS.Icons.chevronRight)
-                            .font(DS.Typography.brandFixed(13, weight: .semibold))
-                            .foregroundStyle(DS.Colors.textTertiary)
+                        .padding(.top, 2)
                     }
+                    Spacer(minLength: 0)
                 }
-                .padding(DS.Spacing.lg)
-                .background(DS.Colors.surfaceRaised)
+                ChargeGauge(total: segments.total, filled: segments.filled, segmentWidth: property.unitCount <= 3 ? 52 : 24)
+                ViewThatFits(in: .horizontal) {
+                    stats(labelled: true)
+                    stats(labelled: false)
+                }
             }
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
-                    .strokeBorder(DS.Gradients.cardHairline, lineWidth: 1)
-            )
-            .dsShadow(DS.Shadows.card)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .inkPanel(radius: 20, lift: property.urgentRequests > 0 ? .hot : .soft)
         }
-        .buttonStyle(DSPressStyle())
+        .buttonStyle(SquishStyle(scale: 0.97))
     }
 
     private func stats(labelled: Bool) -> some View {

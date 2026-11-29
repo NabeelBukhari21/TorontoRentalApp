@@ -43,100 +43,97 @@ struct PropertyListView: View {
 
     var body: some View {
         ZStack {
-            DSAmbientBackground()
+            DS.Colors.background.ignoresSafeArea()
 
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: DS.Spacing.lg) {
+            MangaTabPage(title: "Properties", eyebrow: eyebrow, mood: .properties,
+                         mark: viewModel.totalUnits > 0 && viewModel.totalOccupied == viewModel.totalUnits ? .sparkles : nil,
+                         onRefresh: { await viewModel.refresh() }) {
+                SayBubble { Text(stageLine) }
+            } trailing: {
+                headerButtons
+            } content: {
+                rentedCard
+                    .padding(.top, -10)
 
-                    // Portfolio summary strip.
-                    summaryStrip
-                        .dsEntrance(index: 0)
+                // Search + sort.
+                HStack(spacing: DS.Spacing.md) {
+                    DSSearchBar(text: $viewModel.searchText, placeholder: "Search properties…")
+                    sortMenu
+                }
 
-                    // Search + sort.
-                    HStack(spacing: DS.Spacing.md) {
-                        DSSearchBar(text: $viewModel.searchText, placeholder: "Search properties…")
+                // Filter tabs.
+                SakugaTabs(values: PropertyFilter.allCases, title: \.rawValue,
+                           selection: Binding(get: { viewModel.filter }, set: { viewModel.filter = $0 }))
+                    .padding(.top, 14).padding(.trailing, 5)
 
-                        sortMenu
-                    }
-                    .dsEntrance(index: 1)
-
-                    // Filter tabs.
-                    SakugaTabs(values: PropertyFilter.allCases, title: \.rawValue,
-                               selection: Binding(get: { viewModel.filter }, set: { viewModel.filter = $0 }))
-                        .padding(.top, 14).padding(.trailing, 5)
-                    .dsEntrance(index: 2)
-
-                    // Cards.
-                    if viewModel.isLoading {
-                        DSCardSkeleton(cards: 3)
-                    } else if let error = viewModel.error {
-                        DSErrorView(error: error) { await viewModel.retry() }
-                    } else if viewModel.isEmpty {
-                        DSEmptyState(
-                            icon: DS.Icons.properties,
-                            title: "No matches",
-                            message: "Try a different search or filter — your properties are still here.",
-                            mood: .noResults
-                        )
-                        .padding(.top, DS.Spacing.xxl)
-                    } else {
-                        LazyVStack(spacing: DS.Spacing.lg) {
-                            ForEach(Array(viewModel.filteredProperties.enumerated()), id: \.element.id) { index, property in
-                                PropertyCard(property: property) {
-                                    if viewModel.isSelecting {
-                                        viewModel.toggleSelection(property.id)
-                                    } else {
-                                        router.push(.propertyDetail(propertyID: property.id))
-                                    }
-                                }
-                                .overlay(alignment: .topLeading) {
-                                    if viewModel.isSelecting {
-                                        SelectionTick(isOn: viewModel.isSelected(property.id))
-                                            .padding(DS.Spacing.md)
-                                            .transition(.scale.combined(with: .opacity))
-                                    }
-                                }
-                                .contextMenu {
-                                    Button {
-                                        sheet = .edit(property)
-                                    } label: {
-                                        Label("Edit", systemImage: "pencil")
-                                    }
-
-                                    Button {
-                                        archive(property)
-                                    } label: {
-                                        Label("Archive", systemImage: "archivebox")
-                                    }
-
-                                    Button {
-                                        viewModel.beginSelecting()
-                                        viewModel.toggleSelection(property.id)
-                                    } label: {
-                                        Label("Select", systemImage: "checkmark.circle")
-                                    }
-
-                                    Divider()
-
-                                    Button(role: .destructive) {
-                                        confirmDelete(property)
-                                    } label: {
-                                        Label("Delete", systemImage: "trash")
-                                    }
-                                }
-                                .dsEntrance(index: min(3 + index, 12))
-                                .transition(.opacity.combined(with: .scale(scale: 0.96)))
-                                .task { await viewModel.loadMoreIfNeeded(currentItem: property) }
+                // Cards.
+                if viewModel.isLoading {
+                    DSCardSkeleton(cards: 3)
+                } else if let error = viewModel.error {
+                    DSErrorView(error: error) { await viewModel.retry() }
+                } else if viewModel.isEmpty {
+                    DSEmptyState(
+                        icon: DS.Icons.properties,
+                        title: "No matches",
+                        message: "Try a different search or filter — your properties are still here.",
+                        mood: .noResults
+                    )
+                    .padding(.top, DS.Spacing.xxl)
+                } else {
+                LazyVStack(spacing: DS.Spacing.lg) {
+                    ForEach(Array(viewModel.filteredProperties.enumerated()), id: \.element.id) { index, property in
+                        PropertyCard(property: property) {
+                            if viewModel.isSelecting {
+                                viewModel.toggleSelection(property.id)
+                            } else {
+                                router.push(.propertyDetail(propertyID: property.id))
+                            }
+                        }
+                        .overlay(alignment: .topLeading) {
+                            if viewModel.isSelecting {
+                                SelectionTick(isOn: viewModel.isSelected(property.id))
+                                    .padding(DS.Spacing.md)
+                                    .transition(.scale.combined(with: .opacity))
+                            }
+                        }
+                        .contextMenu {
+                            Button {
+                                sheet = .edit(property)
+                            } label: {
+                                Label("Edit", systemImage: "pencil")
                             }
 
-                            DSPaginationFooter(isLoading: viewModel.isLoadingMore)
+                            Button {
+                                archive(property)
+                            } label: {
+                                Label("Archive", systemImage: "archivebox")
+                            }
+
+                            Button {
+                                viewModel.beginSelecting()
+                                viewModel.toggleSelection(property.id)
+                            } label: {
+                                Label("Select", systemImage: "checkmark.circle")
+                            }
+
+                            Divider()
+
+                            Button(role: .destructive) {
+                                confirmDelete(property)
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
                         }
+                        .dsEntrance(index: min(3 + index, 12))
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                        .task { await viewModel.loadMoreIfNeeded(currentItem: property) }
                     }
+
+                    DSPaginationFooter(isLoading: viewModel.isLoadingMore)
                 }
-                .padding(DS.Spacing.lg)
-                .animation(DS.Motion.smooth, value: viewModel.filteredProperties.map(\.id))
+                }
             }
-            .purrRefreshable { await viewModel.refresh() }
+            .animation(DS.Motion.smooth, value: viewModel.filteredProperties.map(\.id))
         }
         .task { await viewModel.load() }
         // A reload rather than a per-row upsert: `Property` carries derived
@@ -155,35 +152,6 @@ struct PropertyListView: View {
             }
         }
         .navigationTitle("Properties")
-        .navigationSubtitle("\(viewModel.propertyCount) \(viewModel.propertyCount == 1 ? "property" : "properties") · \(viewModel.totalUnits) \(viewModel.totalUnits == 1 ? "unit" : "units")")
-        .toolbar {
-            if viewModel.isSelecting {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { viewModel.endSelecting() }
-                }
-            } else {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu("More", systemImage: AppSymbol.more.rawValue) {
-                        Button("Select", systemImage: "checkmark.circle") {
-                            viewModel.beginSelecting()
-                        }
-                        Button("Archived properties", systemImage: AppSymbol.archive.rawValue) {
-                            sheet = .archived
-                        }
-                        Divider()
-                        Button("All Tenants", systemImage: AppSymbol.tenants.rawValue) {
-                            router.push(.tenants)
-                        }
-                    }
-                }
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Add property", systemImage: AppSymbol.add.rawValue) {
-                        sheet = .create
-                    }
-                }
-            }
-        }
         .overlay(alignment: .bottom) {
             if viewModel.isSelecting {
                 BulkActionBar(
@@ -243,50 +211,73 @@ struct PropertyListView: View {
         }
     }
 
-    // MARK: Summary Strip
+    // MARK: Header
 
-    private var summaryStrip: some View {
-        DSCard(style: .raised, padding: DS.Spacing.lg) {
-            HStack(spacing: DS.Spacing.lg) {
-                summaryItem(
-                    value: "\(Int(viewModel.portfolioOccupancy * 100))%",
-                    label: "Occupancy",
-                    kind: .success
-                )
-                divider
-                summaryItem(
-                    value: "\(viewModel.totalOccupied)/\(viewModel.totalUnits)",
-                    label: "Units filled",
-                    kind: .info
-                )
-                divider
-                summaryItem(
-                    value: viewModel.monthlyRevenueText,
-                    label: "Monthly",
-                    kind: .neutral
-                )
+    private var eyebrow: String {
+        "\(viewModel.propertyCount) \(viewModel.propertyCount == 1 ? "home" : "homes") · \(viewModel.totalUnits) \(viewModel.totalUnits == 1 ? "unit" : "units")"
+    }
+
+    private var emptyUnits: Int { max(0, viewModel.totalUnits - viewModel.totalOccupied) }
+
+    /// What Purr says: how many units sit empty, and where most of them are.
+    private var stageLine: String {
+        guard viewModel.totalUnits > 0 else { return "Add your first home and I'll keep an eye on it." }
+        guard emptyUnits > 0 else { return "Every unit is rented. Nice!" }
+        let most = viewModel.filteredProperties.max { $0.vacantCount < $1.vacantCount }
+        let unitWord = emptyUnits == 1 ? "unit sits" : "units sit"
+        if let most, most.vacantCount > 1 {
+            return "\(emptyUnits) \(unitWord) empty. \(most.name) has the most: \(most.vacantCount)."
+        }
+        return "\(emptyUnits) \(unitWord) empty."
+    }
+
+    @ViewBuilder private var headerButtons: some View {
+        if viewModel.isSelecting {
+            Button("Done") { viewModel.endSelecting() }
+                .font(DS.Typography.brand(.headline, weight: .bold))
+                .foregroundStyle(DS.Colors.brandInk)
+                .frame(minHeight: 44)
+        } else {
+            Menu {
+                Button("Select", systemImage: "checkmark.circle") { viewModel.beginSelecting() }
+                Button("Archived properties", systemImage: AppSymbol.archive.rawValue) { sheet = .archived }
+                Divider()
+                Button("All Tenants", systemImage: AppSymbol.tenants.rawValue) { router.push(.tenants) }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(DS.Typography.brandFixed(18, weight: .bold))
+                    .foregroundStyle(DS.Colors.textPrimary)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(DS.Colors.surfaceRaised))
+                    .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+                    .background(Circle().fill(DS.Ink.line).offset(x: 2, y: 3))
             }
-            .frame(maxWidth: .infinity)
+            .accessibilityLabel("More")
+            InkIconButton(symbol: "plus", label: "Add property", isHot: true) { sheet = .create }
         }
     }
 
-    private var divider: some View {
-        Rectangle()
-            .fill(DS.Colors.outline)
-            .frame(width: 0.5, height: 32)
-    }
-
-    private func summaryItem(value: String, label: String, kind: DSStatusKind) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(DS.Typography.statValueSmall)
-                .foregroundStyle(DS.Colors.textPrimary)
-
-            Text(label)
-                .font(DS.Typography.caption)
-                .foregroundStyle(DS.Colors.textTertiary)
+    /// The hero: how much of the portfolio is rented, as a charge gauge.
+    private var rentedCard: some View {
+        InkBannerCard(title: "Rented · all homes") {
+            Text(emptyUnits == 0 ? "all full" : "\(emptyUnits) empty")
+                .foregroundStyle(emptyUnits == 0 ? DS.Ink.gold : DS.Ink.shade)
+        } content: {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 12) {
+                    Text(viewModel.portfolioOccupancy, format: .percent.precision(.fractionLength(0)))
+                        .font(DS.Typography.brandFixed(54, weight: .bold))
+                        .foregroundStyle(DS.Colors.textPrimary)
+                        .contentTransition(.numericText())
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: 6) {
+                        InkChip(text: "\(viewModel.totalOccupied) / \(viewModel.totalUnits) units")
+                        InkChip(text: "\(viewModel.monthlyRevenueText) / mo", style: .gold)
+                    }
+                }
+                ChargeGauge(total: 10, filled: Int((viewModel.portfolioOccupancy * 10).rounded()), segmentWidth: 25)
+            }
         }
-        .frame(maxWidth: .infinity)
     }
 
     // MARK: Sort Menu
@@ -308,12 +299,8 @@ struct PropertyListView: View {
             Image(systemName: DS.Icons.sort)
                 .font(DS.Typography.brandFixed(15, weight: .semibold))
                 .foregroundStyle(DS.Colors.brand)
-                .frame(width: 46, height: 46)
-                .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                        .strokeBorder(DS.Colors.outline, lineWidth: 1)
-                )
+                .frame(width: 48, height: 48)
+                .inkPanel(radius: 16, lift: .ink)
         }
         .accessibilityLabel("Sort properties")
     }

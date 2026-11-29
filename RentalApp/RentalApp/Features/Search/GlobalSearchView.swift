@@ -38,7 +38,7 @@ struct GlobalSearchView: View {
     var body: some View {
         SearchDesk(viewModel: viewModel)
             .toolbar(.hidden, for: .navigationBar)
-            .background { DSAmbientBackground() }
+            .background { DS.Colors.background.ignoresSafeArea() }
             // Opening a result counts as using the query.
             .onChange(of: router.paths[.search]?.count ?? 0) { old, new in
                 if new > old, old == 0 { viewModel.commitToRecents() }

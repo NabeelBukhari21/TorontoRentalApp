@@ -26,7 +26,7 @@ struct MaintenanceInboxView: View {
 
     var body: some View {
         ZStack {
-            DSAmbientBackground()
+            DS.Colors.background.ignoresSafeArea()
             MaintenanceInbox(
                 viewModel: viewModel,
                 onOpen: { router.push(.maintenanceDetail(requestID: $0.id)) },

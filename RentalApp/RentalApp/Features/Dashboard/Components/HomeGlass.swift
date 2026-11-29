@@ -270,13 +270,10 @@ struct HomePinBadge: Equatable {
 // MARK: - Glass
 
 extension View {
-    /// A card of the app's glass: frosted, a warm tint, a bright rim.
+    /// A card on Home: a paper panel in ink, like every card in the app.
+    /// (Once glass; `tint` is kept so callers needn't change.)
     func homeGlass(radius: CGFloat = 28, tint: Double = 0.72) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        // Frosted material, not Liquid Glass: glass turns itself dark over
-        // dark parts of the satellite map, and the cards must stay light.
-        return dsFrost(in: shape, tint: tint)
-        .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.8), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
+        inkPanel(radius: min(radius, 22))
     }
 }
 

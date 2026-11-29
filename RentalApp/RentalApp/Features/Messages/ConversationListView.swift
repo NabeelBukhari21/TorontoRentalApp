@@ -44,7 +44,7 @@ struct ConversationListView: View {
 
     private var compactLayout: some View {
         ZStack {
-            DSAmbientBackground()
+            DS.Colors.background.ignoresSafeArea()
             MessagesInbox(viewModel: viewModel, onOpen: open)
                 .toolbar(.hidden, for: .navigationBar)
         }

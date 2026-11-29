@@ -227,6 +227,18 @@ final class GlobalSearchViewModel {
 
     // MARK: Internals
 
+    // MARK: Jump-to counts
+
+    /// How many each "Jump to" filter finds, shown on its panel.
+    private(set) var filterCounts: [SearchFilter: Int] = [:]
+
+    func loadFilterCounts() async {
+        for filter in SearchFilter.allCases {
+            let counts = try? await repository.counts(for: SearchQuery(text: filter.keyword))
+            filterCounts[filter] = counts.map { $0.values.reduce(0, +) }
+        }
+    }
+
     private func makeQuery(page: Int) -> SearchQuery {
         SearchQuery(
             text: text,
