@@ -2,112 +2,11 @@
 //  MessageComponents.swift
 //  RentalApp (Purrperty)
 //
-//  Messages — Bubbles, typing indicator, attachments, receipts,
-//  conversation rows, and date separators.
+//  Messages — Bubbles, typing indicator, attachments, receipts and
+//  date separators.
 //
 
 import SwiftUI
-
-// MARK: - Conversation Row
-
-struct ConversationRow: View {
-
-    let conversation: Conversation
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: DS.Spacing.md) {
-                DSAvatar(
-                    name: conversation.name,
-                    size: .medium,
-                    status: conversation.isOnline ? .success : nil
-                )
-
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: DS.Spacing.xs) {
-                        Text(conversation.name)
-                            .font(
-                                conversation.unreadCount > 0
-                                    ? DS.Typography.headline
-                                    : DS.Typography.subheadline
-                            )
-                            .foregroundStyle(DS.Colors.textPrimary)
-                            .lineLimit(1)
-
-                        if conversation.isPinned {
-                            Image(systemName: "pin.fill")
-                                .font(.system(size: 8, weight: .bold))
-                                .foregroundStyle(DS.Colors.brand)
-                                .rotationEffect(.degrees(45))
-                        }
-
-                        DSBadge(text: conversation.role.rawValue, kind: conversation.role.kind)
-                            .scaleEffect(0.85)
-                    }
-
-                    Text(conversation.context)
-                        .font(.system(size: 10.5, weight: .medium, design: .rounded))
-                        .foregroundStyle(DS.Colors.textTertiary)
-                        .lineLimit(1)
-
-                    Text(conversation.lastMessage)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(
-                            conversation.unreadCount > 0
-                                ? DS.Colors.textPrimary
-                                : DS.Colors.textSecondary
-                        )
-                        .fontWeight(conversation.unreadCount > 0 ? .semibold : .regular)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: DS.Spacing.sm)
-
-                VStack(alignment: .trailing, spacing: DS.Spacing.xs) {
-                    Text(conversation.lastTime)
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(
-                            conversation.unreadCount > 0 ? DS.Colors.brand : DS.Colors.textTertiary
-                        )
-
-                    if conversation.unreadCount > 0 {
-                        Text("\(conversation.unreadCount)")
-                            .font(.system(size: 11, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(DS.Colors.onHighlight)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2.5)
-                            .background(
-                                DS.Gradients.highlight,
-                                in: Capsule()
-                            )
-                            .transition(.scale.combined(with: .opacity))
-                    }
-                }
-            }
-            .padding(DS.Spacing.md)
-            .background(
-                isSelected ? AnyShapeStyle(DS.Colors.brand.opacity(0.1)) : AnyShapeStyle(DS.Colors.surfaceRaised),
-                in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                    .strokeBorder(
-                        isSelected
-                            ? AnyShapeStyle(DS.Colors.brand.opacity(0.45))
-                            : (conversation.unreadCount > 0
-                                ? AnyShapeStyle(DS.Colors.brand.opacity(0.3))
-                                : AnyShapeStyle(DS.Gradients.cardHairline)),
-                        lineWidth: 1
-                    )
-            )
-            .dsShadow(DS.Shadows.soft)
-        }
-        .buttonStyle(DSPressStyle())
-    }
-}
 
 // MARK: - Chat Bubble
 
@@ -387,8 +286,6 @@ struct ChatDateSeparator: View {
 
         ScrollView {
             VStack(spacing: DS.Spacing.md) {
-                ConversationRow(conversation: MessagesMockData.conversations[0], isSelected: false) {}
-
                 ChatDateSeparator(text: "Today")
 
                 ChatBubble(

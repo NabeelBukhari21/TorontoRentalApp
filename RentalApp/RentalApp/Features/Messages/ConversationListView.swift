@@ -16,9 +16,6 @@ struct ConversationListView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var viewModel: ConversationListViewModel
-    @State private var variant = DesignVariant.saved(Self.designKey)
-
-    static let designKey = "PurrpertyMessagesDesign"
 
     init(container: AppContainer = .shared) {
         _viewModel = State(initialValue: ConversationListViewModel(
@@ -35,6 +32,12 @@ struct ConversationListView: View {
                 compactLayout
             }
         }
+        .task { await viewModel.load() }
+        .liveUpdates(container.sync) {
+            LiveList.reloadSubscription(topic: .conversations) {
+                await viewModel.refresh()
+            }
+        }
     }
 
     // MARK: Compact (iPhone)
@@ -42,34 +45,10 @@ struct ConversationListView: View {
     private var compactLayout: some View {
         ZStack {
             DSAmbientBackground()
-
-            switch variant {
-            case .now:
-                ScrollView(showsIndicators: false) {
-                    listContent(onOpen: open)
-                        .padding(DS.Spacing.lg)
-                }
-            case .one:
-                MessagesCardsDesign(viewModel: viewModel, onOpen: open).toolbar(.hidden, for: .navigationBar)
-            case .two:
-                MessagesTriageDesign(viewModel: viewModel, onOpen: open).toolbar(.hidden, for: .navigationBar)
-            case .three:
-                MessagesBubblesDesign(viewModel: viewModel, onOpen: open).toolbar(.hidden, for: .navigationBar)
-            }
-        }
-        #if DEBUG
-        .overlay(alignment: .bottom) {
-            DesignVariantSwitcher(variant: $variant, key: Self.designKey).padding(.bottom, 8)
-        }
-        #endif
-        .task { await viewModel.load() }
-        .liveUpdates(container.sync) {
-            LiveList.reloadSubscription(topic: .conversations) {
-                await viewModel.refresh()
-            }
+            MessagesInbox(viewModel: viewModel, onOpen: open)
+                .toolbar(.hidden, for: .navigationBar)
         }
         .navigationTitle("Messages")
-        .navigationSubtitle(viewModel.totalUnread > 0 ? "\(viewModel.totalUnread) unread" : "All caught up")
     }
 
     private func open(_ conversation: Conversation) {
@@ -85,15 +64,13 @@ struct ConversationListView: View {
 
             HStack(spacing: 0) {
                 // List column.
-                ScrollView(showsIndicators: false) {
-                    listContent { conversation in
-                        viewModel.open(conversation)
-                        withAnimation(DS.Motion.smooth) {
-                            viewModel.selectedConversationID = conversation.id
-                        }
+                MessagesInbox(viewModel: viewModel, selectedID: viewModel.selectedConversationID, showsHeader: false) { conversation in
+                    viewModel.open(conversation)
+                    withAnimation(DS.Motion.smooth) {
+                        viewModel.selectedConversationID = conversation.id
                     }
-                    .padding(DS.Spacing.lg)
                 }
+                .padding(.top, DS.Spacing.sm)
                 .frame(width: 380)
 
                 Rectangle()
@@ -126,63 +103,5 @@ struct ConversationListView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity)
-    }
-
-    // MARK: Shared List Content
-
-    private func listContent(onOpen: @escaping (Conversation) -> Void) -> some View {
-        VStack(spacing: DS.Spacing.md) {
-            DSSearchBar(text: $viewModel.searchText, placeholder: "Search conversations…")
-                .dsEntrance(index: 0)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: DS.Spacing.sm) {
-                    DSChip(title: "All", isSelected: viewModel.roleFilter == nil && !viewModel.unreadOnly) {
-                        viewModel.roleFilter = nil
-                        viewModel.unreadOnly = false
-                    }
-                    DSChip(title: "Tenants", icon: DS.Icons.tenant, isSelected: viewModel.roleFilter == .tenant) {
-                        viewModel.roleFilter = viewModel.roleFilter == .tenant ? nil : .tenant
-                    }
-                    DSChip(title: "Vendors", icon: DS.Icons.vendor, isSelected: viewModel.roleFilter == .vendor) {
-                        viewModel.roleFilter = viewModel.roleFilter == .vendor ? nil : .vendor
-                    }
-                    DSChip(title: "Unread", icon: "envelope.badge.fill", isSelected: viewModel.unreadOnly) {
-                        viewModel.unreadOnly.toggle()
-                    }
-                }
-                .padding(.horizontal, 1)
-            }
-            .dsEntrance(index: 1)
-
-            if viewModel.isLoading {
-                DSListSkeleton(rows: 6)
-            } else if let error = viewModel.error {
-                DSErrorView(error: error) { await viewModel.retry() }
-            } else if viewModel.isEmpty {
-                DSEmptyState(
-                    icon: DS.Icons.messages,
-                    title: "No conversations",
-                    message: "Nothing matches — adjust your search or filters.",
-                    mood: .inboxEmpty
-                )
-                .padding(.top, DS.Spacing.xxl)
-            } else {
-                LazyVStack(spacing: DS.Spacing.sm) {
-                    ForEach(Array(viewModel.filteredConversations.enumerated()), id: \.element.id) { index, conversation in
-                        ConversationRow(
-                            conversation: conversation,
-                            isSelected: viewModel.selectedConversationID == conversation.id && sizeClass == .regular
-                        ) {
-                            onOpen(conversation)
-                        }
-                        .dsEntrance(index: min(2 + index, 12))
-                        .transition(.opacity.combined(with: .scale(scale: 0.97)))
-                        .task { await viewModel.loadMoreIfNeeded(currentItem: conversation) }
-                    }
-                }
-                .animation(DS.Motion.smooth, value: viewModel.filteredConversations.map(\.id))
-            }
-        }
     }
 }
