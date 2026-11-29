@@ -15,9 +15,22 @@ struct PropertyOverviewTab: View {
 
     let property: Property
     let viewModel: PropertyDetailViewModel
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
         VStack(spacing: DS.Spacing.lg) {
+            // The status sheet, the cast and what happened lately.
+            if let status = viewModel.status {
+                PropertyStatusCard(property: property, status: status,
+                                   tenants: viewModel.tenantRows, conversations: viewModel.conversations)
+            }
+            PropertyCast(tenants: viewModel.tenantRows, vacant: property.vacantCount) { tenant in
+                if let id = tenant.tenantID { router.push(.tenantDetail(tenantID: id)) }
+            }
+            PropertyLately(property: property, requests: viewModel.requestRows) { request in
+                if let id = request.requestID { router.push(.maintenanceDetail(requestID: id)) }
+            }
+
             // Key stats.
             HStack(spacing: DS.Spacing.md) {
                 DSStatCard(

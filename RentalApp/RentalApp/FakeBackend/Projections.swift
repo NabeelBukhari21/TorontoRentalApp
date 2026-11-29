@@ -108,7 +108,8 @@ enum Projections {
                 leaseEnds: FakeDateFormat.monthYear(lease.term.end),
                 rentStatus: overdue ? "Rent overdue" : "Paid",
                 rentKind: overdue ? .danger : .success,
-                tenantID: tenant.id.description
+                tenantID: tenant.id.description,
+                leaseEndsOn: lease.term.end
             )
         }
     }

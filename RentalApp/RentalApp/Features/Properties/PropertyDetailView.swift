@@ -55,7 +55,8 @@ struct PropertyDetailView: View {
         _viewModel = State(initialValue: PropertyDetailViewModel(
             propertyID: propertyID,
             repository: container.properties,
-            sync: container.sync
+            sync: container.sync,
+            messages: container.messages
         ))
     }
 
@@ -72,7 +73,7 @@ struct PropertyDetailView: View {
 
     var body: some View {
         ZStack {
-            DSAmbientBackground()
+            DS.Colors.background.ignoresSafeArea()
 
             if let property {
                 content(for: property)
@@ -172,82 +173,55 @@ struct PropertyDetailView: View {
     // MARK: Hero
 
     private func hero(for property: Property) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            PropertyHeroImage(property: property, height: 260, showsKind: false)
-
-            LinearGradient(
-                colors: [.clear, DS.Colors.mediaBackground.opacity(0.6)],
-                startPoint: .center,
-                endPoint: .bottom
-            )
-
-            // Title block.
-            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                HStack(spacing: DS.Spacing.sm) {
-                    PropertyKindChip(kind: property.kind)
-                    PropertyOccupancyBadge(property: property)
-                }
-
-                Text(property.name)
-                    .font(DS.Typography.brandFixed(28, weight: .bold))
-                    .foregroundStyle(DS.Colors.onFixedColor)
-
-                HStack(spacing: DS.Spacing.xs) {
-                    Image(systemName: "mappin.circle.fill")
-                        .font(DS.Typography.brandFixed(12, weight: .semibold))
-                    Text("\(property.neighborhood) · \(property.address)")
-                        .font(DS.Typography.brandFixed(13, weight: .medium))
-                }
-                .foregroundStyle(DS.Colors.onFixedColor)
-            }
-            .padding(DS.Spacing.lg)
-            .dsEntrance(index: 0)
-
-            // Top controls.
-            VStack {
-                HStack {
-                    DSIconButton(icon: "chevron.left", diameter: 38) {
-                        dismiss()
-                    }
-
-                    Spacer()
-
-                    Menu {
-                        Button {
-                            showsEditSheet = true
-                        } label: {
-                            Label("Edit Property", systemImage: "pencil")
-                        }
-
-                        Button {
-                            archive(property)
-                        } label: {
-                            Label("Archive", systemImage: "archivebox")
-                        }
-
-                        Divider()
-
-                        Button(role: .destructive) {
-                            confirmDelete(property)
-                        } label: {
-                            Label("Delete Property", systemImage: "trash")
-                        }
-                    } label: {
-                        Image(systemName: DS.Icons.more)
-                            .font(DS.Typography.brandFixed(15, weight: .semibold))
-                            .foregroundStyle(DS.Colors.textPrimary)
-                            .frame(width: 38, height: 38)
-                            .background(DS.Colors.surfaceRaised, in: Circle())
-                            .overlay(Circle().strokeBorder(DS.Colors.outline, lineWidth: 1))
-                    }
-                }
-                .padding(.horizontal, DS.Spacing.lg)
-                .padding(.top, 56)
-
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                InkIconButton(symbol: "chevron.left", label: "Back") { dismiss() }
                 Spacer()
+                Menu {
+                    Button("Edit Property", systemImage: "pencil") { showsEditSheet = true }
+                    Button("Archive", systemImage: "archivebox") { archive(property) }
+                    Divider()
+                    Button("Delete Property", systemImage: "trash", role: .destructive) { confirmDelete(property) }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(DS.Typography.brandFixed(18, weight: .bold))
+                        .foregroundStyle(DS.Colors.textPrimary)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(DS.Colors.surfaceRaised))
+                        .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+                        .background(Circle().fill(DS.Ink.line).offset(x: 2, y: 3))
+                }
+                .accessibilityLabel("More")
             }
+            HStack(alignment: .center, spacing: 16) {
+                BuildingPicture(kind: property.kind, size: 112)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(property.name)
+                        .font(DS.Typography.brand(.title, weight: .bold))
+                        .foregroundStyle(DS.Colors.textPrimary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("\(property.address) · \(property.neighborhood)")
+                        .font(DS.Typography.brand(.subheadline))
+                        .foregroundStyle(DS.Colors.textSecondary)
+                        .lineLimit(2)
+                    HStack(spacing: 6) {
+                        InkChip(text: property.kind.rawValue, symbol: property.kind.icon)
+                        if property.isFull {
+                            InkChip(text: "Full", style: .gold)
+                        } else if property.vacantCount > 0 {
+                            InkChip(text: "\(property.vacantCount) empty")
+                        }
+                    }
+                }
+            }
+            ChargeGauge(total: min(property.unitCount, 10),
+                        filled: property.unitCount > 10 ? Int((property.occupancyRate * 10).rounded()) : property.occupiedCount,
+                        segmentWidth: property.unitCount <= 3 ? 60 : 26)
         }
-        .frame(height: 260)
+        .padding(.horizontal, DS.Spacing.lg)
+        .padding(.top, 60)
     }
 
     // MARK: Tab Bar

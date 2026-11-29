@@ -111,6 +111,8 @@ struct PropertyTenantRow: Identifiable {
     let rentStatus: String
     let rentKind: DSStatusKind
     var tenantID: String? = nil
+    /// When the lease ends, for the property's "Leases" stat.
+    var leaseEndsOn: Date? = nil
 }
 
 struct PropertyRequestRow: Identifiable {

@@ -295,6 +295,14 @@ final class PropertyDetailViewModel {
     private(set) var documentRows: [PropertyDocRow] = []
     private(set) var occupancyTrend: [OccupancyTrendPoint] = []
     private(set) var revenueTrend: [RevenuePoint] = []
+    /// This home's conversations, for the "Replies" stat.
+    private(set) var conversations: [Conversation] = []
+    private let messages: MessageRepositoryProtocol?
+
+    /// The status sheet: five stats and a rank.
+    var status: PropertyStatus? {
+        property.map { PropertyStatus(property: $0, tenants: tenantRows, conversations: conversations) }
+    }
 
     /// Tabs load on demand — opening Overview shouldn't fetch analytics.
     private var loadedTabs: Set<PropertyDetailTab> = []
@@ -302,10 +310,12 @@ final class PropertyDetailViewModel {
     /// Tells the list and Home when this property changes from here.
     private let sync: SyncEngine?
 
-    init(propertyID: String, repository: PropertyRepositoryProtocol, sync: SyncEngine? = nil) {
+    init(propertyID: String, repository: PropertyRepositoryProtocol, sync: SyncEngine? = nil,
+         messages: MessageRepositoryProtocol? = nil) {
         self.propertyID = propertyID
         self.repository = repository
         self.sync = sync
+        self.messages = messages
     }
 
     var property: Property? { state.value }
@@ -351,7 +361,17 @@ final class PropertyDetailViewModel {
 
         do {
             switch tab {
-            case .overview, .documents:
+            case .overview:
+                documentRows = try await repository.documents(forPropertyID: propertyID)
+                // The status sheet, the cast and the timeline.
+                tenantRows = try await repository.tenantRows(forPropertyID: propertyID)
+                requestRows = try await repository.requestRows(forPropertyID: propertyID)
+                if let messages, let name = property?.name {
+                    let query = MessageQuery(search: name, filter: MessageFilter(), sort: SortOrder(.recency, .descending),
+                                             page: PageRequest(page: 0, size: 100))
+                    conversations = (try? await messages.conversations(matching: query, forceRefresh: false).items) ?? []
+                }
+            case .documents:
                 documentRows = try await repository.documents(forPropertyID: propertyID)
             case .units:
                 units = try await repository.units(forPropertyID: propertyID)
