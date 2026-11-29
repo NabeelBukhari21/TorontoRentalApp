@@ -1,14 +1,10 @@
 //
-//  MaintenanceDesigns.swift
+//  MaintenanceInbox.swift
 //  RentalApp (Purrperty)
 //
-//  Maintenance — Three designs for the inbox, being compared, on the same
-//  `MaintenanceInboxViewModel` as the current one:
-//    1. Cards: the numbers as tiles, priority tabs, a card per request.
-//    2. Triage: urgent requests first, big; then who needs a vendor,
-//       what's booked or under way, and what's done.
-//    3. Board: the workflow as tabs (New, Scheduled, In progress, Done),
-//       with a Move button on each request.
+//  Maintenance — The inbox: urgent requests first, as big cards you swipe
+//  through; then the work as eared tabs (New, In progress, Scheduled,
+//  Done), each request with a button to move it on.
 //
 
 import SwiftUI
@@ -155,7 +151,8 @@ private struct TicketVendorLabel: View {
 /// and where, then its status, photos and who's on it.
 struct MaintenanceTicketCard: View {
     let ticket: MaintenanceTicket
-    var showsPriority = true
+    /// Off where the tab it sits under already says its status.
+    var showsStatus = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -180,10 +177,12 @@ struct MaintenanceTicketCard: View {
                 }
             }
             HStack(spacing: 6) {
-                if showsPriority, ticket.priority == .urgent || ticket.priority == .high {
+                if ticket.priority == .urgent || ticket.priority == .high {
                     TicketPill(text: ticket.priority.title, symbol: ticket.priority.icon, accent: ticket.priority.accent)
                 }
-                TicketPill(text: ticket.status.title, symbol: ticket.status.icon, accent: ticket.status.accent)
+                if showsStatus {
+                    TicketPill(text: ticket.status.title, symbol: ticket.status.icon, accent: ticket.status.accent)
+                }
                 if ticket.photoCount > 0 {
                     Label("\(ticket.photoCount)", systemImage: "camera.fill")
                         .font(DS.Typography.brand(.caption, weight: .semibold))
@@ -202,91 +201,23 @@ struct MaintenanceTicketCard: View {
     }
 }
 
-/// Loads the next page once the end of the list scrolls into view.
-private struct MaintenanceLoadMore: View {
-    let viewModel: MaintenanceInboxViewModel
+// MARK: - Inbox
 
-    var body: some View {
-        if let last = viewModel.filteredTickets.last {
-            DSPaginationFooter(isLoading: viewModel.isLoadingMore)
-                .task(id: last.id) { await viewModel.loadMoreIfNeeded(currentItem: last) }
-        }
-    }
-}
-
-// MARK: - 1 · Cards
-
-struct MaintenanceCardsDesign: View {
+struct MaintenanceInbox: View {
     @Bindable var viewModel: MaintenanceInboxViewModel
     let onOpen: (MaintenanceTicket) -> Void
     let onNew: () -> Void
+    @State private var step: TicketStatus = .new
+    @Environment(\.feedback) private var feedback
 
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                MaintenanceHeader(viewModel: viewModel, onNew: onNew)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    stat("\(viewModel.openCount)", "Open", symbol: "tray.full.fill", accent: .sky)
-                    stat("\(viewModel.urgentCount)", "Urgent", symbol: "flame.fill", accent: .cherry)
-                    stat("\(viewModel.unassignedCount)", "Need a vendor", symbol: "person.fill.questionmark", accent: .gold)
-                    stat(viewModel.averageResolutionText, "To fix, on average", symbol: "clock.fill", accent: .mint)
-                }
-                MaintenanceSearchField(text: $viewModel.searchText)
-                SakugaTabs(values: [nil] + TicketPriority.allCases.map(Optional.some),
-                           title: { $0?.title ?? "All" },
-                           selection: $viewModel.priorityFilter)
-                    .padding(.top, 14).padding(.trailing, 5)
-                MaintenanceListStates(viewModel: viewModel)
-                LazyVStack(spacing: 10) {
-                    ForEach(viewModel.filteredTickets) { ticket in
-                        Button { onOpen(ticket) } label: { MaintenanceTicketCard(ticket: ticket) }
-                            .buttonStyle(SquishStyle(scale: 0.97))
-                    }
-                    MaintenanceLoadMore(viewModel: viewModel)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 120)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .purrRefreshable { await viewModel.refresh() }
-        .animation(DS.Motion.smooth, value: viewModel.filteredTickets.map(\.id))
+    /// The work in the app's order, the same as the request's own
+    /// workflow: assigning a vendor puts it in progress, then a visit is
+    /// booked, then it's done.
+    private static let flow: [TicketStatus] = TicketStatus.allCases
+
+    private var urgent: [MaintenanceTicket] {
+        viewModel.filteredTickets.filter { $0.priority == .urgent && $0.status != .done }
     }
-
-    private func stat(_ value: String, _ label: String, symbol: String, accent: DSAccent) -> some View {
-        HStack(spacing: 10) {
-            IconTile(symbol: symbol, accent: accent, size: 38, lifts: false)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(value)
-                    .font(DS.Typography.brand(.title2, weight: .bold))
-                    .foregroundStyle(DS.Colors.textPrimary)
-                    .contentTransition(.numericText())
-                Text(label)
-                    .font(DS.Typography.brand(.caption, weight: .semibold))
-                    .foregroundStyle(DS.Colors.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .background(accent.tint, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .accessibilityElement(children: .combine)
-    }
-}
-
-// MARK: - 2 · Triage
-
-struct MaintenanceTriageDesign: View {
-    @Bindable var viewModel: MaintenanceInboxViewModel
-    let onOpen: (MaintenanceTicket) -> Void
-    let onNew: () -> Void
-
-    private var open: [MaintenanceTicket] { viewModel.filteredTickets.filter { $0.status != .done } }
-    private var urgent: [MaintenanceTicket] { open.filter { $0.priority == .urgent } }
-    private var needVendor: [MaintenanceTicket] { open.filter { $0.priority != .urgent && $0.vendor == nil } }
-    private var underWay: [MaintenanceTicket] { open.filter { $0.priority != .urgent && $0.vendor != nil } }
-    private var done: [MaintenanceTicket] { viewModel.filteredTickets.filter { $0.status == .done } }
 
     var body: some View {
         ScrollView {
@@ -296,42 +227,13 @@ struct MaintenanceTriageDesign: View {
                 MaintenanceListStates(viewModel: viewModel)
 
                 if !viewModel.isLoading, viewModel.error == nil, !viewModel.isEmpty {
-                    if urgent.isEmpty {
-                        HStack(spacing: 10) {
-                            PurrMascot(mood: .resolved, size: 56, isInteractive: false).padding(-6)
-                            Text("Nothing urgent right now.")
-                                .font(DS.Typography.brand(.headline, weight: .semibold))
-                                .foregroundStyle(DS.Colors.textPrimary)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(14)
-                        .background(DSAccent.mint.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    } else {
-                        sectionTitle("Urgent first", count: urgent.count, accent: .cherry)
-                        ScrollView(.horizontal) {
-                            LazyHStack(alignment: .top, spacing: 12) {
-                                ForEach(urgent) { ticket in
-                                    Button { onOpen(ticket) } label: { urgentCard(ticket) }
-                                        .buttonStyle(SquishStyle(scale: 0.96))
-                                }
-                            }
-                            .padding(.horizontal, 1)
-                        }
-                        .scrollIndicators(.hidden)
-                        .scrollClipDisabled()
-                    }
-                    if !needVendor.isEmpty {
-                        sectionTitle("Needs a vendor", count: needVendor.count, accent: .gold)
-                        compactList(needVendor)
-                    }
-                    if !underWay.isEmpty {
-                        sectionTitle("Booked & in progress", count: underWay.count, accent: .sky)
-                        compactList(underWay)
-                    }
-                    if !done.isEmpty {
-                        sectionTitle("Done", count: done.count, accent: .mint)
-                        compactList(done)
-                    }
+                    urgentSection
+                    sectionTitle("The work", count: nil, accent: .sky)
+                    SakugaTabs(values: Self.flow,
+                               title: { "\($0.title) \(viewModel.columnTickets($0).count)" },
+                               selection: $step)
+                        .padding(.top, 14).padding(.trailing, 5)
+                    stepList
                 }
             }
             .padding(.horizontal, 16)
@@ -340,22 +242,49 @@ struct MaintenanceTriageDesign: View {
         .scrollDismissesKeyboard(.interactively)
         .purrRefreshable { await viewModel.refresh() }
         .animation(DS.Motion.smooth, value: viewModel.filteredTickets.map(\.id))
-        // Sorting into sections needs every request, not the first page,
-        // or the counts disagree with the header's. Board mode loads all.
-        .onAppear { viewModel.mode = .board }
-        .onDisappear { viewModel.mode = .list }
     }
 
-    private func sectionTitle(_ title: String, count: Int, accent: DSAccent) -> some View {
+    // MARK: Urgent
+
+    @ViewBuilder private var urgentSection: some View {
+        if urgent.isEmpty {
+            HStack(spacing: 10) {
+                PurrMascot(mood: .resolved, size: 56, isInteractive: false).padding(-6)
+                Text("Nothing urgent right now.")
+                    .font(DS.Typography.brand(.headline, weight: .semibold))
+                    .foregroundStyle(DS.Colors.textPrimary)
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .background(DSAccent.mint.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        } else {
+            sectionTitle("Urgent first", count: urgent.count, accent: .cherry)
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(urgent) { ticket in
+                        Button { onOpen(ticket) } label: { urgentCard(ticket) }
+                            .buttonStyle(SquishStyle(scale: 0.96))
+                    }
+                }
+                .padding(.horizontal, 1)
+            }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+        }
+    }
+
+    private func sectionTitle(_ title: String, count: Int?, accent: DSAccent) -> some View {
         HStack(spacing: 8) {
             Text(title)
                 .font(DS.Typography.brand(.title3, weight: .bold))
                 .foregroundStyle(DS.Colors.textPrimary)
-            Text(count, format: .number)
-                .font(DS.Typography.brandFixed(13))
-                .foregroundStyle(accent.ink)
-                .padding(.horizontal, 8).frame(minHeight: 22)
-                .background(accent.tint, in: Capsule())
+            if let count {
+                Text(count, format: .number)
+                    .font(DS.Typography.brandFixed(13))
+                    .foregroundStyle(accent.ink)
+                    .padding(.horizontal, 8).frame(minHeight: 22)
+                    .background(accent.tint, in: Capsule())
+            }
             Spacer()
         }
         .padding(.top, 4)
@@ -399,98 +328,31 @@ struct MaintenanceTriageDesign: View {
         .dsShadow(DS.Shadows.soft)
     }
 
-    private func compactList(_ tickets: [MaintenanceTicket]) -> some View {
-        VStack(spacing: 0) {
+    // MARK: Steps
+
+    @ViewBuilder private var stepList: some View {
+        let tickets = viewModel.columnTickets(step)
+        if tickets.isEmpty {
+            HStack(spacing: 10) {
+                IconTile(symbol: step.icon, accent: step.accent, size: 40, lifts: false)
+                Text("Nothing \(step.title.lowercased()) right now.")
+                    .font(DS.Typography.brand(.headline, weight: .semibold))
+                    .foregroundStyle(DS.Colors.textPrimary)
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .background(step.accent.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        LazyVStack(spacing: 10) {
             ForEach(tickets) { ticket in
-                Button { onOpen(ticket) } label: {
-                    HStack(spacing: 12) {
-                        IconTile(symbol: ticket.category.icon, accent: ticket.priority.accent, size: 34, lifts: false)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(ticket.title)
-                                .font(DS.Typography.brand(.subheadline, weight: .semibold))
-                                .foregroundStyle(DS.Colors.textPrimary)
-                                .lineLimit(1)
-                            Text("\(ticket.unitName) · \(ticket.propertyName)")
-                                .font(DS.Typography.brand(.caption))
-                                .foregroundStyle(DS.Colors.textSecondary)
-                                .lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        if let vendor = ticket.vendor {
-                            DSAvatar(name: vendor.name, size: .small)
-                        } else {
-                            Text(ticket.createdAgo)
-                                .font(DS.Typography.brand(.caption2))
-                                .foregroundStyle(DS.Colors.textSecondary)
-                        }
-                    }
-                    .frame(minHeight: 58)
-                    .contentShape(.rect)
+                VStack(spacing: 0) {
+                    Button { onOpen(ticket) } label: { MaintenanceTicketCard(ticket: ticket, showsStatus: false) }
+                        .buttonStyle(SquishStyle(scale: 0.97))
+                    moveBar(ticket)
                 }
-                .buttonStyle(SquishStyle(scale: 0.98))
-                if ticket.id != tickets.last?.id { Divider().padding(.leading, 46) }
+                .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .trailing).combined(with: .opacity)))
             }
         }
-        .padding(.horizontal, 14)
-        .dsSurface(cornerRadius: 22)
-    }
-}
-
-// MARK: - 3 · Board
-
-struct MaintenanceBoardDesign: View {
-    @Bindable var viewModel: MaintenanceInboxViewModel
-    let onOpen: (MaintenanceTicket) -> Void
-    let onNew: () -> Void
-    @State private var column: TicketStatus = .new
-    @Environment(\.feedback) private var feedback
-
-    /// The workflow in the order work happens.
-    private static let flow: [TicketStatus] = [.new, .scheduled, .inProgress, .done]
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                MaintenanceHeader(viewModel: viewModel, onNew: onNew)
-                MaintenanceSearchField(text: $viewModel.searchText)
-                SakugaTabs(values: Self.flow,
-                           title: { "\($0.title) \(viewModel.columnTickets($0).count)" },
-                           selection: $column)
-                    .padding(.top, 14).padding(.trailing, 5)
-                MaintenanceListStates(viewModel: viewModel)
-
-                let tickets = viewModel.columnTickets(column)
-                if !viewModel.isLoading, viewModel.error == nil, !viewModel.isEmpty, tickets.isEmpty {
-                    HStack(spacing: 10) {
-                        IconTile(symbol: column.icon, accent: column.accent, size: 40, lifts: false)
-                        Text("Nothing \(column.title.lowercased()) right now.")
-                            .font(DS.Typography.brand(.headline, weight: .semibold))
-                            .foregroundStyle(DS.Colors.textPrimary)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(14)
-                    .background(column.accent.tint, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                }
-                LazyVStack(spacing: 10) {
-                    ForEach(tickets) { ticket in
-                        VStack(spacing: 0) {
-                            Button { onOpen(ticket) } label: { MaintenanceTicketCard(ticket: ticket) }
-                                .buttonStyle(SquishStyle(scale: 0.97))
-                            moveBar(ticket)
-                        }
-                        .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .trailing).combined(with: .opacity)))
-                    }
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 120)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .purrRefreshable { await viewModel.refresh() }
-        .animation(DS.Motion.smooth, value: viewModel.columnTickets(column).map(\.id))
-        // The board counts every request, so it needs every page.
-        .onAppear { viewModel.mode = .board }
-        .onDisappear { viewModel.mode = .list }
     }
 
     /// Under each card: send it on to the next step, or anywhere else.

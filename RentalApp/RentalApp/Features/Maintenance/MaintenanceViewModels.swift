@@ -4,30 +4,14 @@
 //
 //  Maintenance — Inbox and detail view models.
 //
-//  The board and the list read the same loaded page; grouping by
-//  status is a presentation concern, so it happens here rather than
-//  issuing four parallel queries.
+//  The inbox reads every request once; grouping by status is a
+//  presentation concern, so it happens here rather than issuing four
+//  parallel queries.
 //
 
 import SwiftUI
 import Observation
 import OSLog
-
-// MARK: - View Mode
-
-enum MaintenanceViewMode: String, CaseIterable, Identifiable {
-    case list = "List"
-    case board = "Board"
-
-    var id: String { rawValue }
-
-    var icon: String {
-        switch self {
-        case .list: "list.bullet"
-        case .board: "square.grid.3x1.below.line.grid.1x2"
-        }
-    }
-}
 
 // MARK: - Inbox
 
@@ -37,10 +21,6 @@ final class MaintenanceInboxViewModel {
 
     private let repository: MaintenanceRepositoryProtocol
     private let notifications: NotificationRepositoryProtocol
-
-    var mode: MaintenanceViewMode = .list {
-        didSet { if mode == .board { Task { await loadAllPages() } } }
-    }
 
     var searchText = "" {
         didSet { guard oldValue != searchText else { return }; scheduleReload(debounced: true) }
@@ -90,9 +70,10 @@ final class MaintenanceInboxViewModel {
     var unassignedCount: Int { summary.unassigned }
     var averageResolutionText: String { summary.averageResolutionText }
 
-    /// Kanban grouping. The board has no scroll-to-load, so it loads every
-    /// page first (see `loadAllPages`); otherwise a column would only show
-    /// what happened to sort into the first page.
+    /// The requests at one step of the work. The inbox sorts every
+    /// request into steps and counts them, so it loads every page (see
+    /// `loadAllPages`); otherwise a step would only show what happened to
+    /// sort into the first page.
     func columnTickets(_ status: TicketStatus) -> [MaintenanceTicket] {
         list.items.filter { $0.status == status }
     }
@@ -101,13 +82,13 @@ final class MaintenanceInboxViewModel {
 
     func load() async {
         await list.load()
-        if mode == .board { await loadAllPages() }
+        await loadAllPages()
         unreadNotifications = (try? await notifications.unreadCount()) ?? 0
     }
 
     func refresh() async {
         await list.refresh()
-        if mode == .board { await loadAllPages() }
+        await loadAllPages()
         unreadNotifications = (try? await notifications.unreadCount()) ?? 0
     }
 
@@ -127,10 +108,6 @@ final class MaintenanceInboxViewModel {
     }
 
     func retry() async { await list.retry() }
-
-    func loadMoreIfNeeded(currentItem item: MaintenanceTicket) async {
-        await list.loadMoreIfNeeded(currentItem: item)
-    }
 
     // MARK: Intents
 
@@ -157,7 +134,7 @@ final class MaintenanceInboxViewModel {
                 guard !Task.isCancelled else { return }
             }
             await self?.list.reload()
-            if self?.mode == .board { await self?.loadAllPages() }
+            await self?.loadAllPages()
         }
     }
 }
