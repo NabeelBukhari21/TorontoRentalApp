@@ -22,18 +22,29 @@ struct DSErrorView: View {
 
     @State private var isRetrying = false
 
+    private var isOffline: Bool { error == .network }
+
     var body: some View {
         VStack(spacing: DS.Spacing.lg) {
-            // Purr reacts to what went wrong — friendlier than a warning
-            // triangle, and it still says "something's wrong".
-            PurrMascot(mood: mood ?? Self.mood(for: error), size: 146)
+            // Purr reacts to what went wrong: dizzy for a fault, and for no
+            // connection, nothing to say at all.
+            VStack(spacing: 4) {
+                if isOffline {
+                    SayBubble { Text("…").font(DS.Typography.brandFixed(30, weight: .bold)) }
+                        .accessibilityHidden(true)
+                }
+                PurrMascot(mood: mood ?? Self.mood(for: error), size: 146)
+                    .overlay(alignment: .topTrailing) {
+                        if !isOffline {
+                            EmotionMarkView(mark: .scribble, size: 38).offset(x: -4, y: 18)
+                        }
+                    }
+            }
 
             VStack(spacing: DS.Spacing.sm) {
-                Text("Something went wrong")
-                    .font(DS.Typography.title3)
-                    .foregroundStyle(DS.Colors.textPrimary)
+                NarrationBox(text: isOffline ? "Offline" : "Something went wrong", isGold: !isOffline)
 
-                Text(error.errorDescription ?? "Please try again.")
+                Text(isOffline ? "Changes wait here until you're back online." : (error.errorDescription ?? "Please try again."))
                     .font(DS.Typography.callout)
                     .foregroundStyle(DS.Colors.textSecondary)
                     .multilineTextAlignment(.center)
@@ -58,6 +69,8 @@ struct DSErrorView: View {
         }
         .padding(DS.Spacing.xxxl)
         .frame(maxWidth: .infinity)
+        .inkPanel(radius: 22, lift: isOffline ? .soft : .hot)
+        .padding(DS.Spacing.lg)
         .dsEntrance()
     }
 

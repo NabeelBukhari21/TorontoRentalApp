@@ -51,9 +51,29 @@ extension View {
     }
 }
 
+// MARK: - Sketch
+
+/// A placeholder pencilled in before the ink: a faint tone fill and a
+/// dashed pencil line that slowly travels while it waits. Holds still
+/// under Reduce Motion.
+private struct PencilSketch<S: SwiftUI.Shape>: View {
+    let shape: S
+    @State private var phase: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        shape.fill(DS.Ink.tone.opacity(0.45))
+            .overlay(shape.stroke(DS.Ink.line.opacity(0.28), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 5], dashPhase: phase)))
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.linear(duration: 1.2).repeatForever(autoreverses: false)) { phase = -20 }
+            }
+    }
+}
+
 // MARK: - Skeleton Shapes
 
-/// A shimmering placeholder block.
+/// A pencilled-in placeholder block, waiting for its ink.
 struct DSSkeleton: View {
 
     enum Shape {
@@ -65,23 +85,16 @@ struct DSSkeleton: View {
     let shape: Shape
 
     var body: some View {
-        placeholder
-            .foregroundStyle(DS.Colors.track)
-            .dsShimmer()
-    }
-
-    @ViewBuilder
-    private var placeholder: some View {
         switch shape {
         case .line(let width, let height):
-            Capsule()
+            PencilSketch(shape: Capsule())
                 .frame(width: width, height: height)
                 .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
         case .rect(let height, let cornerRadius):
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            PencilSketch(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
                 .frame(height: height)
         case .circle(let diameter):
-            Circle()
+            PencilSketch(shape: Circle())
                 .frame(width: diameter, height: diameter)
         }
     }
@@ -89,22 +102,29 @@ struct DSSkeleton: View {
 
 // MARK: - Skeleton Card
 
-/// A ready-made loading placeholder matching the standard card layout.
+/// A card pencilled in: the panel's outline sketched, its contents faint.
+/// The real ink panel replaces it when the data lands.
 struct DSSkeletonCard: View {
 
     var body: some View {
-        DSCard(style: .elevated) {
-            HStack(spacing: DS.Spacing.md) {
-                DSSkeleton(shape: .circle(diameter: 44))
+        HStack(spacing: DS.Spacing.md) {
+            DSSkeleton(shape: .circle(diameter: 44))
 
-                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                    DSSkeleton(shape: .line(width: 140, height: 12))
-                    DSSkeleton(shape: .line(width: 90, height: 10))
-                }
-
-                Spacer()
+            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                DSSkeleton(shape: .line(width: 140, height: 12))
+                DSSkeleton(shape: .line(width: 90, height: 10))
             }
+
+            Spacer()
         }
+        .padding(DS.Spacing.lg)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(DS.Ink.paper))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(DS.Ink.line.opacity(0.3), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [7, 6]))
+        )
+        .accessibilityElement()
+        .accessibilityLabel("Loading")
     }
 }
 
