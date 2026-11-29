@@ -304,9 +304,9 @@ struct SettingsTeamPage: View {
             SettingsSectionCard(title: "Roles") {
                 SettingsValueRow(icon: "crown.fill", title: "Owner", value: "Everything")
                 SettingsRowDivider()
-                SettingsValueRow(icon: DS.Icons.tenant, title: "Property Manager", value: "Manage & message", tint: DS.Colors.accentSkyInk)
+                SettingsValueRow(icon: DS.Icons.tenant, title: "Property Manager", value: "Manage & message", accent: .sky)
                 SettingsRowDivider()
-                SettingsValueRow(icon: DS.Icons.maintenance, title: "Maintenance Coordinator", value: "Tickets & vendors", tint: DS.Colors.accentGoldInk)
+                SettingsValueRow(icon: DS.Icons.maintenance, title: "Maintenance Coordinator", value: "Tickets & vendors", accent: .gold)
             }
             .dsEntrance(index: 2)
         }

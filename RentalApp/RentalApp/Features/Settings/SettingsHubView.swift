@@ -168,7 +168,7 @@ struct SettingsHubView: View {
             icon: section.icon,
             title: section.title,
             subtitle: section.subtitle,
-            tint: section.tint,
+            accent: section.accent,
             badge: badge
         ) {
             router.push(.settingsSection(section: section))

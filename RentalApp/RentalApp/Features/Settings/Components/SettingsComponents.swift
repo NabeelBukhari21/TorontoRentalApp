@@ -100,18 +100,23 @@ struct SettingsRowDivider: View {
 
 // MARK: - Icon Tile
 
+/// The app's icon tile at row size; no accent means switched off.
 struct SettingsIconTile: View {
 
     let icon: String
-    var tint: Color = DS.Colors.brandInk
+    var accent: DSAccent? = .cherry
 
     var body: some View {
-        Image(systemName: icon)
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(tint)
-            .frame(width: 34, height: 34)
-            .background(tint.opacity(0.12))
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
+        if let accent {
+            IconTile(symbol: icon, accent: accent, size: 34, lifts: false)
+        } else {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(DS.Colors.textTertiary)
+                .frame(width: 34, height: 34)
+                .background(DS.Colors.surfaceSecondary, in: RoundedRectangle(cornerRadius: 34 * 0.3, style: .continuous))
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -122,14 +127,14 @@ struct SettingsNavRow: View {
     let icon: String
     let title: String
     var subtitle: String? = nil
-    var tint: Color = DS.Colors.brandInk
+    var accent: DSAccent = .cherry
     var badge: String? = nil
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: DS.Spacing.md) {
-                SettingsIconTile(icon: icon, tint: tint)
+                SettingsIconTile(icon: icon, accent: accent)
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
@@ -167,12 +172,12 @@ struct SettingsToggleRow: View {
     let icon: String
     let title: String
     var subtitle: String? = nil
-    var tint: Color = DS.Colors.brandInk
+    var accent: DSAccent = .cherry
     @Binding var isOn: Bool
 
     var body: some View {
         HStack(spacing: DS.Spacing.md) {
-            SettingsIconTile(icon: icon, tint: tint)
+            SettingsIconTile(icon: icon, accent: accent)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
@@ -202,11 +207,11 @@ struct SettingsValueRow: View {
     let icon: String
     let title: String
     let value: String
-    var tint: Color = DS.Colors.brandInk
+    var accent: DSAccent = .cherry
 
     var body: some View {
         HStack(spacing: DS.Spacing.md) {
-            SettingsIconTile(icon: icon, tint: tint)
+            SettingsIconTile(icon: icon, accent: accent)
 
             Text(title)
                 .font(DS.Typography.subheadline)
@@ -290,7 +295,7 @@ struct SettingsSaveButton: View {
                             icon: DS.Icons.maintenance,
                             title: "Urgent maintenance",
                             subtitle: "Immediate push for urgent tickets",
-                            tint: DS.Colors.danger,
+                            accent: .cherry,
                             isOn: $on
                         )
                         SettingsRowDivider()

@@ -138,7 +138,7 @@ struct SearchResultRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            ClayToken(symbol: result.kind.icon, accent: result.kind.accent, size: 42)
+            IconTile(symbol: result.kind.icon, accent: result.kind.accent, size: 42)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(result.title)
@@ -358,7 +358,7 @@ struct SearchDesk: View {
             ForEach(SearchFilter.allCases) { filter in
                 Button { viewModel.apply(filter.suggestion) } label: {
                     VStack(alignment: .leading, spacing: 10) {
-                        ClayToken(symbol: filter.icon, accent: filter.accent, size: 44)
+                        IconTile(symbol: filter.icon, accent: filter.accent, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(filter.title)
                                 .font(DS.Typography.brand(.headline, weight: .bold))

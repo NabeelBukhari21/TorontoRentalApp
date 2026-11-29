@@ -147,12 +147,12 @@ struct PurrStage<Step: Hashable, Content: View, Actions: View>: View {
         let spread = min(size.width, 480) / 2
         let scale = min(1, purr.size / 340)
         return ZStack {
-            ClayToken(symbol: props[1], accent: .blush, size: 64 * scale)
+            IconTile(symbol: props[1], accent: .blush, size: 64 * scale)
                 .shadow(color: DS.Colors.groundShadow, radius: 9, y: 9)
                 .blur(radius: 1.2)
                 .floating(depth: -0.5, phase: 1)
                 .position(x: size.width / 2 - spread + 40, y: purr.center.y - purr.size * 0.14)
-            ClayToken(symbol: props[0], accent: .gold, size: 76 * scale)
+            IconTile(symbol: props[0], accent: .gold, size: 76 * scale)
                 .shadow(color: DS.Colors.groundShadow, radius: 9, y: 9)
                 .floating(depth: -0.3, phase: 3)
                 .position(x: size.width / 2 + spread - 44, y: purr.center.y - purr.size * 0.22)

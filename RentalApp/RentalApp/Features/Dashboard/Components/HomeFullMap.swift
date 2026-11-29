@@ -133,7 +133,7 @@ struct HomeSearchResults: View {
     private func row(symbol: String, accent: DSAccent, title: String, detail: String, trailing: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                ClayToken(symbol: symbol, accent: accent, size: 36)
+                IconTile(symbol: symbol, accent: accent, size: 36)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title).font(DS.Typography.brand(.subheadline, weight: .semibold)).lineLimit(1)
                     Text(detail).font(DS.Typography.brand(.caption)).foregroundStyle(DS.Colors.textSecondary).lineLimit(1)

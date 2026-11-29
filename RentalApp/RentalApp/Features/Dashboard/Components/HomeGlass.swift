@@ -199,7 +199,7 @@ struct HomePin: View {
                     Circle().trim(from: 0, to: property.occupancyRate)
                         .stroke(accent.fill, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                         .rotationEffect(.degrees(-90)).padding(3.5)
-                    ClayToken(symbol: property.kind.icon, accent: accent, size: 32)
+                    IconTile(symbol: property.kind.icon, accent: accent, size: 32)
                 }
                 .frame(width: 50, height: 50)
                 .overlay(alignment: .topTrailing) {

@@ -272,7 +272,7 @@ private struct FlyoverPin: View {
                 .frame(width: 16, height: 16)
             Group {
                 if hasCard { label.offset(x: shift) } else {
-                    ClayToken(symbol: stop.symbol, accent: accent, size: 46)
+                    IconTile(symbol: stop.symbol, accent: accent, size: 46)
                         .shadow(color: .black.opacity(0.35), radius: 8, y: 6)
                 }
             }
@@ -283,7 +283,7 @@ private struct FlyoverPin: View {
 
     private var label: some View {
         HStack(spacing: 10) {
-            ClayToken(symbol: stop.symbol, accent: accent, size: 42)
+            IconTile(symbol: stop.symbol, accent: accent, size: 42)
             VStack(alignment: .leading, spacing: 0) {
                 Text(stop.title)
                     .font(DS.Typography.brandFixed(17))

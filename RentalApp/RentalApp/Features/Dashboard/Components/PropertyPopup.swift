@@ -20,7 +20,7 @@ struct PropertyPopup: View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    ClayToken(symbol: property.kind.icon, accent: accent, size: 48)
+                    IconTile(symbol: property.kind.icon, accent: accent, size: 48)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(property.name).font(DS.Typography.brand(.title3, weight: .bold)).lineLimit(1)
                         Text(property.address).font(DS.Typography.brand(.footnote)).foregroundStyle(DS.Colors.textSecondary).lineLimit(1)

@@ -48,7 +48,7 @@ struct HomeQuickActions: View {
     private func action(_ title: String, _ symbol: String, _ accent: DSAccent, run: @escaping () -> Void) -> some View {
         Button(action: run) {
             VStack(spacing: 6) {
-                ClayToken(symbol: symbol, accent: accent, size: 50)
+                IconTile(symbol: symbol, accent: accent, size: 50)
                 Text(title)
                     .font(DS.Typography.brand(.caption, weight: .semibold))
                     .foregroundStyle(DS.Colors.textPrimary)
@@ -188,8 +188,7 @@ struct HomeBrief: View {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 Button(action: line.go) {
                     HStack(spacing: 10) {
-                        Image(systemName: line.symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(line.accent.onFill)
-                            .frame(width: 28, height: 28).background(Circle().fill(line.accent.fill))
+                        IconTile(symbol: line.symbol, accent: line.accent, size: 30, isRound: true, lifts: false)
                         Text(line.text).font(DS.Typography.brand(.subheadline, weight: .semibold)).foregroundStyle(DS.Colors.textPrimary)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.forward").font(.caption.weight(.bold)).foregroundStyle(DS.Colors.textTertiary)

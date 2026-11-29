@@ -393,7 +393,7 @@ struct OnboardingScene: View {
     }
 
     private func prop(_ symbol: String, _ accent: DSAccent, _ size: CGFloat) -> some View {
-        ClayToken(symbol: symbol, accent: accent, size: size)
+        IconTile(symbol: symbol, accent: accent, size: size)
             .shadow(color: DS.Colors.groundShadow, radius: 9, y: 9)
     }
 

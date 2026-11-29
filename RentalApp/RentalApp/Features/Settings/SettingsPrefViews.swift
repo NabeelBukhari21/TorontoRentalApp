@@ -113,7 +113,7 @@ struct SettingsBillingPage: View {
             SettingsSectionCard(title: "Invoices") {
                 ForEach(Array(viewModel.invoices.enumerated()), id: \.element.id) { index, invoice in
                     HStack(spacing: DS.Spacing.md) {
-                        SettingsIconTile(icon: "doc.text.fill", tint: DS.Colors.success)
+                        SettingsIconTile(icon: "doc.text.fill", accent: .mint)
 
                         Text(invoice.period)
                             .font(DS.Typography.subheadline)
@@ -161,18 +161,18 @@ struct SettingsNotificationsPage: View {
                 SettingsToggleRow(
                     icon: DS.Icons.maintenance, title: "Urgent maintenance",
                     subtitle: "Immediate alert for urgent tickets",
-                    tint: DS.Colors.danger, isOn: $viewModel.notifyUrgentMaintenance
+                    accent: .cherry, isOn: $viewModel.notifyUrgentMaintenance
                 )
                 SettingsRowDivider()
                 SettingsToggleRow(
                     icon: DS.Icons.payment, title: "Payments",
                     subtitle: "Rent received & overdue alerts",
-                    tint: DS.Colors.success, isOn: $viewModel.notifyPayments
+                    accent: .mint, isOn: $viewModel.notifyPayments
                 )
                 SettingsRowDivider()
                 SettingsToggleRow(
                     icon: DS.Icons.messages, title: "Messages",
-                    tint: DS.Colors.info, isOn: $viewModel.notifyMessages
+                    accent: .sky, isOn: $viewModel.notifyMessages
                 )
                 SettingsRowDivider()
                 SettingsToggleRow(
@@ -208,7 +208,7 @@ struct SettingsNotificationsPage: View {
                 SettingsToggleRow(
                     icon: "moon.fill", title: "Quiet hours",
                     subtitle: "10 PM – 8 AM · urgent alerts still deliver",
-                    tint: DS.Colors.accentGoldInk, isOn: $viewModel.quietHoursEnabled
+                    accent: .gold, isOn: $viewModel.quietHoursEnabled
                 )
             }
             .dsEntrance(index: 2)
@@ -263,19 +263,19 @@ struct SettingsAppearancePage: View {
                 SettingsToggleRow(
                     icon: "speaker.wave.2.fill", title: "Sound effects",
                     subtitle: "Follow the Ring/Silent switch",
-                    tint: DS.Colors.accentGoldInk, isOn: $viewModel.soundEffectsEnabled
+                    accent: .gold, isOn: $viewModel.soundEffectsEnabled
                 )
                 SettingsRowDivider()
                 SettingsToggleRow(
                     icon: "iphone.radiowaves.left.and.right", title: "Haptics",
                     subtitle: "Taps you can feel",
-                    tint: DS.Colors.accentBlushInk, isOn: $viewModel.hapticsEnabled
+                    accent: .blush, isOn: $viewModel.hapticsEnabled
                 )
                 SettingsRowDivider()
                 SettingsToggleRow(
                     icon: "arrow.up.and.down", title: "Scrolling haptics",
                     subtitle: "Ticks as you scroll, on top of Haptics",
-                    tint: DS.Colors.accentSkyInk, isOn: $viewModel.scrollHapticsEnabled
+                    accent: .sky, isOn: $viewModel.scrollHapticsEnabled
                 )
                 .disabled(!viewModel.hapticsEnabled)
                 .opacity(viewModel.hapticsEnabled ? 1 : 0.5)
@@ -286,7 +286,7 @@ struct SettingsAppearancePage: View {
                 SettingsToggleRow(
                     icon: "cloud.sun.fill", title: "Toronto weather",
                     subtitle: "Beside the date on Home. From Open-Meteo",
-                    tint: DS.Colors.accentSkyInk, isOn: $viewModel.showsWeather
+                    accent: .sky, isOn: $viewModel.showsWeather
                 )
             }
             .dsEntrance(index: 2)
@@ -295,7 +295,7 @@ struct SettingsAppearancePage: View {
                 SettingsToggleRow(
                     icon: "circle.hexagongrid.fill", title: "Reduce glass effects",
                     subtitle: "Solid surfaces instead of glass",
-                    tint: DS.Colors.accentSkyInk, isOn: $viewModel.reduceGlassEffects
+                    accent: .sky, isOn: $viewModel.reduceGlassEffects
                 )
                 SettingsRowDivider()
                 SettingsToggleRow(
@@ -563,7 +563,7 @@ struct SettingsIntegrationsPage: View {
                     HStack(spacing: DS.Spacing.md) {
                         SettingsIconTile(
                             icon: integration.icon,
-                            tint: integration.isConnected ? DS.Colors.success : DS.Colors.textTertiary
+                            accent: integration.isConnected ? .mint : nil
                         )
 
                         VStack(alignment: .leading, spacing: 1) {

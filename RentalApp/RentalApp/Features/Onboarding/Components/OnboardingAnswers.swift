@@ -24,7 +24,7 @@ struct OnboardingAnswerCard: View {
     var body: some View {
         Button(action: choice.select) {
             HStack(spacing: isLarge && isCompact ? 8 : 12) {
-                ClayToken(symbol: choice.symbol, accent: choice.accent, size: isCompact ? 42 : 48)
+                IconTile(symbol: choice.symbol, accent: choice.accent, size: isCompact ? 42 : 48)
                     .shadow(color: DS.Colors.groundShadow, radius: 4, y: 4)
                     .rotationEffect(.degrees(choice.isSelected ? -10 : 0))
                     .scaleEffect(choice.isSelected ? 1.15 : 1)

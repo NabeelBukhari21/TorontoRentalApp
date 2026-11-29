@@ -267,8 +267,11 @@ struct TabGlyph: View {
 
     var body: some View {
         VStack(spacing: 3) {
+            // Outline at rest, filled when picked, as iOS's own bars do.
             Image(systemName: tab.icon)
-                .font(.system(size: size, weight: .bold))
+                .font(.system(size: size, weight: .semibold))
+                .symbolVariant(isActive ? .fill : .none)
+                .contentTransition(.symbolEffect(.replace))
                 .symbolEffect(.bounce, value: isActive)
                 .frame(height: size + 5)
             if showsTitle {

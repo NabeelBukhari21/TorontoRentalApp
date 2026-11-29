@@ -163,7 +163,7 @@ struct OnboardingUnlockList: View {
         VStack(spacing: 10) {
             ForEach(Array(unlocks.enumerated()), id: \.element.id) { index, unlock in
                 HStack(spacing: 14) {
-                    ClayToken(symbol: unlock.icon, accent: [.gold, .mint, .sky, .cherry, .blush][index % 5], size: 50)
+                    IconTile(symbol: unlock.icon, accent: [.gold, .mint, .sky, .cherry, .blush][index % 5], size: 50)
                         .shadow(color: DS.Colors.groundShadow, radius: 5, y: 4)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(unlock.title)
