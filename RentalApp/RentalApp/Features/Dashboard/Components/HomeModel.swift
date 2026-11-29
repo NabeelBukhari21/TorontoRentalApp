@@ -232,7 +232,7 @@ struct HomeBar: View {
 
     private func icon(_ name: String) -> some View {
         Image(systemName: name)
-            .font(.system(size: 16, weight: .bold))
+            .font(DS.Typography.brandFixed(16, weight: .bold))
             .foregroundStyle(DS.Colors.textPrimary)
             .frame(width: 42, height: 44)
     }

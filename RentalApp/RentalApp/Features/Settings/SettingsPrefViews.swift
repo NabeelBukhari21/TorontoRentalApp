@@ -25,7 +25,7 @@ struct SettingsBillingPage: View {
             VStack(alignment: .leading, spacing: DS.Spacing.lg) {
                 HStack {
                     Text("CURRENT PLAN")
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .font(DS.Typography.brandFixed(10, weight: .semibold))
                         .kerning(1.2)
                         .foregroundStyle(DS.Colors.textOnBrand)
 
@@ -33,9 +33,9 @@ struct SettingsBillingPage: View {
 
                     HStack(spacing: DS.Spacing.xs) {
                         Image(systemName: "crown.fill")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(DS.Typography.brandFixed(9, weight: .bold))
                         Text("Premium")
-                            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                            .font(DS.Typography.brandFixed(10.5, weight: .semibold))
                     }
                     .foregroundStyle(DS.Colors.onHighlight)
                     .padding(.horizontal, DS.Spacing.sm)
@@ -48,13 +48,13 @@ struct SettingsBillingPage: View {
 
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
                     Text(viewModel.planName)
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .font(DS.Typography.brandFixed(24, weight: .bold))
                         .foregroundStyle(DS.Colors.textOnBrand)
 
                     Spacer()
 
                     Text(viewModel.planPrice)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .font(DS.Typography.brandFixed(20, weight: .bold))
                         .monospacedDigit()
                         .foregroundStyle(DS.Colors.textOnBrand)
                 }
@@ -63,13 +63,13 @@ struct SettingsBillingPage: View {
                 VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                     HStack {
                         Text("Units used")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(DS.Typography.brandFixed(12, weight: .medium))
                             .foregroundStyle(DS.Colors.textOnBrand)
 
                         Spacer()
 
                         Text("\(viewModel.unitsUsed) / \(viewModel.unitQuota)")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .font(DS.Typography.brandFixed(12, weight: .bold))
                             .monospacedDigit()
                             .foregroundStyle(DS.Colors.textOnBrand)
                     }
@@ -91,7 +91,7 @@ struct SettingsBillingPage: View {
                     .frame(height: 7)
 
                     Text("AI features, unlimited team members, priority support included.")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(DS.Typography.brandFixed(11, weight: .medium))
                         .foregroundStyle(DS.Colors.textOnBrand)
                 }
             }
@@ -128,7 +128,7 @@ struct SettingsBillingPage: View {
                         DSBadge(text: invoice.status, kind: .success)
 
                         Image(systemName: "arrow.down.circle")
-                            .font(.system(size: 15))
+                            .font(DS.Typography.brandFixed(15, weight: .regular))
                             .foregroundStyle(DS.Colors.textTertiary)
                     }
                     .padding(DS.Spacing.md + 2)
@@ -249,7 +249,7 @@ struct SettingsAppearancePage: View {
                     }
 
                     Text("Applies across the whole app instantly.")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(DS.Typography.brandFixed(11, weight: .medium))
                         .foregroundStyle(DS.Colors.textTertiary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -351,7 +351,7 @@ struct SettingsAppearancePage: View {
                             .strokeBorder(isSelected ? DS.Colors.brand : DS.Colors.outline, lineWidth: isSelected ? 2 : 1)
                     )
                 Text(style.title)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(11, weight: .semibold))
                     .foregroundStyle(isSelected ? DS.Colors.brand : DS.Colors.textSecondary)
             }
         }
@@ -393,9 +393,9 @@ struct SettingsAppearancePage: View {
 
                 HStack(spacing: 3) {
                     Image(systemName: theme.icon)
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(DS.Typography.brandFixed(9, weight: .semibold))
                     Text(theme.rawValue)
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .font(DS.Typography.brandFixed(11, weight: .semibold))
                 }
                 .foregroundStyle(isSelected ? DS.Colors.brand : DS.Colors.textSecondary)
             }
@@ -456,11 +456,11 @@ struct SettingsAIPage: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Purrperty Intelligence")
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .font(DS.Typography.brandFixed(16, weight: .bold))
                             .foregroundStyle(DS.Colors.textOnBrand)
 
                         Text("Choose how much Copilot does for you")
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(DS.Typography.brandFixed(11.5, weight: .medium))
                             .foregroundStyle(DS.Colors.textOnBrand)
                     }
 
@@ -514,7 +514,7 @@ struct SettingsAIPage: View {
                         Text("Proactiveness").dsOverline()
                         Spacer()
                         Text(proactivenessLabel)
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .font(DS.Typography.brandFixed(12, weight: .bold))
                             .foregroundStyle(DS.Colors.brand)
                             .contentTransition(.opacity)
                     }
@@ -527,7 +527,7 @@ struct SettingsAIPage: View {
                         Spacer()
                         Text("Highly proactive")
                     }
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(DS.Typography.brandFixed(10.5, weight: .medium))
                     .foregroundStyle(DS.Colors.textTertiary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -572,7 +572,7 @@ struct SettingsIntegrationsPage: View {
                                 .foregroundStyle(DS.Colors.textPrimary)
 
                             Text(integration.detail)
-                                .font(.system(size: 11, weight: .medium))
+                                .font(DS.Typography.brandFixed(11, weight: .medium))
                                 .foregroundStyle(DS.Colors.textTertiary)
                         }
 
@@ -597,7 +597,7 @@ struct SettingsIntegrationsPage: View {
             DSCard(style: .raised) {
                 HStack(spacing: DS.Spacing.md) {
                     Image(systemName: "info.circle")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(DS.Typography.brandFixed(14, weight: .semibold))
                         .foregroundStyle(DS.Colors.textSecondary)
 
                     Text("Integrations aren't available yet. These are the first ones planned.")

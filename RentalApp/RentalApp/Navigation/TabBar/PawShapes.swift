@@ -80,3 +80,18 @@ struct NotchedBar: Shape {
         return path
     }
 }
+
+/// A hand-drawn, slightly uneven round blob: what marks the picked tab.
+struct InkBlob: Shape {
+    func path(in r: CGRect) -> Path {
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * y) }
+        var path = Path()
+        path.move(to: p(0.52, 0.03))
+        path.addCurve(to: p(0.97, 0.5), control1: p(0.78, 0.01), control2: p(0.98, 0.22))
+        path.addCurve(to: p(0.5, 0.96), control1: p(0.95, 0.77), control2: p(0.77, 0.97))
+        path.addCurve(to: p(0.04, 0.52), control1: p(0.22, 0.96), control2: p(0.04, 0.79))
+        path.addCurve(to: p(0.52, 0.03), control1: p(0.04, 0.24), control2: p(0.26, 0.05))
+        path.closeSubpath()
+        return path
+    }
+}

@@ -24,7 +24,7 @@ struct DSBadge: View {
         HStack(spacing: DS.Spacing.xs) {
             if let icon {
                 Image(systemName: icon)
-                    .font(.system(size: 10, weight: .bold))
+                    .font(DS.Typography.brandFixed(10, weight: .bold))
             }
             Text(text)
                 .font(DS.Typography.caption)
@@ -104,7 +104,7 @@ struct DSChip: View {
             HStack(spacing: DS.Spacing.xs + 2) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(DS.Typography.brandFixed(12, weight: .semibold))
                 }
                 Text(title)
                     .font(DS.Typography.caption)

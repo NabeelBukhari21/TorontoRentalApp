@@ -213,7 +213,7 @@ struct OrgInviteStep: View {
 
                 Button { viewModel.addInvite() } label: {
                     Image(systemName: DS.Icons.add)
-                        .font(.system(size: 20, weight: .bold))
+                        .font(DS.Typography.brandFixed(20, weight: .bold))
                         .foregroundStyle(DS.Colors.textOnBrand)
                         .frame(width: 48, height: 48)
                         .background(Circle().fill(.clay(DS.Colors.brand, shade: DS.Colors.brandDeep, size: 48)))

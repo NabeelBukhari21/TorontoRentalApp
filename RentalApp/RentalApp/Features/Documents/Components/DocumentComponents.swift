@@ -24,7 +24,7 @@ struct DocFileThumbnail: View {
             case .image:
                 PropertyPalettes.gradient(file.paletteIndex)
                 Image(systemName: DS.Icons.camera)
-                    .font(.system(size: 22, weight: .medium))
+                    .font(DS.Typography.brandFixed(22, weight: .medium))
                     .foregroundStyle(DS.Colors.onFixedColor)
             case .spreadsheet:
                 sheetPreview
@@ -36,7 +36,7 @@ struct DocFileThumbnail: View {
         .overlay(alignment: .topTrailing) {
             // Type chip.
             Text(file.type.rawValue)
-                .font(.system(size: 8.5, weight: .heavy, design: .rounded))
+                .font(DS.Typography.brandFixed(8.5, weight: .heavy))
                 .foregroundStyle(file.type.accent.onFill)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2.5)
@@ -69,7 +69,7 @@ struct DocFileThumbnail: View {
                             HStack {
                                 Spacer()
                                 Image(systemName: "signature")
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(DS.Typography.brandFixed(10, weight: .semibold))
                                     .foregroundStyle(DS.Colors.brand)
                             }
                         }
@@ -130,7 +130,7 @@ struct DocFileGridCard: View {
 
                 VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                     Text(file.name)
-                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .font(DS.Typography.brandFixed(12.5, weight: .semibold))
                         .foregroundStyle(DS.Colors.textPrimary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
@@ -138,14 +138,14 @@ struct DocFileGridCard: View {
 
                     HStack(spacing: DS.Spacing.xs) {
                         Text("\(file.size) · \(file.date)")
-                            .font(.system(size: 10, weight: .medium))
+                            .font(DS.Typography.brandFixed(10, weight: .medium))
                             .foregroundStyle(DS.Colors.textTertiary)
 
                         Spacer()
 
                         Button(action: onFavorite) {
                             Image(systemName: file.isFavorite ? "star.fill" : "star")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(DS.Typography.brandFixed(11, weight: .semibold))
                                 .foregroundStyle(file.isFavorite ? DS.Colors.brand : DS.Colors.textTertiary)
                                 .contentTransition(.symbolEffect(.replace))
                         }
@@ -186,7 +186,7 @@ struct DocFileListRow: View {
         Button(action: onOpen) {
             HStack(spacing: DS.Spacing.md) {
                 Image(systemName: file.type.icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(DS.Typography.brandFixed(15, weight: .semibold))
                     .foregroundStyle(file.type.tint)
                     .frame(width: 40, height: 40)
                     .background(file.type.tint.opacity(0.13))
@@ -200,7 +200,7 @@ struct DocFileListRow: View {
 
                     HStack(spacing: DS.Spacing.xs) {
                         Text("\(file.type.rawValue) · \(file.size) · \(file.date)")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(DS.Typography.brandFixed(11, weight: .medium))
                             .foregroundStyle(DS.Colors.textTertiary)
 
                         ForEach(file.tags.prefix(2), id: \.self) { tag in
@@ -213,14 +213,14 @@ struct DocFileListRow: View {
 
                 Button(action: onFavorite) {
                     Image(systemName: file.isFavorite ? "star.fill" : "star")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(DS.Typography.brandFixed(13, weight: .semibold))
                         .foregroundStyle(file.isFavorite ? DS.Colors.brand : DS.Colors.textTertiary)
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(DSPressStyle(scale: 0.8))
 
                 Image(systemName: DS.Icons.chevronRight)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(DS.Typography.brandFixed(12, weight: .semibold))
                     .foregroundStyle(DS.Colors.textTertiary)
             }
             .padding(DS.Spacing.md)
@@ -293,7 +293,7 @@ struct DocFolderCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                 Image(systemName: folder.icon)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(DS.Typography.brandFixed(16, weight: .semibold))
                     .foregroundStyle(isSelected ? DS.Colors.textOnBrand : folder.tint)
                     .frame(width: 36, height: 36)
                     .background(
@@ -302,12 +302,12 @@ struct DocFolderCard: View {
                     )
 
                 Text(folder.name)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(13, weight: .semibold))
                     .foregroundStyle(DS.Colors.textPrimary)
                     .lineLimit(1)
 
                 Text("\(count) files")
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(DS.Typography.brandFixed(10.5, weight: .medium))
                     .foregroundStyle(DS.Colors.textTertiary)
                     .contentTransition(.numericText())
             }
@@ -343,7 +343,7 @@ struct DocDropZone: View {
     var body: some View {
         VStack(spacing: DS.Spacing.sm) {
             Image(systemName: isTargeted ? "arrow.down.doc.fill" : "square.and.arrow.up.on.square.fill")
-                .font(.system(size: 24, weight: .medium))
+                .font(DS.Typography.brandFixed(24, weight: .medium))
                 .foregroundStyle(
                     isTargeted
                         ? AnyShapeStyle(DS.Gradients.brand)
@@ -353,12 +353,12 @@ struct DocDropZone: View {
                 .scaleEffect(isTargeted ? 1.2 : 1)
 
             Text(isTargeted ? "Release to upload" : "Drop files here")
-                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                .font(DS.Typography.brandFixed(13.5, weight: .semibold))
                 .foregroundStyle(isTargeted ? DS.Colors.brand : DS.Colors.textPrimary)
 
             Button(action: onBrowse) {
                 Text("or browse")
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(12, weight: .semibold))
                     .foregroundStyle(DS.Colors.brandInk)
             }
             .buttonStyle(DSPressStyle(scale: 0.95))
@@ -406,14 +406,14 @@ struct DocUploadRow: View {
                     .rotationEffect(.degrees(-90))
 
                 Image(systemName: upload.type.icon)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(DS.Typography.brandFixed(11, weight: .semibold))
                     .foregroundStyle(upload.type.tint)
             }
             .frame(width: 34, height: 34)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(upload.name)
-                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(12.5, weight: .semibold))
                     .foregroundStyle(DS.Colors.textPrimary)
                     .lineLimit(1)
 
@@ -421,7 +421,7 @@ struct DocUploadRow: View {
             }
 
             Text("\(Int(upload.progress * 100))%")
-                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .font(DS.Typography.brandFixed(11, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(DS.Colors.brandInk)
                 .contentTransition(.numericText())
@@ -472,7 +472,7 @@ struct DocPreviewSheet: View {
                         HStack {
                             Spacer()
                             Image(systemName: "signature")
-                                .font(.system(size: 22, weight: .medium))
+                                .font(DS.Typography.brandFixed(22, weight: .medium))
                                 .foregroundStyle(DS.Colors.brand.opacity(0.7))
                         }
                     }

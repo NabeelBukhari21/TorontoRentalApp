@@ -110,7 +110,7 @@ struct AIAssistantView: View {
                     .onSubmit { send(draft) }
                 Button("Ask", systemImage: "arrow.up") { send(draft) }
                     .labelStyle(.iconOnly)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(DS.Typography.brandFixed(16, weight: .bold))
                     .foregroundStyle(DS.Colors.textOnBrand)
                     .frame(width: 38, height: 38)
                     .background(Circle().fill(DS.Colors.brand))
@@ -143,12 +143,12 @@ struct AIAssistantView: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("DAILY BRIEFING")
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .font(DS.Typography.brandFixed(10, weight: .semibold))
                             .kerning(1.2)
                             .foregroundStyle(DS.Colors.textOnBrand)
 
                         Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .font(DS.Typography.brandFixed(13, weight: .semibold))
                             .foregroundStyle(DS.Colors.textOnBrand)
                     }
 
@@ -162,7 +162,7 @@ struct AIAssistantView: View {
                 // Typed briefing with cursor.
                 HStack(alignment: .bottom, spacing: 1) {
                     Text(viewModel.typedBriefing)
-                        .font(.system(size: 14.5, weight: .medium))
+                        .font(DS.Typography.brandFixed(14.5, weight: .medium))
                         .foregroundStyle(DS.Colors.textOnBrand)
                         .lineSpacing(4)
                         .fixedSize(horizontal: false, vertical: true)
@@ -220,9 +220,9 @@ struct AIAssistantView: View {
                         } label: {
                             HStack(spacing: DS.Spacing.xs + 2) {
                                 Image(systemName: quickAction.icon)
-                                    .font(.system(size: 12, weight: .semibold))
+                                    .font(DS.Typography.brandFixed(12, weight: .semibold))
                                 Text(quickAction.title)
-                                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                    .font(DS.Typography.brandFixed(12.5, weight: .semibold))
                             }
                             .foregroundStyle(DS.Colors.brand)
                             .padding(.horizontal, DS.Spacing.md + 2)

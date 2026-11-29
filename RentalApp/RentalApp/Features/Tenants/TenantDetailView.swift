@@ -159,7 +159,7 @@ struct TenantDetailView: View {
 
                         if tenant.isPremium {
                             Image(systemName: "crown.fill")
-                                .font(.system(size: 14, weight: .bold))
+                                .font(DS.Typography.brandFixed(14, weight: .bold))
                                 .foregroundStyle(DS.Colors.brand)
                         }
                     }
@@ -211,14 +211,14 @@ struct TenantDetailView: View {
         Button(action: action) {
             VStack(spacing: DS.Spacing.xs) {
                 Image(systemName: icon)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(DS.Typography.brandFixed(16, weight: .semibold))
                     .foregroundStyle(DS.Colors.brandInk)
                     .frame(width: 44, height: 44)
                     .background(DS.Colors.brand.opacity(0.12), in: Circle())
                     .overlay(Circle().strokeBorder(DS.Colors.brand.opacity(0.25), lineWidth: 1))
 
                 Text(label)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(11, weight: .semibold))
                     .foregroundStyle(DS.Colors.textSecondary)
             }
         }
@@ -323,7 +323,7 @@ struct TenantDetailView: View {
     private func contactRow(icon: String, value: String) -> some View {
         HStack(spacing: DS.Spacing.md) {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
+                .font(DS.Typography.brandFixed(13, weight: .semibold))
                 .foregroundStyle(DS.Colors.brandInk)
                 .frame(width: 28, height: 28)
                 .background(DS.Colors.brand.opacity(0.12))
@@ -375,7 +375,7 @@ struct TenantDetailView: View {
                                     .frame(width: 38, height: 38)
 
                                 Image(systemName: DS.Icons.maintenance)
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(DS.Typography.brandFixed(14, weight: .semibold))
                                     .foregroundStyle(request.kind.color)
                             }
 
@@ -412,7 +412,7 @@ struct TenantDetailView: View {
                 DSCard(style: .raised, padding: DS.Spacing.lg) {
                     HStack(spacing: DS.Spacing.md) {
                         Image(systemName: doc.icon)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(DS.Typography.brandFixed(15, weight: .semibold))
                             .foregroundStyle(DS.Colors.brandInk)
                             .frame(width: 38, height: 38)
                             .background(DS.Colors.brand.opacity(0.12))
@@ -432,7 +432,7 @@ struct TenantDetailView: View {
                         Spacer()
 
                         Image(systemName: "arrow.down.circle")
-                            .font(.system(size: 18))
+                            .font(DS.Typography.brandFixed(18, weight: .regular))
                             .foregroundStyle(DS.Colors.textTertiary)
                     }
                 }
@@ -500,7 +500,7 @@ struct TenantDetailView: View {
                     )
 
                 Text(message.time)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(DS.Typography.brandFixed(10, weight: .medium))
                     .foregroundStyle(DS.Colors.textTertiary)
             }
 

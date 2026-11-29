@@ -189,14 +189,14 @@ struct PropertyDetailView: View {
                 }
 
                 Text(property.name)
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(DS.Typography.brandFixed(28, weight: .bold))
                     .foregroundStyle(DS.Colors.onFixedColor)
 
                 HStack(spacing: DS.Spacing.xs) {
                     Image(systemName: "mappin.circle.fill")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(DS.Typography.brandFixed(12, weight: .semibold))
                     Text("\(property.neighborhood) · \(property.address)")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(DS.Typography.brandFixed(13, weight: .medium))
                 }
                 .foregroundStyle(DS.Colors.onFixedColor)
             }
@@ -234,7 +234,7 @@ struct PropertyDetailView: View {
                         }
                     } label: {
                         Image(systemName: DS.Icons.more)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(DS.Typography.brandFixed(15, weight: .semibold))
                             .foregroundStyle(DS.Colors.textPrimary)
                             .frame(width: 38, height: 38)
                             .background(DS.Colors.surfaceRaised, in: Circle())

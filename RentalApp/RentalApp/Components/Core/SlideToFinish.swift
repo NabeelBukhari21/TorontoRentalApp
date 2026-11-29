@@ -47,7 +47,7 @@ struct SlideToFinish: View {
                         ProgressView().tint(DS.Colors.textOnAccent)
                     } else {
                         Image(systemName: "pawprint.fill")
-                            .font(.system(size: 24, weight: .bold))
+                            .font(DS.Typography.brandFixed(24, weight: .bold))
                             .foregroundStyle(DS.Colors.textOnAccent)
                             .rotationEffect(.degrees(progress * 90))
                     }
@@ -112,7 +112,7 @@ struct PawStamp: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Image(systemName: "pawprint.fill").font(.system(size: 46, weight: .black))
+            Image(systemName: "pawprint.fill").font(DS.Typography.brandFixed(46, weight: .black))
             Text(text).font(DS.Typography.brandFixed(20))
         }
         .foregroundStyle(DSAccent.mint.ink)

@@ -104,7 +104,7 @@ struct SettingsHubView: View {
                         .frame(maxWidth: .infinity)
 
                     Text("Purrperty 1.0 · Made in Toronto")
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .font(DS.Typography.brandFixed(11, weight: .medium))
                         .foregroundStyle(DS.Colors.textTertiary)
                         .frame(maxWidth: .infinity)
                         .padding(.top, DS.Spacing.sm)

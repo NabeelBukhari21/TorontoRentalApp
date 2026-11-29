@@ -127,7 +127,7 @@ private struct PaywallIntroStep: View {
                 ForEach(Array(viewModel.outcomes.enumerated()), id: \.offset) { index, outcome in
                     HStack(alignment: .top, spacing: DS.Spacing.md) {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 20))
+                            .font(DS.Typography.brandFixed(20, weight: .regular))
                             .foregroundStyle(DS.Colors.accentMintInk)
                         Text(outcome)
                             .font(DS.Typography.brand(.callout, weight: .semibold))
@@ -201,7 +201,7 @@ private struct PaywallTimelineStep: View {
         HStack(alignment: .top, spacing: DS.Spacing.lg) {
             VStack(spacing: 0) {
                 Image(systemName: icon)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(DS.Typography.brandFixed(16, weight: .bold))
                     .foregroundStyle(iconColor)
                     .frame(width: 40, height: 40)
                     .background(tint, in: Circle())
@@ -327,7 +327,7 @@ private struct PaywallCheckLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: DS.Spacing.sm) {
             configuration.icon
-                .font(.system(size: 12, weight: .heavy))
+                .font(DS.Typography.brandFixed(12, weight: .heavy))
                 .foregroundStyle(DS.Colors.accentMintInk)
             configuration.title
         }

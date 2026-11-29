@@ -17,7 +17,7 @@ struct DSSearchBar: View {
     var body: some View {
         HStack(spacing: DS.Spacing.md) {
             Image(systemName: DS.Icons.search)
-                .font(.system(size: 16, weight: .medium))
+                .font(DS.Typography.brandFixed(16, weight: .medium))
                 .foregroundStyle(isFocused ? DS.Colors.brand : DS.Colors.textTertiary)
 
             TextField(placeholder, text: $text)
@@ -31,7 +31,7 @@ struct DSSearchBar: View {
                     withAnimation(DS.Motion.snappy) { text = "" }
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 16))
+                        .font(DS.Typography.brandFixed(16, weight: .regular))
                         .foregroundStyle(DS.Colors.textTertiary)
                 }
                 .transition(.scale.combined(with: .opacity))

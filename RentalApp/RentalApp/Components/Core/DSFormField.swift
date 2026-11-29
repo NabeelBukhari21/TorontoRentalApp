@@ -33,7 +33,7 @@ struct DSFormField: View {
                 Text(title.uppercased()).dsOverline()
                 if isOptional {
                     Text("OPTIONAL")
-                        .font(.system(size: 9, weight: .semibold, design: .rounded))
+                        .font(DS.Typography.brandFixed(9, weight: .semibold))
                         .kerning(0.8)
                         .foregroundStyle(DS.Colors.textTertiary)
                 }
@@ -85,7 +85,7 @@ struct DSStepperField: View {
                 }
 
                 Text(suffix.map { "\(value) \($0)" } ?? "\(value)")
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(16, weight: .semibold))
                     .foregroundStyle(DS.Colors.textPrimary)
                     .frame(minWidth: 56)
                     .contentTransition(.numericText())
@@ -108,7 +108,7 @@ struct DSStepperField: View {
     private func stepButton(_ icon: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .bold))
+                .font(DS.Typography.brandFixed(12, weight: .bold))
                 .foregroundStyle(enabled ? DS.Colors.brandInk : DS.Colors.textTertiary)
                 .frame(width: 30, height: 30)
                 .background(

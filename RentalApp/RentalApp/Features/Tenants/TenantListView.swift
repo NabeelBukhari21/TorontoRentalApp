@@ -62,7 +62,7 @@ struct TenantListView: View {
                             }
                         } label: {
                             Image(systemName: DS.Icons.sort)
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(DS.Typography.brandFixed(15, weight: .semibold))
                                 .foregroundStyle(DS.Colors.brand)
                                 .frame(width: 46, height: 46)
                                 .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
@@ -156,7 +156,7 @@ struct TenantListView: View {
                 .foregroundStyle(valueColor)
 
             Text(label)
-                .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                .font(DS.Typography.brandFixed(10.5, weight: .medium))
                 .foregroundStyle(DS.Colors.textTertiary)
                 .lineLimit(1)
         }

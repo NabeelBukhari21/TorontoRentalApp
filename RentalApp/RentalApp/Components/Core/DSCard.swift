@@ -92,7 +92,7 @@ struct DSStatCard: View {
                 HStack {
                     if let icon {
                         Image(systemName: icon)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(DS.Typography.brandFixed(15, weight: .semibold))
                             .foregroundStyle(iconForeground)
                             .frame(width: 34, height: 34)
                             .background(iconGradient)

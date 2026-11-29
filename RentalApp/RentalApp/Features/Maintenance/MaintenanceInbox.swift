@@ -64,7 +64,7 @@ struct MaintenanceSearchField: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .bold)).foregroundStyle(DS.Colors.textSecondary)
+            Image(systemName: "magnifyingglass").font(DS.Typography.brandFixed(15, weight: .bold)).foregroundStyle(DS.Colors.textSecondary)
             TextField("Search repairs, units, homes", text: $text)
                 .font(DS.Typography.brand(.body))
                 .foregroundStyle(DS.Colors.textPrimary)
@@ -379,7 +379,7 @@ struct MaintenanceInbox: View {
                 }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(DS.Typography.brandFixed(15, weight: .bold))
                     .foregroundStyle(DS.Colors.textSecondary)
                     .frame(width: 44, height: 36)
                     .background(DS.Colors.surfaceRaised, in: Capsule())

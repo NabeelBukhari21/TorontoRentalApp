@@ -19,13 +19,13 @@ struct OrgInviteChip: View {
             DSAvatar(name: email, size: .small)
 
             Text(email)
-                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .font(DS.Typography.brandFixed(13, weight: .medium))
                 .foregroundStyle(DS.Colors.textPrimary)
                 .lineLimit(1)
 
             Button(action: onRemove) {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 15))
+                    .font(DS.Typography.brandFixed(15, weight: .regular))
                     .foregroundStyle(DS.Colors.textTertiary)
             }
             .buttonStyle(DSPressStyle(scale: 0.85))

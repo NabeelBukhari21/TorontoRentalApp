@@ -61,7 +61,7 @@ struct PropertyOverviewTab: View {
     private func aboutRow(icon: String, label: String, value: String) -> some View {
         HStack(spacing: DS.Spacing.md) {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
+                .font(DS.Typography.brandFixed(13, weight: .semibold))
                 .foregroundStyle(DS.Colors.brandInk)
                 .frame(width: 28, height: 28)
                 .background(DS.Colors.brand.opacity(0.12))
@@ -111,9 +111,9 @@ struct PropertyUnitsTab: View {
             } label: {
                 HStack(spacing: DS.Spacing.sm) {
                     Image(systemName: DS.Icons.add)
-                        .font(.system(size: 12, weight: .bold))
+                        .font(DS.Typography.brandFixed(12, weight: .bold))
                     Text("Add Unit")
-                        .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                        .font(DS.Typography.brandFixed(13.5, weight: .semibold))
                 }
                 .foregroundStyle(DS.Colors.brand)
                 .frame(maxWidth: .infinity)
@@ -140,7 +140,7 @@ struct PropertyUnitsTab: View {
                 DSCard(style: .raised, padding: DS.Spacing.lg) {
                     HStack(spacing: DS.Spacing.md) {
                         Image(systemName: DS.Icons.unit)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(DS.Typography.brandFixed(15, weight: .semibold))
                             .foregroundStyle(unit.status.kind.color)
                             .frame(width: 38, height: 38)
                             .background(unit.status.kind.tint)
@@ -300,7 +300,7 @@ struct PropertyMaintenanceTab: View {
                                     .frame(width: 38, height: 38)
 
                                 Image(systemName: DS.Icons.maintenance)
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(DS.Typography.brandFixed(14, weight: .semibold))
                                     .foregroundStyle(request.kind.color)
                             }
 
@@ -345,7 +345,7 @@ struct PropertyDocumentsTab: View {
                 DSCard(style: .raised, padding: DS.Spacing.lg) {
                     HStack(spacing: DS.Spacing.md) {
                         Image(systemName: doc.icon)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(DS.Typography.brandFixed(15, weight: .semibold))
                             .foregroundStyle(DS.Colors.brandInk)
                             .frame(width: 38, height: 38)
                             .background(DS.Colors.brand.opacity(0.12))
@@ -365,7 +365,7 @@ struct PropertyDocumentsTab: View {
                         Spacer()
 
                         Image(systemName: "arrow.down.circle")
-                            .font(.system(size: 18))
+                            .font(DS.Typography.brandFixed(18, weight: .regular))
                             .foregroundStyle(DS.Colors.textTertiary)
                     }
                 }
@@ -441,7 +441,7 @@ struct PropertyAnalyticsTab: View {
                             AxisValueLabel {
                                 if let percent = value.as(Double.self) {
                                     Text("\(Int(percent))%")
-                                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                                        .font(DS.Typography.brandFixed(9, weight: .medium))
                                         .foregroundStyle(DS.Colors.textTertiary)
                                 }
                             }
@@ -450,7 +450,7 @@ struct PropertyAnalyticsTab: View {
                     .chartXAxis {
                         AxisMarks { _ in
                             AxisValueLabel()
-                                .font(.system(size: 9, weight: .medium, design: .rounded))
+                                .font(DS.Typography.brandFixed(9, weight: .medium))
                                 .foregroundStyle(DS.Colors.textTertiary)
                         }
                     }
@@ -478,7 +478,7 @@ struct PropertyAnalyticsTab: View {
                     .chartXAxis {
                         AxisMarks { _ in
                             AxisValueLabel()
-                                .font(.system(size: 9, weight: .medium, design: .rounded))
+                                .font(DS.Typography.brandFixed(9, weight: .medium))
                                 .foregroundStyle(DS.Colors.textTertiary)
                         }
                     }
@@ -492,7 +492,7 @@ struct PropertyAnalyticsTab: View {
             DSCard(style: .raised) {
                 HStack(spacing: DS.Spacing.md) {
                     Image(systemName: DS.Icons.ai)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(DS.Typography.brandFixed(15, weight: .semibold))
                         .foregroundStyle(DS.Gradients.ai)
                         .symbolEffect(.pulse, options: .repeating)
 

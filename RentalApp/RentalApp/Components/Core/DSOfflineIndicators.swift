@@ -28,11 +28,11 @@ struct DSStaleDataBar: View {
     var body: some View {
         HStack(spacing: DS.Spacing.sm) {
             Image(systemName: "clock.arrow.circlepath")
-                .font(.system(size: 11, weight: .semibold))
+                .font(DS.Typography.brandFixed(11, weight: .semibold))
                 .foregroundStyle(DS.Colors.warning)
 
             Text("Saved copy · \(storedAt.formatted(.relative(presentation: .named)))")
-                .font(.system(size: 12, weight: .medium))
+                .font(DS.Typography.brandFixed(12, weight: .medium))
                 .foregroundStyle(DS.Colors.textSecondary)
 
             Spacer(minLength: DS.Spacing.xs)
@@ -42,7 +42,7 @@ struct DSStaleDataBar: View {
                     ProgressView().controlSize(.mini).tint(DS.Colors.brand)
                 } else {
                     Text("Refresh")
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .font(DS.Typography.brandFixed(12, weight: .bold))
                         .foregroundStyle(DS.Colors.brand)
                 }
             }
@@ -71,10 +71,10 @@ struct DSPendingBadge: View {
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: "arrow.triangle.2.circlepath")
-                .font(.system(size: 9, weight: .bold))
+                .font(DS.Typography.brandFixed(9, weight: .bold))
             if let label {
                 Text(label)
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                    .font(DS.Typography.brandFixed(9.5, weight: .bold))
             }
         }
         .foregroundStyle(DS.Colors.textTertiary)
@@ -185,7 +185,7 @@ struct PendingChangesView: View {
                     HStack(spacing: DS.Spacing.md) {
                         Image(systemName: row.isFailure
                               ? DS.Icons.warning : "arrow.triangle.2.circlepath")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(DS.Typography.brandFixed(13, weight: .semibold))
                             .foregroundStyle(row.isFailure ? DS.Colors.danger : DS.Colors.textTertiary)
                             .frame(width: 30)
 
@@ -304,7 +304,7 @@ struct ConflictResolutionView: View {
     private func comparison(label: String, value: String, tint: Color) -> some View {
         HStack(spacing: DS.Spacing.md) {
             Text(label)
-                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .font(DS.Typography.brandFixed(11, weight: .bold))
                 .foregroundStyle(tint)
                 .frame(width: 48, alignment: .leading)
 

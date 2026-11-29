@@ -306,7 +306,7 @@ struct PropertyListView: View {
             }
         } label: {
             Image(systemName: DS.Icons.sort)
-                .font(.system(size: 15, weight: .semibold))
+                .font(DS.Typography.brandFixed(15, weight: .semibold))
                 .foregroundStyle(DS.Colors.brand)
                 .frame(width: 46, height: 46)
                 .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))

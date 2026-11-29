@@ -28,7 +28,7 @@ struct SelectionTick: View {
 
             if isOn {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(DS.Typography.brandFixed(11, weight: .bold))
                     .foregroundStyle(DS.Colors.onHighlight)
             }
         }
@@ -52,7 +52,7 @@ struct BulkActionBar: View {
     var body: some View {
         HStack(spacing: DS.Spacing.md) {
             Text(count == 0 ? "Select properties" : "\(count) selected")
-                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                .font(DS.Typography.brandFixed(13.5, weight: .semibold))
                 .foregroundStyle(DS.Colors.textPrimary)
                 .contentTransition(.numericText())
 
@@ -60,7 +60,7 @@ struct BulkActionBar: View {
 
             Button(action: onCancel) {
                 Text("Cancel")
-                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(13.5, weight: .semibold))
                     .foregroundStyle(DS.Colors.textSecondary)
             }
             .buttonStyle(DSPressStyle(scale: 0.94))
@@ -68,9 +68,9 @@ struct BulkActionBar: View {
             Button(action: onArchive) {
                 HStack(spacing: DS.Spacing.xs + 2) {
                     Image(systemName: "archivebox.fill")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(DS.Typography.brandFixed(12, weight: .semibold))
                     Text("Archive")
-                        .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                        .font(DS.Typography.brandFixed(13.5, weight: .bold))
                 }
                 .foregroundStyle(DS.Colors.onHighlight)
                 .padding(.horizontal, DS.Spacing.md + 2)
@@ -162,7 +162,7 @@ private struct ArchivedRow: View {
         DSCard(style: .raised) {
             HStack(spacing: DS.Spacing.md) {
                 Image(systemName: property.kind.icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(DS.Typography.brandFixed(15, weight: .semibold))
                     .foregroundStyle(DS.Colors.textTertiary)
                     .frame(width: 38, height: 38)
                     .background(DS.Colors.surfaceSecondary, in: RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
@@ -181,7 +181,7 @@ private struct ArchivedRow: View {
 
                 Button(action: onRestore) {
                     Text("Restore")
-                        .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                        .font(DS.Typography.brandFixed(12.5, weight: .bold))
                         .foregroundStyle(DS.Colors.brandInk)
                         .padding(.horizontal, DS.Spacing.md)
                         .padding(.vertical, DS.Spacing.sm)

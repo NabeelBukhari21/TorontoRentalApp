@@ -254,21 +254,21 @@ struct MaintenanceDetailView: View {
             // Header.
             HStack(spacing: DS.Spacing.sm) {
                 Image(systemName: DS.Icons.ai)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(DS.Typography.brandFixed(14, weight: .semibold))
                     .foregroundStyle(
                         DS.Gradients.highlight
                     )
                     .symbolEffect(.pulse, options: .repeating)
 
                 Text("AI ANALYSIS")
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(10, weight: .semibold))
                     .kerning(1.2)
                     .foregroundStyle(DS.Colors.textOnBrand)
 
                 Spacer()
 
                 Text("\(Int(ai.categoryConfidence * 100))% confidence")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(10.5, weight: .semibold))
                     .foregroundStyle(DS.Colors.textOnBrand)
             }
 
@@ -291,18 +291,18 @@ struct MaintenanceDetailView: View {
 
                     VStack(spacing: 0) {
                         Text("\(Int(ai.urgencyScore * 100))")
-                            .font(.system(size: 19, weight: .bold, design: .rounded))
+                            .font(DS.Typography.brandFixed(19, weight: .bold))
                             .monospacedDigit()
                             .foregroundStyle(DS.Colors.textOnBrand)
                         Text("urgency")
-                            .font(.system(size: 8, weight: .semibold))
+                            .font(DS.Typography.brandFixed(8, weight: .semibold))
                             .foregroundStyle(DS.Colors.textOnBrand)
                     }
                 }
                 .frame(width: 74, height: 74)
 
                 Text(ai.summary)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(DS.Typography.brandFixed(13, weight: .medium))
                     .foregroundStyle(DS.Colors.textOnBrand)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -312,12 +312,12 @@ struct MaintenanceDetailView: View {
                 ForEach(Array(ai.suggestedActions.enumerated()), id: \.offset) { index, action in
                     HStack(alignment: .top, spacing: DS.Spacing.sm) {
                         Image(systemName: "sparkle")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(DS.Typography.brandFixed(9, weight: .bold))
                             .foregroundStyle(DS.Colors.textOnBrand)
                             .padding(.top, 3)
 
                         Text(action)
-                            .font(.system(size: 12.5, weight: .medium))
+                            .font(DS.Typography.brandFixed(12.5, weight: .medium))
                             .foregroundStyle(DS.Colors.textOnBrand)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -328,12 +328,12 @@ struct MaintenanceDetailView: View {
             // Draft reply.
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                 Text("DRAFT TENANT REPLY")
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(9, weight: .semibold))
                     .kerning(1)
                     .foregroundStyle(DS.Colors.textOnBrand)
 
                 Text(ai.draftReply)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(DS.Typography.brandFixed(12.5, weight: .medium))
                     .italic()
                     .foregroundStyle(DS.Colors.textOnBrand)
                     .padding(DS.Spacing.md)
@@ -352,7 +352,7 @@ struct MaintenanceDetailView: View {
                             .contentTransition(.symbolEffect(.replace))
                         Text(ticket.replySent ? "Reply Sent" : "Send to Tenant")
                     }
-                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(13.5, weight: .semibold))
                     .foregroundStyle(ticket.replySent ? DS.Colors.textOnBrand : DS.Colors.brandInk)
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
@@ -416,7 +416,7 @@ struct MaintenanceDetailView: View {
                             .frame(width: 92, height: 92)
                             .overlay(
                                 Image(systemName: "plus")
-                                    .font(.system(size: 18, weight: .semibold))
+                                    .font(DS.Typography.brandFixed(18, weight: .semibold))
                                     .foregroundStyle(DS.Colors.textTertiary)
                             )
                     }
@@ -440,7 +440,7 @@ struct MaintenanceDetailView: View {
                     VStack(spacing: DS.Spacing.md) {
                         HStack(spacing: DS.Spacing.xs) {
                             Image(systemName: DS.Icons.ai)
-                                .font(.system(size: 10, weight: .bold))
+                                .font(DS.Typography.brandFixed(10, weight: .bold))
                                 .foregroundStyle(DS.Colors.brand)
                             Text("AI recommends")
                                 .font(DS.Typography.caption)
@@ -551,12 +551,12 @@ struct MaintenanceDetailView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: DS.Spacing.sm) {
                                 Text(comment.author)
-                                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                                    .font(DS.Typography.brandFixed(12.5, weight: .semibold))
                                     .foregroundStyle(DS.Colors.textPrimary)
 
                                 if comment.isManager {
                                     Text("MANAGER")
-                                        .font(.system(size: 7.5, weight: .heavy, design: .rounded))
+                                        .font(DS.Typography.brandFixed(7.5, weight: .heavy))
                                         .foregroundStyle(DS.Colors.brandInk)
                                         .padding(.horizontal, 4)
                                         .padding(.vertical, 1.5)
@@ -566,7 +566,7 @@ struct MaintenanceDetailView: View {
                                 Spacer()
 
                                 Text(comment.time)
-                                    .font(.system(size: 10.5, weight: .medium))
+                                    .font(DS.Typography.brandFixed(10.5, weight: .medium))
                                     .foregroundStyle(DS.Colors.textTertiary)
                             }
 
@@ -593,7 +593,7 @@ struct MaintenanceDetailView: View {
                         commentFocused = false
                     } label: {
                         Image(systemName: DS.Icons.send)
-                            .font(.system(size: 26))
+                            .font(DS.Typography.brandFixed(26, weight: .regular))
                             .foregroundStyle(
                                 viewModel.commentText.isEmpty ? DS.Colors.textTertiary : DS.Colors.brand
                             )

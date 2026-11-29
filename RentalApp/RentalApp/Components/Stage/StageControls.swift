@@ -181,7 +181,7 @@ struct StageStepper: View {
     private func key(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button { withAnimation(DS.Motion.bouncy, action) } label: {
             Image(systemName: symbol)
-                .font(.system(size: 22, weight: .heavy))
+                .font(DS.Typography.brandFixed(22, weight: .heavy))
                 .foregroundStyle(enabled ? DS.Colors.textOnAccent : DS.Colors.textTertiary)
                 .frame(width: 60, height: 60)
                 .background(Circle().fill(.clay(enabled ? DS.Colors.accentGold : DS.Colors.surfaceSecondary, shade: DSAccent.gold.ink, size: 60)))

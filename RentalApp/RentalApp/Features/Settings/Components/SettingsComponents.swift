@@ -111,7 +111,7 @@ struct SettingsIconTile: View {
             IconTile(symbol: icon, accent: accent, size: 34, lifts: false)
         } else {
             Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
+                .font(DS.Typography.brandFixed(15, weight: .semibold))
                 .foregroundStyle(DS.Colors.textTertiary)
                 .frame(width: 34, height: 34)
                 .background(DS.Colors.surfaceSecondary, in: RoundedRectangle(cornerRadius: 34 * 0.3, style: .continuous))
@@ -143,7 +143,7 @@ struct SettingsNavRow: View {
 
                     if let subtitle {
                         Text(subtitle)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(DS.Typography.brandFixed(11, weight: .medium))
                             .foregroundStyle(DS.Colors.textTertiary)
                     }
                 }
@@ -155,7 +155,7 @@ struct SettingsNavRow: View {
                 }
 
                 Image(systemName: DS.Icons.chevronRight)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(DS.Typography.brandFixed(12, weight: .semibold))
                     .foregroundStyle(DS.Colors.textTertiary)
             }
             .padding(DS.Spacing.md + 2)
@@ -186,7 +186,7 @@ struct SettingsToggleRow: View {
 
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(DS.Typography.brandFixed(11, weight: .medium))
                         .foregroundStyle(DS.Colors.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

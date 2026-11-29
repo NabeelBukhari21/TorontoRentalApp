@@ -115,9 +115,9 @@ struct SakugaButton: View {
                 } else {
                     Text(title).italic().lineLimit(1).minimumScaleFactor(0.7)
                     if isDone {
-                        Image(systemName: "pawprint.fill").font(.system(size: 17, weight: .bold)).foregroundStyle(SakugaInk.accent).transition(.scale(scale: 0.1))
+                        Image(systemName: "pawprint.fill").font(DS.Typography.brandFixed(17, weight: .bold)).foregroundStyle(SakugaInk.accent).transition(.scale(scale: 0.1))
                     } else if let symbol {
-                        Image(systemName: symbol).font(.system(size: 15, weight: .heavy))
+                        Image(systemName: symbol).font(DS.Typography.brandFixed(15, weight: .heavy))
                     }
                 }
             }
@@ -292,7 +292,7 @@ struct SakugaSlider: View {
                 Capsule().fill(SakugaInk.fill).overlay(Capsule().strokeBorder(SakugaInk.ink, lineWidth: 3)).frame(height: 13)
                 Capsule().fill(SakugaInk.cherry).overlay(Capsule().strokeBorder(SakugaInk.ink, lineWidth: 3)).frame(width: 22 + w * value, height: 13)
                 Circle().fill(SakugaInk.fill)
-                    .overlay { Image(systemName: "pawprint.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(SakugaInk.cherry) }
+                    .overlay { Image(systemName: "pawprint.fill").font(DS.Typography.brandFixed(13, weight: .bold)).foregroundStyle(SakugaInk.cherry) }
                     .overlay(Circle().strokeBorder(SakugaInk.ink, lineWidth: 3))
                     .frame(width: 32, height: 32)
                     // Stretches into a teardrop.

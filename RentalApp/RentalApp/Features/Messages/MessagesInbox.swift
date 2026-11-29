@@ -62,7 +62,7 @@ struct PawUnreadBadge: View {
     var body: some View {
         ZStack {
             Image(systemName: "pawprint.fill")
-                .font(.system(size: 26))
+                .font(DS.Typography.brandFixed(26, weight: .regular))
                 .foregroundStyle(DS.Colors.brand)
             Text(count, format: .number)
                 .font(DS.Typography.brandFixed(11))
@@ -90,7 +90,7 @@ struct MessageSearchField: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .bold)).foregroundStyle(DS.Colors.textSecondary)
+            Image(systemName: "magnifyingglass").font(DS.Typography.brandFixed(15, weight: .bold)).foregroundStyle(DS.Colors.textSecondary)
             TextField("Search people and units", text: $text)
                 .font(DS.Typography.brand(.body))
                 .foregroundStyle(DS.Colors.textPrimary)

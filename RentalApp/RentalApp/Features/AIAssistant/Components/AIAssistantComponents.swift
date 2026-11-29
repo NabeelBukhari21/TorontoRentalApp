@@ -36,11 +36,11 @@ struct AISectionLabel: View {
     var body: some View {
         HStack(spacing: DS.Spacing.xs) {
             Image(systemName: DS.Icons.ai)
-                .font(.system(size: 10, weight: .bold))
+                .font(DS.Typography.brandFixed(10, weight: .bold))
                 .foregroundStyle(DS.Colors.brand)
 
             Text(text.uppercased())
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                .font(DS.Typography.brandFixed(10, weight: .semibold))
                 .kerning(1.2)
                 .foregroundStyle(DS.Colors.textTertiary)
         }
@@ -58,7 +58,7 @@ struct AIActionCard: View {
     var body: some View {
         HStack(spacing: DS.Spacing.md) {
             Image(systemName: action.icon)
-                .font(.system(size: 15, weight: .semibold))
+                .font(DS.Typography.brandFixed(15, weight: .semibold))
                 .foregroundStyle(action.kind.color)
                 .frame(width: 40, height: 40)
                 .background(action.kind.tint)
@@ -76,7 +76,7 @@ struct AIActionCard: View {
                     .lineLimit(1)
 
                 Text(action.impact)
-                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .font(DS.Typography.brandFixed(11, weight: .bold))
                     .foregroundStyle(DS.Colors.brand)
             }
 
@@ -86,9 +86,9 @@ struct AIActionCard: View {
             if action.state == .accepted {
                 HStack(spacing: DS.Spacing.xs) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(DS.Typography.brandFixed(13, weight: .bold))
                     Text(action.acceptedLabel)
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .font(DS.Typography.brandFixed(11, weight: .bold))
                         .lineLimit(1)
                 }
                 .foregroundStyle(DS.Colors.onHighlight)
@@ -103,7 +103,7 @@ struct AIActionCard: View {
                 HStack(spacing: DS.Spacing.sm) {
                     Button(action: onDismiss) {
                         Image(systemName: DS.Icons.close)
-                            .font(.system(size: 12, weight: .bold))
+                            .font(DS.Typography.brandFixed(12, weight: .bold))
                             .foregroundStyle(DS.Colors.textTertiary)
                             .frame(width: 32, height: 32)
                             .background(DS.Colors.surfaceSecondary, in: Circle())
@@ -113,7 +113,7 @@ struct AIActionCard: View {
 
                     Button(action: onAccept) {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(DS.Typography.brandFixed(12, weight: .bold))
                             .foregroundStyle(DS.Colors.textOnBrand)
                             .frame(width: 32, height: 32)
                             .background(DS.Gradients.brand, in: Circle())
@@ -154,7 +154,7 @@ struct AIInsightPanel: View {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
                 HStack(spacing: DS.Spacing.sm) {
                     Image(systemName: icon)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(DS.Typography.brandFixed(13, weight: .semibold))
                         .foregroundStyle(DS.Colors.brand)
                     Text(title).dsOverline()
                     Spacer()
@@ -164,7 +164,7 @@ struct AIInsightPanel: View {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         HStack(alignment: .top, spacing: DS.Spacing.md) {
                             Image(systemName: row.icon)
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(DS.Typography.brandFixed(11, weight: .semibold))
                                 .foregroundStyle(row.kind.color)
                                 .frame(width: 26, height: 26)
                                 .background(row.kind.tint, in: Circle())
@@ -197,14 +197,14 @@ struct AIHealthCard: View {
             VStack(alignment: .leading, spacing: DS.Spacing.lg) {
                 HStack {
                     Text("PORTFOLIO HEALTH")
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .font(DS.Typography.brandFixed(10, weight: .semibold))
                         .kerning(1.2)
                         .foregroundStyle(DS.Colors.textOnBrand)
 
                     Spacer()
 
                     Text("Updated just now")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(DS.Typography.brandFixed(10, weight: .medium))
                         .foregroundStyle(DS.Colors.textOnBrand)
                 }
 
@@ -227,13 +227,13 @@ struct AIHealthCard: View {
 
                         VStack(spacing: 0) {
                             Text("\(revealed ? score : 0)")
-                                .font(.system(size: 28, weight: .bold, design: .rounded))
+                                .font(DS.Typography.brandFixed(28, weight: .bold))
                                 .monospacedDigit()
                                 .foregroundStyle(DS.Colors.textOnBrand)
                                 .contentTransition(.numericText())
 
                             Text("/ 100")
-                                .font(.system(size: 9, weight: .semibold))
+                                .font(DS.Typography.brandFixed(9, weight: .semibold))
                                 .foregroundStyle(DS.Colors.textOnBrand)
                         }
                     }
@@ -245,13 +245,13 @@ struct AIHealthCard: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack {
                                     Text(factor.name)
-                                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                                        .font(DS.Typography.brandFixed(11, weight: .semibold))
                                         .foregroundStyle(DS.Colors.textOnBrand)
 
                                     Spacer()
 
                                     Text("\(Int(factor.score * 100))")
-                                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                                        .font(DS.Typography.brandFixed(11, weight: .bold))
                                         .monospacedDigit()
                                         .foregroundStyle(factor.kind.color)
                                 }
@@ -292,7 +292,7 @@ struct AIActivityRow: View {
     var body: some View {
         HStack(spacing: DS.Spacing.md) {
             Image(systemName: entry.icon)
-                .font(.system(size: 11, weight: .semibold))
+                .font(DS.Typography.brandFixed(11, weight: .semibold))
                 .foregroundStyle(DS.Colors.brand)
                 .frame(width: 28, height: 28)
                 .background(DS.Colors.brand.opacity(0.1), in: Circle())
@@ -305,7 +305,7 @@ struct AIActivityRow: View {
             Spacer(minLength: 0)
 
             Text(entry.time)
-                .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                .font(DS.Typography.brandFixed(10.5, weight: .medium))
                 .foregroundStyle(entry.time == "Now" ? DS.Colors.brand : DS.Colors.textTertiary)
         }
         .transition(.opacity.combined(with: .move(edge: .top)))

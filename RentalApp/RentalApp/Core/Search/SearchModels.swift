@@ -169,7 +169,7 @@ enum SearchHighlight {
             var piece = AttributedString(String(segment))
             if isMatch {
                 piece.foregroundColor = highlight
-                piece.font = .system(size: 13, weight: .bold)
+                piece.font = DS.Typography.brandFixed(13, weight: .bold)
             }
             output.append(piece)
             isMatch.toggle()

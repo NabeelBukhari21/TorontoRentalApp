@@ -20,10 +20,10 @@ struct TicketPriorityBadge: View {
     var body: some View {
         HStack(spacing: DS.Spacing.xs) {
             Image(systemName: priority.icon)
-                .font(.system(size: 9, weight: .bold))
+                .font(DS.Typography.brandFixed(9, weight: .bold))
 
             Text(priority.title)
-                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .font(DS.Typography.brandFixed(11, weight: .bold))
         }
         .foregroundStyle(priority.color)
         .padding(.horizontal, DS.Spacing.sm)
@@ -63,7 +63,7 @@ struct TicketPhotoThumb: View {
             )
 
             Image(systemName: DS.Icons.camera)
-                .font(.system(size: 18, weight: .medium))
+                .font(DS.Typography.brandFixed(18, weight: .medium))
                 .foregroundStyle(DS.Colors.onFixedColor)
 
             VStack {
@@ -145,7 +145,7 @@ struct TicketWorkflowView: View {
                         )
 
                     Image(systemName: isDone ? "checkmark" : status.icon)
-                        .font(.system(size: 12, weight: .bold))
+                        .font(DS.Typography.brandFixed(12, weight: .bold))
                         .foregroundStyle(
                             isDone || isCurrent ? DS.Colors.textOnBrand : DS.Colors.textTertiary
                         )
@@ -153,7 +153,7 @@ struct TicketWorkflowView: View {
                 }
 
                 Text(status.title)
-                    .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(9.5, weight: .semibold))
                     .foregroundStyle(isCurrent ? DS.Colors.textPrimary : DS.Colors.textTertiary)
                     .lineLimit(1)
                     .fixedSize()

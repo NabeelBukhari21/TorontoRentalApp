@@ -19,10 +19,10 @@ struct AuthFormError: View {
     var body: some View {
         HStack(alignment: .top, spacing: DS.Spacing.sm) {
             Image(systemName: DS.Icons.warning)
-                .font(.system(size: 12, weight: .semibold))
+                .font(DS.Typography.brandFixed(12, weight: .semibold))
 
             Text(message)
-                .font(.system(size: 12.5, weight: .medium))
+                .font(DS.Typography.brandFixed(12.5, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 0)
@@ -61,17 +61,17 @@ struct AuthDemoHint: View {
     var body: some View {
         VStack(spacing: 3) {
             Text("Demo accounts")
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                .font(DS.Typography.brandFixed(10, weight: .semibold))
                 .kerning(1.1)
                 .foregroundStyle(DS.Colors.textTertiary)
 
             Text("owner@rentos.ca · manager@rentos.ca · tenant@rentos.ca · vendor@rentos.ca")
-                .font(.system(size: 10.5, weight: .medium))
+                .font(DS.Typography.brandFixed(10.5, weight: .medium))
                 .foregroundStyle(DS.Colors.textTertiary)
                 .multilineTextAlignment(.center)
 
             Text("Password: \(MockAccountDirectory.demoPassword) · MFA code: \(MockAccountDirectory.demoMFACode)")
-                .font(.system(size: 10.5, weight: .medium))
+                .font(DS.Typography.brandFixed(10.5, weight: .medium))
                 .foregroundStyle(DS.Colors.textTertiary)
         }
         .padding(.horizontal, DS.Spacing.md)

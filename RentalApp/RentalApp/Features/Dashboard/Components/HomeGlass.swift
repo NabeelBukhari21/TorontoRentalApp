@@ -168,7 +168,7 @@ struct HomePin: View {
             VStack(spacing: 3) {
                 if let badge, !isSmall {
                     HStack(spacing: 4) {
-                        Image(systemName: badge.symbol).font(.system(size: 11, weight: .heavy)).foregroundStyle(badge.accent.fill)
+                        Image(systemName: badge.symbol).font(DS.Typography.brandFixed(11, weight: .heavy)).foregroundStyle(badge.accent.fill)
                         Text(badge.text).font(DS.Typography.brandFixed(13)).foregroundStyle(DS.Colors.textPrimary)
                     }
                     .padding(.horizontal, 9).frame(height: 26)
@@ -224,7 +224,7 @@ struct HomePin: View {
                     .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Image(systemName: property.kind.icon)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(DS.Typography.brandFixed(15, weight: .semibold))
                     .foregroundStyle(.white)
             }
             .frame(width: 32, height: 32)

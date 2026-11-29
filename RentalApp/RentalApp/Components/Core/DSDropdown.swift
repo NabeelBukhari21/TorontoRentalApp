@@ -45,7 +45,7 @@ struct DSDropdown<Option: Hashable>: View {
                     Spacer()
 
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(DS.Typography.brandFixed(13, weight: .medium))
                         .foregroundStyle(DS.Colors.textTertiary)
                 }
                 .padding(.horizontal, DS.Spacing.lg)

@@ -57,12 +57,12 @@ struct DSConnectionBanner: View {
             if isVisible, state.bannerMessage != nil {
                 HStack(spacing: DS.Spacing.sm) {
                     Image(systemName: icon)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(DS.Typography.brandFixed(12, weight: .semibold))
                         .foregroundStyle(tint)
                         .symbolEffect(.pulse, isActive: !isOffline)
 
                     Text(message)
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(DS.Typography.brandFixed(12.5, weight: .medium))
                         .foregroundStyle(DS.Colors.textPrimary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -73,7 +73,7 @@ struct DSConnectionBanner: View {
                     // with no network invites a pointless tap.
                     if case .failed = state {
                         Button("Retry", action: onRetry)
-                            .font(.system(size: 12.5, weight: .bold, design: .rounded))
+                            .font(DS.Typography.brandFixed(12.5, weight: .bold))
                             .foregroundStyle(DS.Colors.brand)
                             .buttonStyle(DSPressStyle(scale: 0.94))
                     }

@@ -2,10 +2,11 @@
 //  IconTile.swift
 //  RentalApp (Purrperty)
 //
-//  Components/Core — The app's icon: a solid white glyph on a glossy
-//  tile of one accent, lit from above. Every coloured icon (filters,
-//  quick actions, pins, kinds of result, settings rows, onboarding props)
-//  uses it, so they read as one set.
+//  Components/Core — The app's icon, drawn the manga way: a flat tile of
+//  one colour, outlined in ink, with a hard ink shadow. Every coloured icon
+//  (filters, quick actions, kinds of result, settings rows, onboarding
+//  props) uses it, so they read as one set. The gradients below are the
+//  map pins'.
 //
 
 import SwiftUI
@@ -30,49 +31,36 @@ extension DSAccent {
     }
 }
 
-/// A white glyph on a glossy accent tile.
+/// A glyph on a flat, ink-outlined tile.
 struct IconTile: View {
     let symbol: String
     let accent: DSAccent
     var size: CGFloat = 64
     /// A circle instead of the rounded square, for small inline badges.
     var isRound = false
-    /// The soft coloured shadow under the tile. Off where tiles sit
-    /// tight in a row or on a map, where the shadow would muddy.
+    /// The hard ink shadow. Off where tiles sit tight in a row.
     var lifts = true
+    /// A white tile with an ink glyph: the plain, nothing-wrong state.
+    var isPlain = false
 
     var body: some View {
         let shape = isRound
             ? AnyShape(Circle())
-            : AnyShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+            : AnyShape(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
+        let line = max(2, size * 0.055)
 
         shape
-            .fill(accent.tileGradient)
-            // Gloss across the top, like light on glass.
-            .overlay {
-                shape.fill(LinearGradient(
-                    stops: [.init(color: .white.opacity(0.32), location: 0),
-                            .init(color: .white.opacity(0.06), location: 0.5),
-                            .init(color: .clear, location: 0.5)],
-                    startPoint: .top, endPoint: .bottom))
-            }
-            // A bright rim on top, fading out below.
-            .overlay {
-                // Stroked on the edge and clipped, so only the inner half shows.
-                shape.stroke(
-                    LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom),
-                    lineWidth: max(1.5, size * 0.044))
-                    .clipShape(shape)
-            }
+            .fill(isPlain ? DS.Colors.surfaceRaised : accent.fill)
             .overlay {
                 Image(systemName: symbol)
-                    .font(.system(size: size * 0.44, weight: .semibold))
-                    .symbolRenderingMode(.monochrome)
-                    .foregroundStyle(.white)
-                    .shadow(color: accent.tileColors[1].opacity(0.6), radius: max(0.5, size * 0.02), y: size * 0.015)
+                    .font(.system(size: size * 0.44, weight: .bold))
+                    .foregroundStyle(isPlain ? DS.Colors.textPrimary : accent.onFill)
             }
+            .overlay(shape.stroke(DS.Ink.line, lineWidth: line).padding(line / 2))
             .frame(width: size, height: size)
-            .shadow(color: lifts ? accent.tileColors[1].opacity(0.28) : .clear, radius: size * 0.1, y: size * 0.07)
+            .background {
+                if lifts { shape.fill(DS.Ink.line).offset(x: size * 0.05, y: size * 0.07) }
+            }
             .accessibilityHidden(true)
     }
 }
@@ -81,7 +69,7 @@ struct IconTile: View {
     VStack(spacing: 20) {
         ForEach([64.0, 44, 28], id: \.self) { size in
             HStack(spacing: 14) {
-                IconTile(symbol: "door.left.hand.open", accent: .sky, size: size)
+                IconTile(symbol: "door.left.hand.open", accent: .sky, size: size, isPlain: true)
                 IconTile(symbol: "flame.fill", accent: .cherry, size: size)
                 IconTile(symbol: "calendar.badge.clock", accent: .gold, size: size)
                 IconTile(symbol: "dollarsign", accent: .blush, size: size)

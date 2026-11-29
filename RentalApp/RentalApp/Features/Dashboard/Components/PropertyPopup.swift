@@ -47,7 +47,7 @@ struct PropertyPopup: View {
         .overlay(alignment: .topTrailing) {
             Button("Close", systemImage: "xmark", action: onClose)
                 .labelStyle(.iconOnly)
-                .font(.system(size: 14, weight: .bold))
+                .font(DS.Typography.brandFixed(14, weight: .bold))
                 .foregroundStyle(DS.Colors.textSecondary)
                 .frame(width: 44, height: 44)
         }

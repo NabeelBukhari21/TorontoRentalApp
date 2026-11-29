@@ -200,7 +200,7 @@ private struct Coin: View {
             .fill(.clay(DS.Colors.accentGold, shade: DSAccent.gold.ink, size: 38))
             .overlay {
                 Image(systemName: "pawprint.fill")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(DS.Typography.brandFixed(15, weight: .bold))
                     .foregroundStyle(DSAccent.gold.ink)
             }
             .overlay(Circle().strokeBorder(DSAccent.gold.ink.opacity(0.7), lineWidth: 2))

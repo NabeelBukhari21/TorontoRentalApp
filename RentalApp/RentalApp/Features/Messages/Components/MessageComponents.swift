@@ -32,7 +32,7 @@ struct ChatBubble: View {
                 // Text.
                 if !message.text.isEmpty {
                     Text(message.text)
-                        .font(.system(size: 14.5, weight: .regular))
+                        .font(DS.Typography.brandFixed(14.5, weight: .regular))
                         .foregroundStyle(message.isMine ? DS.Colors.onHighlight : DS.Colors.textPrimary)
                         .padding(.horizontal, DS.Spacing.md + 2)
                         .padding(.vertical, DS.Spacing.sm + 2)
@@ -49,7 +49,7 @@ struct ChatBubble: View {
                 // Time + receipt.
                 HStack(spacing: 3) {
                     Text(message.time)
-                        .font(.system(size: 9.5, weight: .medium))
+                        .font(DS.Typography.brandFixed(9.5, weight: .medium))
                         .foregroundStyle(DS.Colors.textTertiary)
 
                     if message.isMine {
@@ -112,7 +112,7 @@ struct MessageReceipt: View {
                 .foregroundStyle(DS.Colors.brand)
             }
         }
-        .font(.system(size: 8.5, weight: .bold))
+        .font(DS.Typography.brandFixed(8.5, weight: .bold))
         .contentTransition(.symbolEffect(.replace))
     }
 }
@@ -144,12 +144,12 @@ struct ChatAttachmentView: View {
                 }
 
                 Image(systemName: DS.Icons.camera)
-                    .font(.system(size: 20, weight: .medium))
+                    .font(DS.Typography.brandFixed(20, weight: .medium))
                     .foregroundStyle(DS.Colors.onFixedColor)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 Text("Photo")
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(9, weight: .semibold))
                     .foregroundStyle(DS.Colors.onFixedColor)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -167,7 +167,7 @@ struct ChatAttachmentView: View {
         case .document(let name, let size):
             HStack(spacing: DS.Spacing.sm) {
                 Image(systemName: "doc.fill")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(DS.Typography.brandFixed(16, weight: .semibold))
                     .foregroundStyle(isMine ? DS.Colors.onHighlight : DS.Colors.brandInk)
                     .frame(width: 36, height: 36)
                     .background(
@@ -177,17 +177,17 @@ struct ChatAttachmentView: View {
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(name)
-                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .font(DS.Typography.brandFixed(12.5, weight: .semibold))
                         .foregroundStyle(isMine ? DS.Colors.onHighlight : DS.Colors.textPrimary)
                         .lineLimit(1)
 
                     Text(size)
-                        .font(.system(size: 10.5, weight: .medium))
+                        .font(DS.Typography.brandFixed(10.5, weight: .medium))
                         .foregroundStyle(isMine ? DS.Colors.onHighlight : DS.Colors.textTertiary)
                 }
 
                 Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 18))
+                    .font(DS.Typography.brandFixed(18, weight: .regular))
                     .foregroundStyle(isMine ? DS.Colors.onHighlight : DS.Colors.brandInk)
             }
             .padding(DS.Spacing.sm + 2)
@@ -260,7 +260,7 @@ struct ChatDateSeparator: View {
         HStack(spacing: DS.Spacing.md) {
             line
             Text(text)
-                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .font(DS.Typography.brandFixed(10.5, weight: .semibold))
                 .foregroundStyle(DS.Colors.textTertiary)
                 .fixedSize()
             line

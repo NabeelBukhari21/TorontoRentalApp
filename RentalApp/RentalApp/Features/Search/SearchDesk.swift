@@ -70,7 +70,7 @@ struct PurrSearchField: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 17, weight: .bold))
+                .font(DS.Typography.brandFixed(17, weight: .bold))
                 .foregroundStyle(DS.Colors.brandInk)
             TextField(prompt, text: $text)
                 .font(DS.Typography.brand(.body))

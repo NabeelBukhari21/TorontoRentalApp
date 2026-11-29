@@ -223,7 +223,7 @@ struct OnboardingScene: View {
         HStack(spacing: 14) {
             Button { viewModel.goBack() } label: {
                 Image(systemName: "chevron.backward")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(DS.Typography.brandFixed(17, weight: .bold))
                     .foregroundStyle(topInk)
                     .frame(width: 44, height: 44)
                     .dsGlass(.regular.interactive(), in: .circle)

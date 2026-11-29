@@ -145,7 +145,7 @@ struct ChatView: View {
                             .foregroundStyle(DS.Colors.textTertiary)
                     }
                 }
-                .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                .font(DS.Typography.brandFixed(11.5, weight: .medium))
                 .animation(DS.Motion.gentle, value: isTyping)
             }
 
@@ -228,7 +228,7 @@ struct ChatView: View {
                 }
             } label: {
                 Image(systemName: DS.Icons.add)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(DS.Typography.brandFixed(16, weight: .semibold))
                     .foregroundStyle(DS.Colors.brandInk)
                     .frame(width: 38, height: 38)
                     .background(DS.Colors.brand.opacity(0.12), in: Circle())
@@ -238,7 +238,7 @@ struct ChatView: View {
             // Input.
             HStack(alignment: .bottom, spacing: DS.Spacing.sm) {
                 TextField("Message…", text: $viewModel.draft, axis: .vertical)
-                    .font(.system(size: 14.5))
+                    .font(DS.Typography.brandFixed(14.5, weight: .regular))
                     .lineLimit(1...4)
                     .focused($composerFocused)
                     .padding(.horizontal, DS.Spacing.md)
@@ -263,7 +263,7 @@ struct ChatView: View {
                     Task { await viewModel.send() }
                 } label: {
                     Image(systemName: "arrow.up")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(DS.Typography.brandFixed(15, weight: .bold))
                         .foregroundStyle(DS.Colors.onHighlight)
                         .frame(width: 38, height: 38)
                         .background(

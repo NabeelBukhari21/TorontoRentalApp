@@ -76,7 +76,7 @@ struct OnboardingAnswerKey: View {
         Button(action: choice.select) {
             VStack(spacing: 6) {
                 Image(systemName: choice.symbol)
-                    .font(.system(size: 26, weight: .bold))
+                    .font(DS.Typography.brandFixed(26, weight: .bold))
                     .foregroundStyle(choice.isSelected ? choice.accent.onFill : choice.accent.ink)
                     .symbolEffect(.bounce, value: choice.isSelected)
                 Text(choice.title)

@@ -35,7 +35,7 @@ struct DSTextField: View {
             HStack(spacing: DS.Spacing.md) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 16, weight: .medium))
+                        .font(DS.Typography.brandFixed(16, weight: .medium))
                         .foregroundStyle(isFocused ? DS.Colors.brand : DS.Colors.textTertiary)
                 }
 
@@ -57,7 +57,7 @@ struct DSTextField: View {
                         isSecureVisible.toggle()
                     } label: {
                         Image(systemName: isSecureVisible ? "eye.slash.fill" : "eye.fill")
-                            .font(.system(size: 15))
+                            .font(DS.Typography.brandFixed(15, weight: .regular))
                             .foregroundStyle(DS.Colors.textTertiary)
                     }
                 }

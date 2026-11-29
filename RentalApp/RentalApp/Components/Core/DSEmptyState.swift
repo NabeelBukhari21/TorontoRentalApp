@@ -26,7 +26,7 @@ struct DSEmptyState: View {
                 PurrMascot(mood: mood, size: 150)
 
                 Image(systemName: icon)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(DS.Typography.brandFixed(16, weight: .semibold))
                     .foregroundStyle(DS.Colors.textOnBrand)
                     .frame(width: 38, height: 38)
                     .background(DS.Gradients.brand, in: Circle())

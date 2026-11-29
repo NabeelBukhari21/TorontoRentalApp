@@ -50,7 +50,7 @@ struct WelcomeFeatureCard: View {
                 } else {
                     RoundedRectangle(cornerRadius: 9, style: .continuous).fill(feature.accent.tint)
                     Image(systemName: feature.symbol)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(DS.Typography.brandFixed(14, weight: .semibold))
                         .foregroundStyle(feature.accent.ink)
                 }
             }
@@ -204,7 +204,7 @@ struct PawHoldButton: View {
 
     private func paw(_ color: Color) -> some View {
         Image(systemName: "pawprint.fill")
-            .font(.system(size: 34, weight: .bold))
+            .font(DS.Typography.brandFixed(34, weight: .bold))
             // Waves while it waits to be pressed.
             .symbolEffect(.wiggle.clockwise, options: .repeat(.periodic(delay: 2.2)), isActive: !isHolding && !isDone && !reduceMotion)
             .foregroundStyle(color)

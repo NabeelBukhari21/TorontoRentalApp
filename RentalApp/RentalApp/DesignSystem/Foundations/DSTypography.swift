@@ -2,8 +2,8 @@
 //  DSTypography.swift
 //  RentalApp
 //
-//  Design System — Type scale.
-//  Built on system text styles so Dynamic Type scales everything for free.
+//  Design System — Type scale: Fredoka throughout, each size tied to a
+//  system text style so Dynamic Type scales everything.
 //
 
 import SwiftUI
@@ -14,10 +14,9 @@ extension DS {
 
         // MARK: Brand
 
-        /// Fredoka, the brand face: the wordmark, the launch and
-        /// onboarding. Bundled (`Resources/Fonts`, OFL) and scaled with
-        /// Dynamic Type relative to `style`. Everything else stays on the
-        /// system faces.
+        /// Fredoka, the app's one face (bundled in `Resources/Fonts`, OFL),
+        /// scaled with Dynamic Type relative to `style`. Every style below
+        /// is Fredoka too, so every screen reads as the same book.
         static func brand(_ size: CGFloat, weight: Font.Weight = .bold, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
             Font.custom("Fredoka", size: size, relativeTo: style).weight(weight)
         }
@@ -30,6 +29,7 @@ extension DS {
             case .title: 28
             case .title2: 22
             case .title3: 20
+            case .headline: 17
             case .callout: 16
             case .subheadline: 15
             case .footnote: 13
@@ -49,49 +49,49 @@ extension DS {
         // MARK: Display
 
         /// Hero numbers and splash moments.
-        static let display = Font.system(.largeTitle, design: .rounded, weight: .heavy)
+        static let display = brand(.largeTitle, weight: .bold)
 
         /// Screen titles.
-        static let title1 = Font.system(.title, design: .rounded, weight: .bold)
+        static let title1 = brand(.title, weight: .bold)
 
         /// Section titles.
-        static let title2 = Font.system(.title2, design: .rounded, weight: .bold)
+        static let title2 = brand(.title2, weight: .bold)
 
         /// Card titles.
-        static let title3 = Font.system(.title3, design: .rounded, weight: .semibold)
+        static let title3 = brand(.title3, weight: .semibold)
 
         // MARK: Body
 
         /// Emphasized row / list titles.
-        static let headline = Font.system(.headline, weight: .semibold)
+        static let headline = brand(.headline, weight: .semibold)
 
         /// Default reading text.
-        static let body = Font.system(.body)
+        static let body = brand(.body, weight: .regular)
 
         /// Slightly smaller supporting text.
-        static let callout = Font.system(.callout)
+        static let callout = brand(.callout, weight: .regular)
 
         /// Secondary labels.
-        static let subheadline = Font.system(.subheadline, weight: .medium)
+        static let subheadline = brand(.subheadline, weight: .medium)
 
         // MARK: Small
 
         /// Metadata and timestamps.
-        static let footnote = Font.system(.footnote)
+        static let footnote = brand(.footnote, weight: .regular)
 
         /// Badges, chips, and fine print.
-        static let caption = Font.system(.caption, weight: .medium)
+        static let caption = brand(.caption, weight: .medium)
 
         /// Tiny all-caps labels (use with `.textCase(.uppercase)` + tracking).
-        static let overline = Font.system(.caption2, weight: .semibold)
+        static let overline = brand(.caption2, weight: .semibold)
 
         // MARK: Numeric
 
         /// Large stat values — monospaced digits so counters don't jitter.
-        static let statValue = Font.system(.title, design: .rounded, weight: .bold).monospacedDigit()
+        static let statValue = brand(.title, weight: .bold).monospacedDigit()
 
         /// Compact stat values inside cards.
-        static let statValueSmall = Font.system(.title3, design: .rounded, weight: .bold).monospacedDigit()
+        static let statValueSmall = brand(.title3, weight: .bold).monospacedDigit()
     }
 }
 

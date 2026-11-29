@@ -57,7 +57,7 @@ struct OrgShopSign: View {
             ZStack {
                 Circle().fill(.clay(DS.Colors.accentGold, shade: DSAccent.gold.ink, size: 56))
                 if isBlank {
-                    Image(systemName: "pawprint.fill").font(.system(size: 24, weight: .bold))
+                    Image(systemName: "pawprint.fill").font(DS.Typography.brandFixed(24, weight: .bold))
                 } else {
                     Text(monogram).font(DS.Typography.brandFixed(22))
                         .contentTransition(.interpolate)

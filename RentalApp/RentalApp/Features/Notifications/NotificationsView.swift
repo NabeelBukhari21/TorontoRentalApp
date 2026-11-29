@@ -82,7 +82,7 @@ struct NotificationsView: View {
                 let unread = items.filter(\.isUnread).count
                 if unread > 0 {
                     Text("\(unread) new")
-                        .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                        .font(DS.Typography.brandFixed(10.5, weight: .bold))
                         .foregroundStyle(DS.Colors.brand)
                         .contentTransition(.numericText())
                 }
@@ -152,7 +152,7 @@ private struct NotificationRow: View {
                 HStack {
                     Spacer()
                     Image(systemName: "trash.fill")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(DS.Typography.brandFixed(15, weight: .semibold))
                         .foregroundStyle(DS.Colors.textOnBrand)
                         .frame(width: 40, height: 40)
                         .background(DS.Colors.dangerFill, in: Circle())
@@ -214,7 +214,7 @@ private struct NotificationRow: View {
             HStack(alignment: .top, spacing: DS.Spacing.md) {
                 ZStack(alignment: .topTrailing) {
                     Image(systemName: notification.icon)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(DS.Typography.brandFixed(14, weight: .semibold))
                         .foregroundStyle(notification.kind.color)
                         .frame(width: 38, height: 38)
                         .background(notification.kind.tint)
@@ -247,7 +247,7 @@ private struct NotificationRow: View {
                                     onAction(action.id)
                                 } label: {
                                     Text(action.title)
-                                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                                        .font(DS.Typography.brandFixed(12, weight: .bold))
                                         .foregroundStyle(
                                             action.isDestructive
                                                 ? DS.Colors.danger : DS.Colors.brand
@@ -272,7 +272,7 @@ private struct NotificationRow: View {
 
                 VStack(alignment: .trailing, spacing: DS.Spacing.sm) {
                     Text(notification.time)
-                        .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                        .font(DS.Typography.brandFixed(10.5, weight: .medium))
                         .foregroundStyle(
                             notification.isUnread ? DS.Colors.brand : DS.Colors.textTertiary
                         )

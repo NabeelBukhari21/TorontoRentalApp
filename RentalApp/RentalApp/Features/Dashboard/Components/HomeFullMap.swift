@@ -67,7 +67,7 @@ struct HomeSearchField: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: 16, weight: .bold)).foregroundStyle(DS.Colors.textSecondary)
+            Image(systemName: "magnifyingglass").font(DS.Typography.brandFixed(16, weight: .bold)).foregroundStyle(DS.Colors.textSecondary)
             TextField("Find a home, tenant or unit", text: $query)
                 .font(DS.Typography.brand(.body))
                 .foregroundStyle(DS.Colors.textPrimary)
@@ -170,7 +170,7 @@ struct HomeToeRail: View {
                             Circle().trim(from: 0, to: model.level(option))
                                 .stroke(option.accent.fill, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
-                            Image(systemName: option.symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(option.accent.ink)
+                            Image(systemName: option.symbol).font(DS.Typography.brandFixed(14, weight: .bold)).foregroundStyle(option.accent.ink)
                         }
                         .frame(width: 36, height: 36)
                         Text(model.value(option)).font(DS.Typography.brandFixed(12)).foregroundStyle(DS.Colors.textPrimary)
@@ -227,7 +227,7 @@ struct HomeToeCard: View {
         .homeGlass()
         .overlay(alignment: .topTrailing) {
             Button("Close", systemImage: "xmark", action: onClose)
-                .labelStyle(.iconOnly).font(.system(size: 14, weight: .bold))
+                .labelStyle(.iconOnly).font(DS.Typography.brandFixed(14, weight: .bold))
                 .foregroundStyle(DS.Colors.textSecondary).frame(width: 44, height: 44)
         }
         .id(toe)

@@ -34,7 +34,7 @@ struct TenantRow: View {
 
                         if tenant.isPremium {
                             Image(systemName: "crown.fill")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(DS.Typography.brandFixed(10, weight: .bold))
                                 .foregroundStyle(DS.Colors.brand)
                         }
                     }
@@ -54,7 +54,7 @@ struct TenantRow: View {
                         .frame(width: 72)
 
                         Text("ends \(tenant.leaseEnd)")
-                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .font(DS.Typography.brandFixed(10, weight: .medium))
                             .foregroundStyle(DS.Colors.textTertiary)
                     }
                 }
@@ -70,7 +70,7 @@ struct TenantRow: View {
                 }
 
                 Image(systemName: DS.Icons.chevronRight)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(DS.Typography.brandFixed(12, weight: .semibold))
                     .foregroundStyle(DS.Colors.textTertiary)
             }
             .padding(DS.Spacing.lg)
@@ -110,7 +110,7 @@ struct TenantLeaseCard: View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             HStack {
                 Text("LEASE")
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .font(DS.Typography.brandFixed(10, weight: .semibold))
                     .kerning(1.2)
                     .foregroundStyle(DS.Colors.textOnBrand)
 
@@ -119,9 +119,9 @@ struct TenantLeaseCard: View {
                 if tenant.isPremium {
                     HStack(spacing: DS.Spacing.xs) {
                         Image(systemName: "crown.fill")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(DS.Typography.brandFixed(9, weight: .bold))
                         Text("Premium")
-                            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                            .font(DS.Typography.brandFixed(10.5, weight: .semibold))
                     }
                     .foregroundStyle(DS.Colors.onHighlight)
                     .padding(.horizontal, DS.Spacing.sm)
@@ -135,12 +135,12 @@ struct TenantLeaseCard: View {
 
             HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
                 Text("$\(tenant.rent)")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(DS.Typography.brandFixed(34, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(DS.Colors.textOnBrand)
 
                 Text("/month")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(DS.Typography.brandFixed(13, weight: .medium))
                     .foregroundStyle(DS.Colors.textOnBrand)
             }
 
@@ -163,7 +163,7 @@ struct TenantLeaseCard: View {
                     termLabel(tenant.leaseStart, alignment: .leading)
                     Spacer()
                     Text("\(Int(tenant.leaseProgress * 100))% elapsed")
-                        .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                        .font(DS.Typography.brandFixed(10.5, weight: .semibold))
                         .foregroundStyle(DS.Colors.textOnBrand)
                     Spacer()
                     termLabel(tenant.leaseEnd, alignment: .trailing)
@@ -190,7 +190,7 @@ struct TenantLeaseCard: View {
     private func termLabel(_ text: String, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 1) {
             Text(text)
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .font(DS.Typography.brandFixed(12, weight: .semibold))
                 .foregroundStyle(DS.Colors.textOnBrand)
         }
     }
@@ -198,10 +198,10 @@ struct TenantLeaseCard: View {
     private func leaseFact(label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(label)
-                .font(.system(size: 10, weight: .medium))
+                .font(DS.Typography.brandFixed(10, weight: .medium))
                 .foregroundStyle(DS.Colors.textOnBrand)
             Text(value)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .font(DS.Typography.brandFixed(13, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(DS.Colors.textOnBrand)
         }
@@ -225,7 +225,7 @@ struct TenantTimelineRow: View {
                         .frame(width: 30, height: 30)
 
                     Image(systemName: event.icon)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(DS.Typography.brandFixed(11, weight: .semibold))
                         .foregroundStyle(event.kind.color)
                 }
 

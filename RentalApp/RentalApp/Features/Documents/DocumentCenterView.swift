@@ -162,7 +162,7 @@ struct DocumentCenterView: View {
     private func toggleButton(icon: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
+                .font(DS.Typography.brandFixed(14, weight: .semibold))
                 .foregroundStyle(active ? DS.Colors.textOnBrand : DS.Colors.textSecondary)
                 .frame(width: 40, height: 38)
                 .background {

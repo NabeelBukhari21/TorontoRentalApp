@@ -45,7 +45,7 @@ struct MascotSpeechBubble: View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             if let title {
                 Text(title)
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .font(DS.Typography.brandFixed(17, weight: .bold))
                     .foregroundStyle(DS.Colors.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -55,7 +55,7 @@ struct MascotSpeechBubble: View {
                 Text(message).opacity(0)
                 Text(String(Array(message).prefix(revealed)))
             }
-            .font(.system(size: 15, weight: .medium, design: .rounded))
+            .font(DS.Typography.brandFixed(15, weight: .medium))
             .foregroundStyle(title == nil ? DS.Colors.textPrimary : DS.Colors.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
         }

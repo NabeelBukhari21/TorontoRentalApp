@@ -300,7 +300,7 @@ struct PurrStage<Step: Hashable, Content: View, Actions: View>: View {
 
 private extension View {
     func stageBarIcon() -> some View {
-        font(.system(size: 17, weight: .bold))
+        font(DS.Typography.brandFixed(17, weight: .bold))
             .foregroundStyle(DS.Colors.textPrimary)
             .frame(width: 44, height: 44)
             .dsGlass(.regular.interactive(), in: .circle)

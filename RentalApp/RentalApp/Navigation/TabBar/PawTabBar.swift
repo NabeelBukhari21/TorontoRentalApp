@@ -2,10 +2,11 @@
 //  PawTabBar.swift
 //  RentalApp (Purrperty)
 //
-//  Navigation — The tab bar: a glass bar with a dip, where Properties sits
-//  on a glass paw. A drop of cherry liquid flows to the tab you choose,
-//  paw prints walk there with it, and in the middle it fills the paw. The
-//  bar shrinks and the paw rocks as the screen scrolls.
+//  Navigation — The tab bar, drawn in ink: a paper bar with a dip, where
+//  Properties sits on an ink-outlined paw. A cherry ink blob springs to the
+//  tab you choose with paw prints walking there; on Properties the paw
+//  itself turns cherry. The bar shrinks and the paw rocks as the screen
+//  scrolls.
 //
 //  Tap a tab, or slide a finger along the bar (each tab ticks as you cross
 //  it) and let go. VoiceOver and Switch Control get five plain buttons.
@@ -24,7 +25,6 @@ struct PawTabBar: View {
     @State private var walk: (from: Int, to: Int) = (2, 2)
     @State private var steps = 0
     @Environment(\.feedback) private var feedback
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// What the bar shows as active: the finger leads.
@@ -33,20 +33,20 @@ struct PawTabBar: View {
     private var isOnPaw: Bool { active == .properties }
 
     var body: some View {
+        let dip: CGFloat = isOnPaw ? 52 : 44
         ZStack(alignment: .top) {
-            NotchedBar(dip: isOnPaw ? 52 : 44)
-                .fill(.clear)
-                .dsGlass(.regular, in: NotchedBar(dip: isOnPaw ? 52 : 44))
-                .shadow(color: DS.Colors.groundShadow, radius: 18, y: 8)
+            NotchedBar(dip: dip)
+                .fill(DS.Ink.shade)
+                .offset(x: 5, y: 6)
+                .frame(height: model.isCollapsed ? 54 : 66)
+                .padding(.top, 22)
+            NotchedBar(dip: dip)
+                .fill(DS.Ink.paper)
+                .overlay(NotchedBar(dip: dip).stroke(DS.Ink.line, style: StrokeStyle(lineWidth: 3, lineJoin: .round)))
                 .frame(height: model.isCollapsed ? 54 : 66)
                 .padding(.top, 22)
 
-            LiquidDrop(position: CGFloat(index), energy: model.energy, lift: isOnPaw ? 1 : 0)
-                .frame(height: 140)
-                .padding(.top, -34)
-                .offset(y: model.isCollapsed ? -6 : 0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            blob
 
             prints.frame(height: 66).padding(.top, 22)
 
@@ -56,7 +56,7 @@ struct PawTabBar: View {
                         paw.frame(maxWidth: .infinity)
                     } else {
                         TabGlyph(tab: tab, isActive: active == tab, showsTitle: !model.isCollapsed && active != tab, activeInk: DS.Colors.textOnBrand)
-                            .scaleEffect(active == tab ? 1.12 : 1)
+                            .scaleEffect(active == tab ? 1.08 : 1)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 22)
                             .frame(height: model.isCollapsed ? 76 : 88)
@@ -76,26 +76,49 @@ struct PawTabBar: View {
         }
     }
 
+    // MARK: Blob
+
+    /// The ink blob behind the picked tab; it springs from tab to tab.
+    private var blob: some View {
+        GeometryReader { proxy in
+            let cell = proxy.size.width / 5
+            let size: CGFloat = model.isCollapsed ? 48 : 56
+            ZStack {
+                InkBlob().fill(DS.Ink.line).offset(x: 3, y: 4)
+                InkBlob().fill(DS.Colors.brand)
+                InkBlob().stroke(DS.Ink.line, lineWidth: 3)
+            }
+            .frame(width: size, height: size)
+            .position(x: (CGFloat(index) + 0.5) * cell, y: 22 + (model.isCollapsed ? 27 : 33))
+            .opacity(isOnPaw ? 0 : 1)
+            .scaleEffect(isOnPaw ? 0.4 : 1)
+        }
+        .frame(height: Self.height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
     // MARK: Paw
 
     private var paw: some View {
         let shape = PawShape(spread: isOnPaw ? 1 : model.hovered != nil ? 0.4 : 0)
-        return shape
-            .fill(.clear)
-            .frame(width: 76, height: 72)
-            .dsGlass(.regular.tint(isOnPaw ? .clear : DS.Colors.brand.opacity(colorScheme == .dark ? 0.6 : 0.28)), in: shape,
-                     solid: isOnPaw ? DS.Colors.brand : DS.Colors.surfaceRaised)
-            .overlay {
-                Image(systemName: AppTab.properties.icon)
-                    .font(.system(size: 19, weight: .bold))
-                    .foregroundStyle(isOnPaw || colorScheme == .dark ? DS.Colors.textOnBrand : DS.Colors.brandInk)
-                    .symbolEffect(.bounce, value: isOnPaw)
-                    .offset(y: 15)
-            }
-            .shadow(color: DS.Colors.brand.opacity(isOnPaw ? 0.4 : 0.15), radius: isOnPaw ? 16 : 8, y: 6)
-            .rotationEffect(.degrees(reduceMotion ? 0 : Double(model.energy) * 14))
-            .scaleEffect(model.isCollapsed ? 0.86 : 1)
-            .offset(y: (isOnPaw ? -14 : -10) + (reduceMotion ? 0 : model.energy * 5))
+        return ZStack {
+            shape.fill(DS.Ink.line).offset(x: 3, y: 4)
+            shape.fill(isOnPaw ? DS.Colors.brand : DS.Ink.shade)
+            shape.stroke(DS.Ink.line, lineWidth: 2.6)
+        }
+        .frame(width: 76, height: 72)
+        .overlay {
+            Image(systemName: AppTab.properties.icon)
+                .font(DS.Typography.brandFixed(19, weight: .bold))
+                .foregroundStyle(isOnPaw ? DS.Colors.textOnBrand : DS.Ink.line)
+                .symbolVariant(isOnPaw ? .fill : .none)
+                .symbolEffect(.bounce, value: isOnPaw)
+                .offset(y: 15)
+        }
+        .rotationEffect(.degrees(reduceMotion ? 0 : Double(model.energy) * 14))
+        .scaleEffect(model.isCollapsed ? 0.86 : 1)
+        .offset(y: (isOnPaw ? -14 : -10) + (reduceMotion ? 0 : model.energy * 5))
     }
 
     /// Prints from the old tab to the new, one after another, then fading.
@@ -107,8 +130,8 @@ struct PawTabBar: View {
                 let p = CGFloat(i + 1) / CGFloat(count + 1)
                 let x = (CGFloat(walk.from) + (CGFloat(walk.to - walk.from)) * p + 0.5) * cell
                 Image(systemName: "pawprint.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(DS.Colors.brand)
+                    .font(DS.Typography.brandFixed(11, weight: .regular))
+                    .foregroundStyle(DS.Ink.line)
                     .rotationEffect(.degrees(walk.to > walk.from ? 90 : -90))
                     .position(x: x, y: 12 + (i.isMultiple(of: 2) ? 0 : 9))
                     .keyframeAnimator(initialValue: 0.0, trigger: steps) { [reduceMotion] view, v in
@@ -158,99 +181,6 @@ struct PawTabBar: View {
 
     private func tab(at x: CGFloat, width: CGFloat) -> AppTab {
         AppTab.pawOrder[min(4, max(0, Int(x / max(1, width) * 5)))]
-    }
-}
-
-// MARK: - Liquid
-
-/// A drop of cherry liquid that flows along the bar.
-private struct LiquidDrop: View {
-    var position: CGFloat
-    let energy: CGFloat
-    var lift: CGFloat
-
-    var body: some View {
-        Goo(position: position, energy: energy, lift: lift)
-    }
-
-    /// The drop. Between tabs it stretches, necks and snaps together; in
-    /// the middle it swells into a paw.
-    private struct Goo: View {
-        var position: CGFloat
-        let energy: CGFloat
-        var lift: CGFloat
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-        /// The surface wobbles while the drop travels or the page scrolls,
-        /// then settles: a bar wobbling at 60 fps on every screen kept the
-        /// whole app busy.
-        @State private var isLive = true
-        @State private var nudges = 0
-
-        var body: some View {
-            Drops(head: position, lift: lift, energy: energy, isLive: isLive && !reduceMotion)
-                .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.72), value: position)
-                .onChange(of: position) { wake() }
-                .onChange(of: energy) { wake() }
-                .task { wake() }
-        }
-
-        private func wake() {
-            nudges += 1
-            let turn = nudges
-            isLive = true
-            Task {
-                try? await Task.sleep(for: .seconds(1.6))
-                if nudges == turn { isLive = false }
-            }
-        }
-    }
-
-    private struct Drops: View, Animatable {
-        var head: CGFloat
-        var lift: CGFloat
-        /// Where the drop sits, down the bar: on a tab, and in the paw.
-        private static let tabCenter: CGFloat = 89, pawCenter: CGFloat = 76
-        let energy: CGFloat
-        let isLive: Bool
-
-        nonisolated var animatableData: AnimatablePair<CGFloat, CGFloat> {
-            get { AnimatablePair(head, lift) }
-            set { head = newValue.first; lift = newValue.second }
-        }
-
-        var body: some View {
-            TimelineView(.animation(minimumInterval: 1 / 60, paused: !isLive)) { context in
-                let t = context.date.timeIntervalSinceReferenceDate
-                Rectangle()
-                    .fill(LinearGradient(colors: [DS.Colors.accentBlush, DS.Colors.brand, DS.Colors.brandDeep], startPoint: .top, endPoint: .bottom))
-                    .mask {
-                        Canvas { canvas, size in
-                            canvas.liquidLayer(color: .black, blur: 7) { layer in
-                                let cell = size.width / 5
-                                let x = (head + 0.5) * cell
-                                // Between tabs the drop stretches and thins.
-                                let between = 0.5 - abs(head - head.rounded())
-                                let stretch = (0.5 - between) * 2
-                                let r: CGFloat = 25 + lift * 13 - stretch * 5
-                                let y = Self.tabCenter - lift * (Self.tabCenter - Self.pawCenter)
-                                layer.fill(.wobblyCircle(center: CGPoint(x: x, y: y), radius: r, time: t, amount: 0.05 + abs(energy) * 0.12), with: .color(.black))
-                                layer.fill(.wobblyCircle(center: CGPoint(x: x - stretch * cell * 0.5, y: y + 5), radius: r * 0.72, time: t + 3, amount: 0.06), with: .color(.black))
-                                layer.fill(.wobblyCircle(center: CGPoint(x: x + stretch * cell * 0.5, y: y + 5), radius: r * 0.72, time: t + 6, amount: 0.06), with: .color(.black))
-                                // Scrolling shakes a bead loose.
-                                let bead = CGPoint(x: x + sin(t * 3) * 10, y: y - energy * 34)
-                                layer.fill(Path(ellipseIn: CGRect(x: bead.x - 7, y: bead.y - 7, width: 14, height: 14)), with: .color(.black))
-                                if lift > 0.01 {
-                                    for bean in PawShape.beans {
-                                        let c = CGPoint(x: x + (bean.x - 0.5) * 84 * lift, y: y + (bean.y - 0.62) * 84 * lift)
-                                        layer.fill(Path(ellipseIn: CGRect(x: c.x - 11 * lift, y: c.y - 14 * lift, width: 22 * lift, height: 28 * lift)), with: .color(.black))
-                                    }
-                                }
-                            }
-                        }
-                    }
-            }
-        }
     }
 }
 

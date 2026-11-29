@@ -80,9 +80,9 @@ struct PropertyKindChip: View {
     var body: some View {
         HStack(spacing: DS.Spacing.xs) {
             Image(systemName: kind.icon)
-                .font(.system(size: 10, weight: .bold))
+                .font(DS.Typography.brandFixed(10, weight: .bold))
             Text(kind.rawValue)
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .font(DS.Typography.brandFixed(11, weight: .semibold))
         }
         .foregroundStyle(DS.Colors.textPrimary)
         .padding(.horizontal, DS.Spacing.sm + 2)
@@ -168,7 +168,7 @@ struct PropertyCard: View {
                         .fixedSize()
 
                         Image(systemName: DS.Icons.chevronRight)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(DS.Typography.brandFixed(13, weight: .semibold))
                             .foregroundStyle(DS.Colors.textTertiary)
                     }
                 }
@@ -196,7 +196,7 @@ struct PropertyCard: View {
     private func stat(icon: String, value: String, label: String?) -> some View {
         HStack(spacing: DS.Spacing.xs) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .semibold))
+                .font(DS.Typography.brandFixed(11, weight: .semibold))
                 .foregroundStyle(DS.Colors.brand)
 
             Text(value)
@@ -271,7 +271,7 @@ struct PropertyMapPreview: View {
                     .opacity(pinDropped ? 0 : 1)
 
                 Image(systemName: "mappin.circle.fill")
-                    .font(.system(size: 34))
+                    .font(DS.Typography.brandFixed(34, weight: .regular))
                     .foregroundStyle(DS.Colors.textOnBrand, DS.Colors.brand)
                     .dsShadow(DS.Shadows.glow(DS.Colors.brand, intensity: 0.5))
                     .offset(y: pinDropped ? 0 : -26)
@@ -291,9 +291,9 @@ struct PropertyMapPreview: View {
 
                     HStack(spacing: DS.Spacing.xs) {
                         Image(systemName: "arrow.triangle.turn.up.right.circle.fill")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(DS.Typography.brandFixed(12, weight: .semibold))
                         Text("Open in Maps")
-                            .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                            .font(DS.Typography.brandFixed(11.5, weight: .semibold))
                     }
                     .foregroundStyle(DS.Colors.brand)
                 }

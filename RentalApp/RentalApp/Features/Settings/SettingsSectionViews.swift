@@ -88,7 +88,7 @@ struct SettingsProfilePage: View {
 
                 PhotosPicker(selection: $pickedPhoto, matching: .images) {
                     Text("Change photo")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .font(DS.Typography.brandFixed(13, weight: .semibold))
                         .foregroundStyle(DS.Colors.brand)
                 }
                 .buttonStyle(DSPressStyle(scale: 0.95))
@@ -169,7 +169,7 @@ struct SettingsOrganizationPage: View {
                         .frame(width: 64, height: 64)
                         .overlay(
                             Text(orgMonogram)
-                                .font(.system(size: 22, weight: .bold, design: .rounded))
+                                .font(DS.Typography.brandFixed(22, weight: .bold))
                                 .foregroundStyle(DS.Colors.textOnBrand)
                         )
                         .overlay(
@@ -275,13 +275,13 @@ struct SettingsTeamPage: View {
 
                                 if member.isOwner {
                                     Image(systemName: "crown.fill")
-                                        .font(.system(size: 10, weight: .bold))
+                                        .font(DS.Typography.brandFixed(10, weight: .bold))
                                         .foregroundStyle(DS.Colors.brand)
                                 }
                             }
 
                             Text("\(member.role) · \(member.email)")
-                                .font(.system(size: 11, weight: .medium))
+                                .font(DS.Typography.brandFixed(11, weight: .medium))
                                 .foregroundStyle(DS.Colors.textTertiary)
                                 .lineLimit(1)
                         }
