@@ -28,6 +28,7 @@ struct ChatView: View {
     @Environment(\.container) private var container
     @State private var viewModel: ChatViewModel
     @FocusState private var composerFocused: Bool
+    @State private var startingRepair: RepairPrefill?
 
     init(
         conversationID: String,
@@ -77,6 +78,15 @@ struct ChatView: View {
 
                     messageList(conversation)
 
+                    if let suggestion = viewModel.repairSuggestion {
+                        PurrRepairOffer(prefill: suggestion) {
+                            startingRepair = suggestion
+                            viewModel.dismissSuggestion()
+                        } onDismiss: {
+                            withAnimation(DS.Motion.smooth) { viewModel.dismissSuggestion() }
+                        }
+                    }
+
                     composer
                 }
             } else {
@@ -89,6 +99,10 @@ struct ChatView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .animation(DS.Motion.smooth, value: viewModel.repairSuggestion)
+        .sheet(item: $startingRepair) { prefill in
+            NewMaintenanceRequestView(container: container, prefill: prefill)
+        }
         .task { await viewModel.load() }
         // Scoped reload rather than appending the decoded row.
         //
@@ -111,10 +125,7 @@ struct ChatView: View {
         HStack(spacing: DS.Spacing.md) {
             // A portal's thread is a tab root: there's nothing to go back to.
             if !isEmbedded && !isCounterpart {
-                DSIconButton(icon: "chevron.left", diameter: 36) {
-                    dismiss()
-                }
-                .accessibilityLabel("Back")
+                InkIconButton(symbol: "chevron.left", label: "Back") { dismiss() }
             }
 
             DSAvatar(
@@ -122,10 +133,11 @@ struct ChatView: View {
                 size: .medium,
                 status: !isCounterpart && conversation.isOnline ? .success : nil
             )
+            .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(otherName(conversation))
-                    .font(DS.Typography.headline)
+                    .font(DS.Typography.brand(.headline, weight: .bold))
                     .foregroundStyle(DS.Colors.textPrimary)
                     .lineLimit(1)
 
@@ -153,9 +165,9 @@ struct ChatView: View {
         }
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.vertical, DS.Spacing.md)
-        .background(DS.Colors.surfaceRaised)
+        .background(DS.Colors.background)
         .overlay(alignment: .bottom) {
-            Rectangle().fill(DS.Colors.outline).frame(height: 0.5)
+            Rectangle().fill(DS.Ink.line).frame(height: 2.5)
         }
     }
 
@@ -228,10 +240,11 @@ struct ChatView: View {
                 }
             } label: {
                 Image(systemName: DS.Icons.add)
-                    .font(DS.Typography.brandFixed(16, weight: .semibold))
-                    .foregroundStyle(DS.Colors.brandInk)
-                    .frame(width: 38, height: 38)
-                    .background(DS.Colors.brand.opacity(0.12), in: Circle())
+                    .font(DS.Typography.brandFixed(17, weight: .bold))
+                    .foregroundStyle(DS.Colors.textPrimary)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(DS.Ink.paper))
+                    .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
             }
             .accessibilityLabel("Add attachment")
 
@@ -244,45 +257,34 @@ struct ChatView: View {
                     .padding(.horizontal, DS.Spacing.md)
                     .padding(.vertical, DS.Spacing.sm + 2)
             }
-            .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(
-                        composerFocused ? DS.Colors.brand.opacity(0.5) : DS.Colors.outline,
-                        lineWidth: 1
-                    )
-            )
+            .inkPanel(radius: 20, lift: composerFocused ? .hot : .flat, line: 2.5, drop: CGSize(width: 3, height: 4))
             .animation(DS.Motion.gentle, value: composerFocused)
 
-            // Send.
-            if !viewModel.canSend {
-                DSIconButton(icon: "mic.fill", diameter: 38) {}
-                    .transition(.scale.combined(with: .opacity))
-            } else {
-                Button {
-                    Task { await viewModel.send() }
-                } label: {
-                    Image(systemName: "arrow.up")
-                        .font(DS.Typography.brandFixed(15, weight: .bold))
-                        .foregroundStyle(DS.Colors.onHighlight)
-                        .frame(width: 38, height: 38)
-                        .background(
-                            DS.Gradients.highlight,
-                            in: Circle()
-                        )
-                        .dsShadow(DS.Shadows.glow(DS.Colors.brand, intensity: 0.4))
-                }
-                .buttonStyle(DSPressStyle(scale: 0.85))
-                .transition(.scale.combined(with: .opacity))
-                .accessibilityLabel("Send")
+            // Send: there whenever you're typing; dimmed until there's something to send.
+            Button {
+                Task { await viewModel.send() }
+            } label: {
+                Image(systemName: "arrow.up")
+                    .font(DS.Typography.brandFixed(16, weight: .bold))
+                    .foregroundStyle(viewModel.canSend ? DS.Colors.textOnBrand : DS.Colors.textSecondary)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(viewModel.canSend ? DS.Colors.brand : DS.Ink.paper))
+                    .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+                    .background(Circle().fill(DS.Ink.line).offset(x: 2, y: 3).opacity(viewModel.canSend ? 1 : 0))
             }
+            .buttonStyle(DSPressStyle(scale: 0.85))
+            .disabled(!viewModel.canSend)
+            .accessibilityLabel("Send")
         }
         .animation(DS.Motion.bouncy, value: viewModel.canSend)
+        .overlay(alignment: .topTrailing) {
+            SentBurst(count: viewModel.sentCount).offset(x: -4, y: -34)
+        }
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.vertical, DS.Spacing.md)
-        .background(DS.Colors.surfaceRaised)
+        .background(DS.Colors.background)
         .overlay(alignment: .top) {
-            Rectangle().fill(DS.Colors.outline).frame(height: 0.5)
+            Rectangle().fill(DS.Ink.line).frame(height: 2.5)
         }
     }
 }

@@ -21,6 +21,7 @@ struct ChatBubble: View {
 
             if !message.isMine {
                 DSAvatar(name: senderName, size: .small)
+                    .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2))
             }
 
             VStack(alignment: message.isMine ? .trailing : .leading, spacing: 3) {
@@ -29,21 +30,21 @@ struct ChatBubble: View {
                     ChatAttachmentView(attachment: attachment, isMine: message.isMine)
                 }
 
-                // Text.
+                // Text: a shout when it's urgent, a speech bubble otherwise.
                 if !message.text.isEmpty {
-                    Text(message.text)
-                        .font(DS.Typography.brandFixed(14.5, weight: .regular))
-                        .foregroundStyle(message.isMine ? DS.Colors.onHighlight : DS.Colors.textPrimary)
-                        .padding(.horizontal, DS.Spacing.md + 2)
-                        .padding(.vertical, DS.Spacing.sm + 2)
-                        .background(bubbleBackground)
-                        .clipShape(bubbleShape)
-                        .overlay(
-                            bubbleShape.strokeBorder(
-                                message.isMine ? Color.clear : DS.Colors.outline,
-                                lineWidth: 1
-                            )
-                        )
+                    if isShout {
+                        ShoutBubble { Text(message.text) }
+                            .padding(.vertical, 4)
+                    } else {
+                        Text(message.text)
+                            .font(DS.Typography.brandFixed(15, weight: .medium))
+                            .foregroundStyle(message.isMine ? DS.Colors.textOnBrand : DS.Colors.textPrimary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(ChatSpeechShape(isMine: message.isMine).fill(message.isMine ? DS.Colors.brand : DS.Ink.paper))
+                            .overlay(ChatSpeechShape(isMine: message.isMine).stroke(DS.Ink.line, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round)))
+                            .padding(.bottom, 8)
+                    }
                 }
 
                 // Time + receipt.
@@ -70,23 +71,8 @@ struct ChatBubble: View {
         )
     }
 
-    private var bubbleShape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(
-            topLeadingRadius: 18,
-            bottomLeadingRadius: message.isMine ? 18 : 5,
-            bottomTrailingRadius: message.isMine ? 5 : 18,
-            topTrailingRadius: 18,
-            style: .continuous
-        )
-    }
-
-    private var bubbleBackground: AnyShapeStyle {
-        message.isMine
-            ? AnyShapeStyle(
-                DS.Gradients.highlight
-              )
-            : AnyShapeStyle(DS.Colors.surfaceRaised)
-    }
+    /// A tenant's urgent message is drawn as a shout.
+    private var isShout: Bool { !message.isMine && ChatCues.isUrgent(message.text) }
 }
 
 // MARK: - Receipt
@@ -215,29 +201,33 @@ struct TypingIndicatorBubble: View {
     let senderName: String
 
     @State private var phase = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(alignment: .bottom, spacing: DS.Spacing.sm) {
             DSAvatar(name: senderName, size: .small)
+                .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2))
 
-            HStack(spacing: 5) {
-                ForEach(0..<3, id: \.self) { index in
-                    Circle()
-                        .fill(DS.Colors.textTertiary)
-                        .frame(width: 7, height: 7)
-                        .offset(y: phase ? -4 : 2)
-                        .animation(
-                            .easeInOut(duration: 0.5)
-                            .repeatForever(autoreverses: true)
-                            .delay(Double(index) * 0.16),
-                            value: phase
-                        )
+            ThinkBubble {
+                HStack(spacing: 5) {
+                    ForEach(0..<3, id: \.self) { index in
+                        Circle()
+                            .fill(DS.Ink.line)
+                            .frame(width: 7, height: 7)
+                            .offset(y: phase ? -3 : 2)
+                            .animation(
+                                reduceMotion ? nil : .easeInOut(duration: 0.5)
+                                    .repeatForever(autoreverses: true)
+                                    .delay(Double(index) * 0.16),
+                                value: phase
+                            )
+                    }
                 }
+                .padding(.vertical, 4)
             }
-            .padding(.horizontal, DS.Spacing.md + 2)
-            .padding(.vertical, DS.Spacing.md)
-            .background(DS.Colors.surfaceRaised, in: Capsule())
-            .overlay(Capsule().strokeBorder(DS.Colors.outline, lineWidth: 1))
+            .padding(.leading, 14)
+            .padding(.bottom, 14)
+            .accessibilityLabel("\(senderName) is typing")
 
             // Purr types along while you wait.
             PurrMascot(mood: .typing, size: 48, isInteractive: false)

@@ -179,6 +179,20 @@ final class ChatViewModel {
 
     var canSend: Bool { !draft.trimmingCharacters(in: .whitespaces).isEmpty }
 
+    /// Purr's offer to turn the tenant's problem into a repair request.
+    /// Staff only, and gone once they wave it off.
+    var repairSuggestion: RepairPrefill? {
+        guard viewer == .staff, conversation?.role == .tenant, !suggestionDismissed else { return nil }
+        return ChatCues.repair(in: messages)
+    }
+
+    private(set) var suggestionDismissed = false
+
+    func dismissSuggestion() { suggestionDismissed = true }
+
+    /// Counts sends, so the thread can play "SENT!" for each one.
+    private(set) var sentCount = 0
+
     func load() async {
         guard case .idle = state else { return }
         state = .loading
@@ -209,6 +223,7 @@ final class ChatViewModel {
     func send() async {
         let text = draft
         draft = ""
+        sentCount += 1
         try? await repository.send(text, attachment: nil, in: conversationID, from: viewer)
         await sync?.publishLocalChange(.conversations)
         await reloadThread()

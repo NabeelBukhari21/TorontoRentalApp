@@ -22,13 +22,14 @@ struct NewMaintenanceRequestView: View {
 
     private enum Field { case title, details }
 
-    init(container: AppContainer, fixedLocation: RequestLocation? = nil) {
+    init(container: AppContainer, fixedLocation: RequestLocation? = nil, prefill: RepairPrefill? = nil) {
         _viewModel = State(initialValue: NewMaintenanceRequestViewModel(
             maintenance: container.maintenance,
             properties: container.properties,
             sync: container.sync,
             analytics: container.analytics,
-            fixedLocation: fixedLocation
+            fixedLocation: fixedLocation,
+            prefill: prefill
         ))
     }
 

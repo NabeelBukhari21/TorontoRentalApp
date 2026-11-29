@@ -327,7 +327,10 @@ enum TorontoSeeds {
         "Good morning! Is there parking available for a visitor this weekend?",
         "Hi, I'll be away next week — happy for maintenance to enter if needed.",
         "Hello, could you confirm what's included in the utilities this year?",
-        "Hi there — the new appliance is working perfectly, thank you!"
+        "Hi there — the new appliance is working perfectly, thank you!",
+        "The kitchen sink is leaking again — water's pooling under the cabinet.",
+        "Urgent — the heat isn't coming on and it's freezing in here.",
+        "We found mice droppings in the pantry this morning."
     ]
 
     private static let managerReplies = [
@@ -338,7 +341,10 @@ enum TorontoSeeds {
         "Yes, visitor parking is available — I'll leave a pass at the front.",
         "Noted, thanks. I'll make sure they have access instructions.",
         "Hydro and water are included; internet is separate. I'll email the breakdown.",
-        "Glad to hear it! Thanks for your patience while we sorted it out."
+        "Glad to hear it! Thanks for your patience while we sorted it out.",
+        "Thanks for the heads-up. Turn the valve under the sink to the right until it stops.",
+        "On it. I'm calling the heating company now.",
+        "Sorry about that. I'll book pest control this week."
     ]
 
     /// Paired by position with `vendorReplies`.

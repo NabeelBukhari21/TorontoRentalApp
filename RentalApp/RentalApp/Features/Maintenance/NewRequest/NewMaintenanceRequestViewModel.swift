@@ -52,7 +52,8 @@ final class NewMaintenanceRequestViewModel {
         properties: PropertyRepositoryProtocol,
         sync: SyncEngine,
         analytics: AnalyticsService,
-        fixedLocation: RequestLocation? = nil
+        fixedLocation: RequestLocation? = nil,
+        prefill: RepairPrefill? = nil
     ) {
         self.maintenance = maintenance
         self.properties = properties
@@ -66,7 +67,17 @@ final class NewMaintenanceRequestViewModel {
             draft.unitName = fixedLocation.unitName
             draft.tenantName = fixedLocation.tenantName
         }
+        if let prefill {
+            draft.title = prefill.title
+            draft.details = prefill.details
+            draft.category = prefill.category
+            draft.priority = prefill.priority
+        }
+        startingDraft = draft
     }
+
+    /// The draft as the form opened, prefilled or not.
+    private var startingDraft = MaintenanceRequestDraft()
 
     var isTenantReporting: Bool { fixedLocation != nil }
 
@@ -79,17 +90,7 @@ final class NewMaintenanceRequestViewModel {
     }
 
     /// Something worth confirming before it's thrown away.
-    var hasChanges: Bool {
-        var untouched = MaintenanceRequestDraft()
-        if let fixedLocation {
-            untouched.propertyID = fixedLocation.propertyID
-            untouched.propertyName = fixedLocation.propertyName
-            untouched.unitID = fixedLocation.unitID
-            untouched.unitName = fixedLocation.unitName
-            untouched.tenantName = fixedLocation.tenantName
-        }
-        return draft != untouched
-    }
+    var hasChanges: Bool { draft != startingDraft }
 
     var remainingPhotoSlots: Int {
         MaintenanceRequestDraft.maxPhotos - draft.photos.count
