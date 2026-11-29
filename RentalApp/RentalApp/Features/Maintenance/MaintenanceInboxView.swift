@@ -25,10 +25,50 @@ struct MaintenanceInboxView: View {
         ))
     }
 
+    @State private var variant = DesignVariant.saved(Self.designKey)
+    static let designKey = "PurrpertyMaintenanceDesign"
+
     var body: some View {
         ZStack {
             DSAmbientBackground()
+            switch variant {
+            case .now: current
+            case .one:
+                MaintenanceCardsDesign(viewModel: viewModel, onOpen: open, onNew: newRequest)
+                    .toolbar(.hidden, for: .navigationBar)
+            case .two:
+                MaintenanceTriageDesign(viewModel: viewModel, onOpen: open, onNew: newRequest)
+                    .toolbar(.hidden, for: .navigationBar)
+            case .three:
+                MaintenanceBoardDesign(viewModel: viewModel, onOpen: open, onNew: newRequest)
+                    .toolbar(.hidden, for: .navigationBar)
+            }
+        }
+        #if DEBUG
+        .overlay(alignment: .bottom) {
+            DesignVariantSwitcher(variant: $variant, key: Self.designKey).padding(.bottom, 8)
+        }
+        #endif
+        .task { await viewModel.load() }
+        .liveUpdates(container.sync) {
+            LiveList.reloadSubscription(topic: .maintenanceRequests) {
+                await viewModel.refresh()
+            }
+        }
+        .navigationTitle("Maintenance")
+    }
 
+    private func open(_ ticket: MaintenanceTicket) {
+        router.push(.maintenanceDetail(requestID: ticket.id))
+    }
+
+    private func newRequest() {
+        router.present(.newMaintenanceRequest)
+    }
+
+    /// Today's design: stats, search, list or board.
+    private var current: some View {
+        ZStack {
             VStack(spacing: DS.Spacing.md) {
                 controls
 
@@ -41,13 +81,6 @@ struct MaintenanceInboxView: View {
                 }
             }
         }
-        .task { await viewModel.load() }
-        .liveUpdates(container.sync) {
-            LiveList.reloadSubscription(topic: .maintenanceRequests) {
-                await viewModel.refresh()
-            }
-        }
-        .navigationTitle("Maintenance")
         .navigationSubtitle("\(viewModel.openCount) open · \(viewModel.urgentCount) urgent")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

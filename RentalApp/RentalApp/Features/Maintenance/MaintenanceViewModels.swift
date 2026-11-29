@@ -113,10 +113,16 @@ final class MaintenanceInboxViewModel {
 
     private func loadAllPages() async {
         while list.hasMore, !Task.isCancelled {
+            // Another pass is fetching a page: wait for it rather than
+            // mistake its early return for a failed page.
+            if list.isLoadingMore {
+                try? await Task.sleep(for: .milliseconds(50))
+                continue
+            }
             let before = list.items.count
             await list.loadMore()
             // A failed page leaves the count unchanged; stop rather than spin.
-            if list.items.count == before { break }
+            if list.items.count == before, !list.isLoadingMore { break }
         }
     }
 
@@ -128,10 +134,19 @@ final class MaintenanceInboxViewModel {
 
     // MARK: Intents
 
+    /// Moves a request at once, in place: reloading would drop every page
+    /// after the first, which the board needs. Put back if the move fails.
     func move(_ ticketID: String, to status: TicketStatus) async {
-        try? await repository.move(ticketID, to: status)
-        await list.reload()
-        if mode == .board { await loadAllPages() }
+        let before = list.snapshot
+        guard var ticket = before.first(where: { $0.id == ticketID }) else { return }
+        ticket.status = status
+        list.upsert(ticket)
+        do {
+            try await repository.move(ticketID, to: status)
+            summary = try await repository.summary(forceRefresh: false)
+        } catch {
+            list.replaceItems(before)
+        }
     }
 
     private func scheduleReload(debounced: Bool = false) {
