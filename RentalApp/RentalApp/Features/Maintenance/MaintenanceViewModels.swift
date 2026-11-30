@@ -109,6 +109,26 @@ final class MaintenanceInboxViewModel {
 
     func retry() async { await list.retry() }
 
+    // MARK: Arrivals
+
+    /// Urgent requests that came in after the inbox first loaded. Each
+    /// card shakes once on arrival, then its ID is spent.
+    private(set) var arrivedUrgent: Set<String> = []
+    private var knownUrgent: Set<String>?
+
+    /// Called with the urgent IDs on screen whenever they change, however
+    /// the list was reloaded (pull, live update, a new request saved).
+    func noteUrgent(_ ids: [String]) {
+        // Start counting from the first real list, not the empty one
+        // before it loads, or everything would "arrive" at once.
+        guard knownUrgent != nil || !ids.isEmpty else { return }
+        let urgent = Set(ids)
+        if let knownUrgent { arrivedUrgent.formUnion(urgent.subtracting(knownUrgent)) }
+        knownUrgent = (knownUrgent ?? []).union(urgent)
+    }
+
+    func spendArrival(_ id: String) { arrivedUrgent.remove(id) }
+
     // MARK: Intents
 
     /// Moves a request at once, in place: reloading would drop every page

@@ -365,3 +365,67 @@ struct ChargeHoldButton: View {
         }
     }
 }
+
+// MARK: - Shake once
+
+/// A side-to-side shake, the manga "jolt" for something that just landed.
+private struct ShakeEffect: GeometryEffect {
+    var progress: CGFloat
+    var travel: CGFloat = 9
+    var shakes: CGFloat = 3
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        // Fades as it goes, so it settles rather than stops.
+        let x = travel * (1 - progress) * sin(progress * .pi * shakes * 2)
+        return ProjectionTransform(CGAffineTransform(translationX: x, y: 0))
+    }
+}
+
+private struct ShakeOnce: ViewModifier {
+    let isArriving: Bool
+    /// False while something covers the view (a sheet closing over it);
+    /// the shake waits until it can be seen.
+    let canPlay: Bool
+    let onDone: () -> Void
+    @State private var progress: CGFloat = 1
+    @State private var playing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.feedback) private var feedback
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(ShakeEffect(progress: progress))
+            .onAppear { playIfReady() }
+            .onChange(of: isArriving) { _, _ in playIfReady() }
+            .onChange(of: canPlay) { _, _ in playIfReady() }
+    }
+
+    private func playIfReady() {
+        guard isArriving, canPlay, !playing else { return }
+        playing = true
+        Task { @MainActor in
+            // Let the sheet's dismissal finish first.
+            try? await Task.sleep(for: .milliseconds(450))
+            feedback?.play(.drop)
+            guard !reduceMotion else { playing = false; onDone(); return }
+            progress = 0
+            withAnimation(.linear(duration: 0.55)) { progress = 1 } completion: {
+                playing = false
+                onDone()
+            }
+        }
+    }
+}
+
+extension View {
+    /// Shakes once when `isArriving` turns true (or the view appears with
+    /// it true), then calls `onDone` so the caller can spend it.
+    func shakeOnce(_ isArriving: Bool, canPlay: Bool = true, onDone: @escaping () -> Void) -> some View {
+        modifier(ShakeOnce(isArriving: isArriving, canPlay: canPlay, onDone: onDone))
+    }
+}

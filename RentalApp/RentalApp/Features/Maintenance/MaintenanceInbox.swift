@@ -170,6 +170,7 @@ struct MaintenanceInbox: View {
     let onNew: () -> Void
     @State private var step: TicketStatus = .new
     @Environment(\.feedback) private var feedback
+    @Environment(AppRouter.self) private var router
 
     /// The work in the app's order, the same as the request's own
     /// workflow: assigning a vendor puts it in progress, then a visit is
@@ -199,6 +200,7 @@ struct MaintenanceInbox: View {
 
             if !viewModel.isLoading, viewModel.error == nil, !viewModel.isEmpty {
                 urgentSection
+                    .onChange(of: urgent.map(\.id), initial: true) { _, ids in viewModel.noteUrgent(ids) }
                 sectionTitle("The work", count: nil, accent: .sky)
                 SakugaTabs(values: Self.flow,
                            title: { "\($0.title) \(viewModel.columnTickets($0).count)" },
@@ -238,6 +240,9 @@ struct MaintenanceInbox: View {
                     ForEach(urgent) { ticket in
                         Button { onOpen(ticket) } label: { urgentCard(ticket) }
                             .buttonStyle(SquishStyle(scale: 0.96))
+                            .shakeOnce(viewModel.arrivedUrgent.contains(ticket.id), canPlay: router.activeSheet == nil) {
+                                viewModel.spendArrival(ticket.id)
+                            }
                     }
                 }
                 .padding(.horizontal, 1)
