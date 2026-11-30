@@ -93,6 +93,22 @@ final class ConversationListViewModel {
 
     func retry() async { await list.retry() }
 
+    /// Marks every unread thread read, not just the ones loaded so far.
+    func markAllRead() async {
+        let query = MessageQuery(
+            search: "",
+            filter: MessageFilter(role: nil, unreadOnly: true),
+            sort: SortOrder(.recency, .descending),
+            page: .unpaged
+        )
+        guard let unread = try? await repository.conversations(matching: query, forceRefresh: true).items else { return }
+        for conversation in unread where conversation.unreadCount > 0 {
+            try? await repository.markRead(conversation.id)
+        }
+        totalUnread = (try? await repository.totalUnread()) ?? 0
+        await list.reload()
+    }
+
     func loadMoreIfNeeded(currentItem item: Conversation) async {
         await list.loadMoreIfNeeded(currentItem: item)
     }

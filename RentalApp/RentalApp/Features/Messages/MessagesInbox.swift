@@ -184,6 +184,13 @@ struct MessagesInbox: View {
             MangaTabPage(title: "Messages", eyebrow: unreadLine, mood: viewModel.totalUnread > 0 ? .newMessage : .allCaughtUp,
                          mark: viewModel.totalUnread > 0 ? .exclaim : .sleepy, onRefresh: { await viewModel.refresh() }) {
                 SayBubble { Text(stageLine).lineLimit(3) }
+            } trailing: {
+                if viewModel.totalUnread > 0 {
+                    ChargeHoldButton(symbol: "checkmark.message.fill", label: "Mark all read") {
+                        Task { await viewModel.markAllRead() }
+                    }
+                    .transition(.scale.combined(with: .opacity))
+                }
             } content: {
                 list
             }

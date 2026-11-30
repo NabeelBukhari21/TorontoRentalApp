@@ -305,3 +305,63 @@ struct FocusLines: View {
         .accessibilityHidden(true)
     }
 }
+
+// MARK: - Charge-up hold
+
+/// A button you hold to fire: a ring charges around it while you press,
+/// and the action runs when it's full. For actions too broad for a tap
+/// (mark everything read). VoiceOver gets the action straight away.
+struct ChargeHoldButton: View {
+    let symbol: String
+    let label: String
+    var duration: Double = 0.8
+    let action: () -> Void
+
+    @State private var charge: CGFloat = 0
+    @State private var fired = false
+    @Environment(\.feedback) private var feedback
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(DS.Typography.brandFixed(18, weight: .bold))
+            .foregroundStyle(fired ? DS.Colors.textOnBrand : DS.Colors.textPrimary)
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(fired ? DS.Colors.brand : DS.Colors.surfaceRaised))
+            .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+            .overlay(
+                Circle().trim(from: 0, to: charge)
+                    .stroke(DS.Ink.gold, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(-4)
+            )
+            .background(Circle().fill(DS.Ink.line).offset(x: 2, y: 3))
+            .scaleEffect(charge > 0 && !reduceMotion ? 1 + charge * 0.12 : 1)
+            .contentShape(Circle())
+            .onLongPressGesture(minimumDuration: duration) {
+                fire()
+            } onPressingChanged: { pressing in
+                if pressing {
+                    feedback?.play(.charge(0.5))
+                    withAnimation(.linear(duration: duration)) { charge = 1 }
+                } else if !fired {
+                    withAnimation(.easeOut(duration: 0.2)) { charge = 0 }
+                }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityHint("Touch and hold")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { fire() }
+    }
+
+    private func fire() {
+        feedback?.play(.stamp)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { fired = true }
+        action()
+        Task {
+            try? await Task.sleep(for: .seconds(0.9))
+            withAnimation(.easeOut(duration: 0.3)) { fired = false; charge = 0 }
+        }
+    }
+}
