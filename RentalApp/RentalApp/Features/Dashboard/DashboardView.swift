@@ -124,9 +124,15 @@ struct DashboardView: View {
                 if let error = dashboard.error {
                     DSErrorView(error: error) { await model.refresh() }.inkPanel()
                 }
-                HomeRentCard(model: model) { router.push(.rentCollection) }
-                    .padding(.top, -10)
-                HomeStrip(model: model)
+                if model.hasLoaded {
+                    HomeRentCard(model: model) { router.push(.rentCollection) }
+                        .padding(.top, -10)
+                    HomeStrip(model: model)
+                } else {
+                    // Pencilled in until the ink (the data) arrives.
+                    DSSkeleton(shape: .rect(height: 210, cornerRadius: 16)).padding(.top, -10)
+                    DSSkeleton(shape: .rect(height: 260, cornerRadius: 12))
+                }
                 HomeQuickActions()
                 HomeWeekStrip(model: model, day: $day)
                 HomeDayPlan(model: model, day: day)
@@ -142,18 +148,21 @@ struct DashboardView: View {
     }
 
     private var stageMood: PurrMood {
+        if !model.hasLoaded { return .loading }
         if !model.urgentHomes.isEmpty { return .urgentIssue }
         if model.roll.owingCount > 0 { return .rentDue }
         return model.roll.rows.isEmpty ? .dashboard : .celebrate
     }
 
     private var stageMark: EmotionMark? {
+        if !model.hasLoaded { return nil }
         if !model.urgentHomes.isEmpty { return .anger }
         if model.roll.owingCount > 0 { return .sweat }
         return model.roll.rows.isEmpty ? nil : .sparkles
     }
 
     private var stageLine: String {
+        if !model.hasLoaded { return "One sec, sketching your day…" }
         if model.properties.isEmpty { return "Add your first home and I'll start keeping an eye on things." }
         let hour = Calendar.current.component(.hour, from: .now)
         let hello = hour < 12 ? "Morning!" : hour < 18 ? "Afternoon!" : "Evening!"

@@ -17,6 +17,9 @@ final class HomeModel {
     private(set) var properties: [Property] = []
     private(set) var roll = RentRoll.empty(.now)
     private(set) var places: [String: CLLocationCoordinate2D] = [:]
+    /// False until the first homes and rent roll arrive, so Home sketches
+    /// its panels instead of claiming an empty account.
+    private(set) var hasLoaded = false
 
     private let propertyRepository: PropertyRepositoryProtocol
     private let payments: PaymentRepositoryProtocol
@@ -36,6 +39,7 @@ final class HomeModel {
         await dashboard.load()
         properties = (try? await propertyRepository.properties(matching: PropertyQuery(filter: .all, sort: SortOrder(.name)), forceRefresh: false).items) ?? []
         roll = (try? await payments.rentRoll(for: .now, forceRefresh: false)) ?? .empty(.now)
+        hasLoaded = true
         await dashboard.loadExtras()
         await locate()
     }
