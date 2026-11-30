@@ -20,6 +20,7 @@ struct VendorJobsView: View {
             section("To Book", footer: "Accepted, with no visit booked yet.", jobs: viewModel.acceptedJobs)
             section("Done", footer: nil, jobs: viewModel.doneJobs)
         }
+        .inkList()
         .listStyle(.insetGrouped)
         .overlay {
             if viewModel.jobs.isEmpty {

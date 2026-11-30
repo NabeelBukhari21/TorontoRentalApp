@@ -43,6 +43,7 @@ struct RentalAppApp: App {
         container.crashReporter.install()
 
         TapAwayKeyboard.install()
+        BrandNavigationBar.install()
     }
 
     var body: some Scene {

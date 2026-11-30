@@ -174,6 +174,7 @@ struct UnitDetailView: View {
                 Text("Repairs")
             }
         }
+        .inkList()
         .listStyle(.insetGrouped)
         .refreshable { await viewModel.load() }
     }

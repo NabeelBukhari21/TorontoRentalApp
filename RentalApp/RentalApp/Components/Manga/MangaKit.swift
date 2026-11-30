@@ -429,3 +429,18 @@ extension View {
         modifier(ShakeOnce(isArriving: isArriving, canPlay: canPlay, onDone: onDone))
     }
 }
+
+// MARK: - Lists and forms
+
+extension View {
+    /// A system List or Form in the manga look: a cream page behind the
+    /// white rows (so each group reads as a paper card) and Fredoka text.
+    /// No `.tint`: the accent colour already is the app's tint, and
+    /// re-setting it here turned the paw bar's highlight system blue.
+    func inkList() -> some View {
+        self
+            .scrollContentBackground(.hidden)
+            .background(DS.Colors.surface.ignoresSafeArea())
+            .font(DS.Typography.body)
+    }
+}

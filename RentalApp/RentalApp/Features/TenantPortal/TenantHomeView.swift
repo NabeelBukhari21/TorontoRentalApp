@@ -30,6 +30,7 @@ struct TenantHomeView: View {
                 contactSection(account.landlord)
             }
         }
+        .inkList()
         .listStyle(.insetGrouped)
         .navigationTitle("Hi, \(viewModel.firstName)")
         .navigationSubtitle(viewModel.lease.map { "\($0.unitName) · \($0.propertyName)" } ?? "")

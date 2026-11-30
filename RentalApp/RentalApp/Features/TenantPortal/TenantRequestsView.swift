@@ -31,6 +31,7 @@ struct TenantRequestsView: View {
                 }
             }
         }
+        .inkList()
         .listStyle(.insetGrouped)
         .overlay {
             if viewModel.requests.isEmpty {
@@ -149,6 +150,7 @@ struct TenantRequestDetailView: View {
                 }
             }
         }
+        .inkList()
         .listStyle(.insetGrouped)
         .navigationTitle("Request")
         .navigationBarTitleDisplayMode(.inline)

@@ -78,12 +78,8 @@ struct SettingsSectionCard<Content: View>: View {
             VStack(spacing: 0) {
                 content
             }
-            .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                    .strokeBorder(DS.Gradients.cardHairline, lineWidth: 1)
-            )
-            .dsShadow(DS.Shadows.soft)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .inkPanel(radius: 20)
         }
     }
 }
@@ -92,8 +88,8 @@ struct SettingsSectionCard<Content: View>: View {
 struct SettingsRowDivider: View {
     var body: some View {
         Rectangle()
-            .fill(DS.Colors.outline)
-            .frame(height: 0.5)
+            .fill(DS.Ink.line.opacity(0.18))
+            .frame(height: 1.5)
             .padding(.leading, 62)
     }
 }

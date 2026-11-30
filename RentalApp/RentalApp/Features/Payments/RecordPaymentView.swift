@@ -141,6 +141,7 @@ struct RecordPaymentView: View {
                 }
             }
         }
+        .inkList()
     }
 
     // MARK: Actions

@@ -77,7 +77,10 @@ extension DS {
         /// The system accent (the `AccentColor` asset, with dark and
         /// Increase Contrast variants): buttons, tints, selection, fills
         /// that carry white text. Light #CC2E2E · dark #D63535.
-        static var brand: Color { .accentColor }
+        /// Read from the asset itself, not `.accentColor`: that follows the
+        /// nearest tint, and off screen or beside a `.tint` it came out
+        /// system blue (the paw bar's highlight, a shared card's seal).
+        static let brand = Color("AccentColor")
 
         /// Cherry for text and icons. Light: the brand itself (5.25 on
         /// white, 4.91 on cream); on its own tint use this darker #B02727

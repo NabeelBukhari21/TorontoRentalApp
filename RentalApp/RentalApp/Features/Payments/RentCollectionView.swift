@@ -55,6 +55,7 @@ struct RentCollectionView: View {
 
             rowsSection
         }
+        .inkList()
         .listStyle(.insetGrouped)
         .overlay { overlay }
         .searchable(text: $viewModel.searchText, prompt: "Tenant, unit or property")

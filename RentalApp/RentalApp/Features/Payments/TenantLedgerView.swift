@@ -136,6 +136,7 @@ struct TenantLedgerView: View {
                 Text("Swipe a payment to share a receipt. Ontario landlords must give a free receipt for rent when a tenant asks.")
             }
         }
+        .inkList()
         .listStyle(.insetGrouped)
     }
 

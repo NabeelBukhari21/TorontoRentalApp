@@ -98,9 +98,10 @@ struct DSButton: View {
             .padding(.horizontal, size.horizontalPadding)
             .foregroundStyle(foregroundColor)
             .background(background)
-            .overlay(border)
-            .clipShape(RoundedRectangle(cornerRadius: size.cornerRadius, style: .continuous))
-            .dsShadow(shadow)
+            .clipShape(shape)
+            // The manga look: an ink edge and a hard offset shadow; none for ghost.
+            .overlay { if variant != .ghost { shape.strokeBorder(DS.Ink.line, lineWidth: 2.5) } }
+            .background { if variant != .ghost { shape.fill(lift).offset(x: 2, y: 3) } }
             .opacity(isEnabled ? 1 : 0.5)
         }
         .buttonStyle(DSPressStyle())
@@ -110,12 +111,24 @@ struct DSButton: View {
 
     // MARK: Styling
 
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: size.cornerRadius, style: .continuous)
+    }
+
+    /// The hard shadow: ink under the filled buttons, soft pink under the rest.
+    private var lift: Color {
+        switch variant {
+        case .primary, .destructive: DS.Ink.line
+        default: DS.Ink.shade
+        }
+    }
+
     private var foregroundColor: Color {
         switch variant {
         // White on cherry 5.25 (light), 4.75 (dark).
         case .primary, .destructive: DS.Colors.textOnBrand
-        // `brandInk`, not `brand`: on the 12% cherry tint `brand` is under 4.5,
-        // under AA; `brandInk` passes.
+        // `brandInk`, not `brand`: red text on paper needs the ink shade to
+        // pass AA.
         case .secondary: DS.Colors.brandInk
         case .soft: DS.Colors.brandInk
         case .ghost: DS.Colors.textSecondary
@@ -126,32 +139,15 @@ struct DSButton: View {
     private var background: some View {
         switch variant {
         case .primary:
-            DS.Gradients.brand
+            DS.Colors.brand
         case .secondary:
-            DS.Colors.brand.opacity(0.12)
+            DS.Ink.paper
         case .ghost:
             Color.clear
         case .destructive:
             DS.Colors.dangerFill
         case .soft:
             DS.Colors.surfaceRaised
-        }
-    }
-
-    @ViewBuilder
-    private var border: some View {
-        if variant == .soft {
-            RoundedRectangle(cornerRadius: size.cornerRadius, style: .continuous)
-                .strokeBorder(DS.Gradients.cardHairline, lineWidth: 1)
-        }
-    }
-
-    private var shadow: DSShadowStyle {
-        switch variant {
-        case .primary: DS.Shadows.glow(DS.Colors.brand)
-        case .destructive: DS.Shadows.glow(DS.Colors.accentBlushInk, intensity: 0.30)
-        case .soft: DS.Shadows.soft
-        default: DSShadowStyle(color: .clear, radius: 0, y: 0)
         }
     }
 }
@@ -169,18 +165,13 @@ struct DSIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: diameter * 0.4, weight: .semibold))
-                .foregroundStyle(variant == .primary ? DS.Colors.textOnBrand : DS.Colors.brandInk)
+                .font(.system(size: diameter * 0.4, weight: .bold))
+                .foregroundStyle(variant == .primary ? DS.Colors.textOnBrand : DS.Colors.textPrimary)
                 .frame(width: diameter, height: diameter)
                 .background(iconBackground)
-                .overlay(
-                    Circle().strokeBorder(
-                        variant == .soft ? AnyShapeStyle(DS.Gradients.cardHairline) : AnyShapeStyle(Color.clear),
-                        lineWidth: 1
-                    )
-                )
                 .clipShape(Circle())
-                .dsShadow(variant == .soft ? DS.Shadows.soft : DSShadowStyle(color: .clear, radius: 0, y: 0))
+                .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+                .background(Circle().fill(DS.Ink.line).offset(x: 2, y: 3))
         }
         .buttonStyle(DSPressStyle(scale: 0.9))
     }
@@ -189,11 +180,9 @@ struct DSIconButton: View {
     private var iconBackground: some View {
         switch variant {
         case .primary:
-            DS.Gradients.brand
-        case .soft:
-            DS.Colors.surfaceRaised
+            DS.Colors.brand
         default:
-            DS.Colors.brand.opacity(0.12)
+            DS.Ink.paper
         }
     }
 }

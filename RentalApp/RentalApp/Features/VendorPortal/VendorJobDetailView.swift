@@ -111,6 +111,7 @@ struct VendorJobDetailView: View {
                 }
             }
         }
+        .inkList()
         .listStyle(.insetGrouped)
         .toolbar {
             if job.status != .done {
@@ -261,6 +262,7 @@ struct CompleteJobView: View {
                     }
                 }
             }
+            .inkList()
             .navigationTitle("Mark Done")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

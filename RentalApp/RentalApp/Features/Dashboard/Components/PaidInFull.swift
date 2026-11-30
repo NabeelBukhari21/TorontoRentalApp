@@ -138,7 +138,7 @@ struct PaidInFullFrame: View {
     /// privacy setting, since `amount` already does.
     private func renderShareImage() -> Image? {
         let renderer = ImageRenderer(content:
-            PaidInFullCard(amount: amount, month: month, homes: homes, seal: Color("AccentColor"))
+            PaidInFullCard(amount: amount, month: month, homes: homes)
                 .frame(width: 340)
                 .padding(20)
                 .background(DS.Ink.paper)

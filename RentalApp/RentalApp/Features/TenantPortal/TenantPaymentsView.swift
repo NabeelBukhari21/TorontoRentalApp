@@ -64,6 +64,7 @@ struct TenantPaymentsView: View {
                 Text("Swipe a payment for a receipt. Your landlord must give you a receipt for rent if you ask, free of charge.")
             }
         }
+        .inkList()
         .listStyle(.insetGrouped)
     }
 

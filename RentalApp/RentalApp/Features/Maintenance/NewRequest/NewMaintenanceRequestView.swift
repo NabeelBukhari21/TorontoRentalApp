@@ -51,6 +51,7 @@ struct NewMaintenanceRequestView: View {
                     }
                 }
             }
+            .inkList()
             .navigationTitle("New Request")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }

@@ -126,6 +126,7 @@ struct MoveTenantView: View {
                 }
             }
         }
+        .inkList()
     }
 
     /// What happens to the last month's rent deposit, which in Ontario
@@ -210,6 +211,7 @@ private struct VacantUnitPicker: View {
                 }
             }
         }
+        .inkList()
         .navigationTitle("Vacant Units")
         .navigationBarTitleDisplayMode(.inline)
     }

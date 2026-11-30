@@ -115,6 +115,7 @@ struct RenewLeaseView: View {
                 }
             }
         }
+        .inkList()
     }
 
     // MARK: Rent
