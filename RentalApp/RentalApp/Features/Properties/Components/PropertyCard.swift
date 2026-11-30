@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import MapKit
 
 // MARK: - Hero "Photo" Placeholder
 
@@ -268,104 +269,99 @@ struct PropertyCard: View {
     }
 }
 
-// MARK: - Map Preview Placeholder
+// MARK: - Map
 
-/// Stylized map card: street grid, glowing pin, "Open in Maps" chip.
-/// MapKit slots in here later without layout changes.
+/// The home on a real map: its ink pin on Apple Maps, the address, and a
+/// button that opens it in the Maps app. Uses the home's coordinates, or
+/// looks the address up when it has none.
 struct PropertyMapPreview: View {
 
     let property: Property
-    var height: CGFloat = 150
+    var height: CGFloat = 170
 
-    @State private var pinDropped = false
+    @State private var place: CLLocationCoordinate2D?
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        ZStack {
-            // Map base.
-            LinearGradient(
-                colors: [DS.Colors.surfaceSecondary, DS.Colors.surface],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            // Street grid.
-            Canvas { context, size in
-                var path = Path()
-                let spacing: CGFloat = 26
-
-                var x: CGFloat = 8
-                while x < size.width {
-                    path.move(to: CGPoint(x: x, y: 0))
-                    path.addLine(to: CGPoint(x: x + 14, y: size.height))
-                    x += spacing
-                }
-                var y: CGFloat = 4
-                while y < size.height {
-                    path.move(to: CGPoint(x: 0, y: y))
-                    path.addLine(to: CGPoint(x: size.width, y: y + 6))
-                    y += spacing
-                }
-
-                context.stroke(path, with: .color(DS.Colors.brand.opacity(0.14)), lineWidth: 1)
-
-                // "Main street" accents.
-                var main = Path()
-                main.move(to: CGPoint(x: 0, y: size.height * 0.62))
-                main.addLine(to: CGPoint(x: size.width, y: size.height * 0.55))
-                main.move(to: CGPoint(x: size.width * 0.32, y: 0))
-                main.addLine(to: CGPoint(x: size.width * 0.38, y: size.height))
-                context.stroke(main, with: .color(DS.Colors.brand.opacity(0.3)), lineWidth: 3)
-            }
-
-            // Pin with pulse.
+        VStack(alignment: .leading, spacing: 10) {
             ZStack {
-                Circle()
-                    .fill(DS.Colors.brand.opacity(0.2))
-                    .frame(width: pinDropped ? 54 : 12, height: pinDropped ? 54 : 12)
-                    .opacity(pinDropped ? 0 : 1)
-
-                Image(systemName: "mappin.circle.fill")
-                    .font(DS.Typography.brandFixed(34, weight: .regular))
-                    .foregroundStyle(DS.Colors.textOnBrand, DS.Colors.brand)
-                    .dsShadow(DS.Shadows.glow(DS.Colors.brand, intensity: 0.5))
-                    .offset(y: pinDropped ? 0 : -26)
-                    .scaleEffect(pinDropped ? 1 : 0.6)
-            }
-
-            // Footer chip.
-            VStack {
-                Spacer()
-                HStack {
-                    Text(property.address)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(DS.Colors.textSecondary)
-                        .lineLimit(1)
-
-                    Spacer()
-
-                    HStack(spacing: DS.Spacing.xs) {
-                        Image(systemName: "arrow.triangle.turn.up.right.circle.fill")
-                            .font(DS.Typography.brandFixed(12, weight: .semibold))
-                        Text("Open in Maps")
-                            .font(DS.Typography.brandFixed(11.5, weight: .semibold))
+                if let place {
+                    Map(initialPosition: .camera(MapCamera(centerCoordinate: place, distance: 1400))) {
+                        Annotation(property.name, coordinate: place, anchor: .bottom) {
+                            PinDrop()
+                                .fill(property.urgentRequests > 0 ? DS.Colors.brand : DS.Ink.gold)
+                                .overlay(PinDrop().stroke(DS.Ink.line, lineWidth: 2.5))
+                                .frame(width: 26, height: 34)
+                        }
+                        .annotationTitles(.hidden)
                     }
-                    .foregroundStyle(DS.Colors.brand)
+                    .mapStyle(.standard(pointsOfInterest: .excludingAll))
+                    .allowsHitTesting(false)
+                } else {
+                    Rectangle().fill(DS.Ink.tone.opacity(0.4))
+                    ProgressView()
                 }
-                .padding(DS.Spacing.md)
-                .background(DS.Colors.surfaceRaised)
             }
-        }
-        .frame(height: height)
-        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                .strokeBorder(DS.Colors.outline, lineWidth: 1)
-        )
-        .onAppear {
-            withAnimation(DS.Motion.bouncy.delay(0.3)) {
-                pinDropped = true
+            .frame(height: height)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(DS.Ink.line, lineWidth: 2.5))
+            .accessibilityHidden(true)
+
+            HStack(spacing: 10) {
+                Text(property.address)
+                    .font(DS.Typography.brand(.subheadline, weight: .medium))
+                    .foregroundStyle(DS.Colors.textPrimary)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                Button {
+                    if let url = MapsLink.place(name: property.name, address: property.address, coordinate: place) { openURL(url) }
+                } label: {
+                    Label("Open in Maps", systemImage: "arrow.triangle.turn.up.right.circle.fill")
+                        .font(DS.Typography.brand(.subheadline, weight: .semibold))
+                        .foregroundStyle(DS.Colors.textOnBrand)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 44)
+                        .inkPanel(radius: 14, lift: .ink, fill: DS.Colors.brand, line: 2.5, drop: CGSize(width: 2, height: 3))
+                }
+                .buttonStyle(SquishStyle(scale: 0.94))
             }
+            .padding(.horizontal, 4)
         }
+        .padding(10)
+        .inkPanel(radius: 20)
+        .task(id: property.id) { await locate() }
+    }
+
+    private func locate() async {
+        if let latitude = property.latitude, let longitude = property.longitude {
+            place = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+            return
+        }
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = property.address
+        request.region = MKCoordinateRegion(center: .init(latitude: 43.7, longitude: -79.4), latitudinalMeters: 80000, longitudinalMeters: 80000)
+        place = try? await MKLocalSearch(request: request).start().mapItems.first?.location.coordinate
+    }
+}
+
+/// Links that open the Maps app.
+enum MapsLink {
+    /// A place, pinned by its coordinates when known, else searched by address.
+    static func place(name: String, address: String, coordinate: CLLocationCoordinate2D?) -> URL? {
+        var components = URLComponents(string: "https://maps.apple.com/")
+        var items = [URLQueryItem(name: "q", value: coordinate == nil ? address : name)]
+        if let coordinate {
+            items.append(URLQueryItem(name: "ll", value: "\(coordinate.latitude),\(coordinate.longitude)"))
+        }
+        components?.queryItems = items
+        return components?.url
+    }
+
+    /// Directions to an address.
+    static func directions(to address: String) -> URL? {
+        var components = URLComponents(string: "https://maps.apple.com/")
+        components?.queryItems = [URLQueryItem(name: "daddr", value: address)]
+        return components?.url
     }
 }
 

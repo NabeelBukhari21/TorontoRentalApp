@@ -161,7 +161,7 @@ struct VendorJobDetailView: View {
             LabeledContent("Unit", value: job.unitName)
             LabeledContent("Property", value: job.propertyName)
             if let address = job.propertyAddress,
-               let url = URL(string: "maps://?q=\(address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")") {
+               let url = MapsLink.directions(to: address) {
                 Link(destination: url) {
                     Label(address, systemImage: AppSymbol.address.rawValue)
                 }

@@ -40,8 +40,10 @@ final class HomeModel {
         properties = (try? await propertyRepository.properties(matching: PropertyQuery(filter: .all, sort: SortOrder(.name)), forceRefresh: false).items) ?? []
         roll = (try? await payments.rentRoll(for: .now, forceRefresh: false)) ?? .empty(.now)
         hasLoaded = true
-        await dashboard.loadExtras()
+        // Pins first: weather is a network call, and the map shouldn't wait
+        // on it (on a slow connection it never showed its pins).
         await locate()
+        await dashboard.loadExtras()
     }
 
     func refresh() async {
