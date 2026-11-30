@@ -240,6 +240,7 @@ struct MaintenanceInbox: View {
                     ForEach(urgent) { ticket in
                         Button { onOpen(ticket) } label: { urgentCard(ticket) }
                             .buttonStyle(SquishStyle(scale: 0.96))
+                            .zoomSource(for: .maintenanceDetail(requestID: ticket.id))
                             .shakeOnce(viewModel.arrivedUrgent.contains(ticket.id), canPlay: router.activeSheet == nil) {
                                 viewModel.spendArrival(ticket.id)
                             }
@@ -324,6 +325,8 @@ struct MaintenanceInbox: View {
             ForEach(tickets) { ticket in
                 VStack(spacing: 0) {
                     Button { onOpen(ticket) } label: { MaintenanceTicketCard(ticket: ticket, showsStatus: false) }
+                        // Urgent ones already zoom from the row above.
+                        .zoomSource(for: .maintenanceDetail(requestID: ticket.id), isEnabled: ticket.priority != .urgent)
                         .buttonStyle(SquishStyle(scale: 0.97))
                     moveBar(ticket)
                 }

@@ -106,17 +106,20 @@ struct RootNavigationView: View {
     }
 
     private func stack(for tab: AppTab) -> some View {
+        ZoomScope {
         NavigationStack(path: router.pathBinding(for: tab)) {
             TabRootView(tab: tab)
                 .reportsScroll(to: usesPawBar ? tabBar : nil)
                 .toolbar(usesPawBar ? .hidden : .automatic, for: .tabBar)
                 .navigationDestination(for: AppRoute.self) { route in
                     RouteDestinationView(route: route)
+                        .zoomDestination(for: route)
                         .reportsScroll(to: usesPawBar ? tabBar : nil)
                         .toolbar(usesPawBar ? .hidden : .automatic, for: .tabBar)
                         .safeAreaPadding(.bottom, pawBarRoom)
                 }
                 .safeAreaPadding(.bottom, pawBarRoom)
+        }
         }
     }
 }

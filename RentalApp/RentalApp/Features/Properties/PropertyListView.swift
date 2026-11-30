@@ -89,6 +89,7 @@ struct PropertyListView: View {
                                 router.push(.propertyDetail(propertyID: property.id))
                             }
                         }
+                        .zoomSource(for: .propertyDetail(propertyID: property.id))
                         .overlay(alignment: .topLeading) {
                             if viewModel.isSelecting {
                                 SelectionTick(isOn: viewModel.isSelected(property.id))
