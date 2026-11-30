@@ -323,14 +323,12 @@ struct SettingsAppearancePage: View {
                     .environment(\.purrStyle, style)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, DS.Spacing.xs)
-                    .background(DS.Colors.surface, in: .rect(cornerRadius: 12, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(isSelected ? DS.Colors.brand : DS.Colors.outline, lineWidth: isSelected ? 2 : 1)
-                    )
+                    // Every tile is inked; the picked one stands off the page.
+                    .inkPanel(radius: 12, lift: isSelected ? .hot : .flat, fill: DS.Ink.paper,
+                              line: isSelected ? 3 : 2, drop: CGSize(width: 3, height: 4))
                 Text(style.title)
-                    .font(DS.Typography.brandFixed(11, weight: .semibold))
-                    .foregroundStyle(isSelected ? DS.Colors.brand : DS.Colors.textSecondary)
+                    .font(DS.Typography.brandFixed(11, weight: isSelected ? .bold : .semibold))
+                    .foregroundStyle(isSelected ? DS.Colors.brandInk : DS.Colors.textSecondary)
             }
         }
         .buttonStyle(DSPressStyle())
@@ -361,12 +359,15 @@ struct SettingsAppearancePage: View {
                     }
                 }
                 .frame(height: 74)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(
-                            isSelected ? DS.Colors.brand : DS.Colors.outline,
-                            lineWidth: isSelected ? 2 : 1
-                        )
+                        .strokeBorder(DS.Ink.line, lineWidth: isSelected ? 3 : 2)
+                )
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(isSelected ? DS.Colors.brand : Color.clear)
+                        .offset(x: 3, y: 4)
                 )
 
                 HStack(spacing: 3) {
@@ -375,7 +376,7 @@ struct SettingsAppearancePage: View {
                     Text(theme.rawValue)
                         .font(DS.Typography.brandFixed(11, weight: .semibold))
                 }
-                .foregroundStyle(isSelected ? DS.Colors.brand : DS.Colors.textSecondary)
+                .foregroundStyle(isSelected ? DS.Colors.brandInk : DS.Colors.textSecondary)
             }
             .frame(maxWidth: .infinity)
             .scaleEffect(isSelected ? 1.04 : 1)

@@ -83,14 +83,24 @@ struct SettingsProfilePage: View {
         VStack(spacing: DS.Spacing.lg) {
             // Avatar.
             VStack(spacing: DS.Spacing.sm) {
+                // Inked like the rest of the page: an ink ring and a hard drop.
                 DSAvatar(name: viewModel.fullName, image: avatarImage, size: .xlarge)
-                    .dsFloating(amplitude: 3, duration: 3.8)
+                    .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 3.5))
+                    .background(Circle().fill(DS.Ink.line).offset(x: 4, y: 6))
 
                 PhotosPicker(selection: $pickedPhoto, matching: .images) {
-                    Text("Change photo")
-                        .font(DS.Typography.brandFixed(13, weight: .semibold))
-                        .foregroundStyle(DS.Colors.brand)
+                    HStack(spacing: 6) {
+                        Image(systemName: "camera.fill")
+                            .font(DS.Typography.brandFixed(12, weight: .bold))
+                        Text("Change photo")
+                            .font(DS.Typography.brandFixed(14, weight: .bold))
+                    }
+                    .foregroundStyle(DS.Colors.brandInk)
+                    .padding(.horizontal, DS.Spacing.md)
+                    .padding(.vertical, DS.Spacing.sm)
+                    .inkPanel(radius: 20, lift: .soft, line: 2.5, drop: CGSize(width: 2, height: 3))
                 }
+                .padding(.top, DS.Spacing.xs)
                 .buttonStyle(DSPressStyle(scale: 0.95))
                 .onChange(of: pickedPhoto) { _, item in
                     guard let item else { return }
