@@ -40,27 +40,32 @@ struct RentRollRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            AvatarView(name: row.tenantName, size: .subheadline)
+            DSAvatar(name: row.tenantName, size: .medium)
+                .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2))
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(row.tenantName)
+                        .font(DS.Typography.brand(.headline, weight: .bold))
+                        .foregroundStyle(DS.Colors.textPrimary)
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     Text(row.amountDue, format: .cad)
+                        .font(DS.Typography.brand(.headline, weight: .bold))
+                        .foregroundStyle(DS.Colors.textPrimary)
                         .monospacedDigit()
                 }
 
                 Text("\(row.unitName) · \(row.propertyName)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(DS.Typography.brand(.subheadline))
+                    .foregroundStyle(DS.Colors.textSecondary)
                     .lineLimit(1)
 
                 statusLabels
 
                 if let remindedAt = row.remindedAt {
                     Label("Reminded \(remindedAt.formatted(.relative(presentation: .named)))", systemImage: "bell")
-                        .font(.caption)
+                        .font(DS.Typography.brand(.caption))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -74,7 +79,7 @@ struct RentRollRowView: View {
             .lineLimit(1)
         if let oldest = row.arrears.first {
             StatusLabel("\(row.arrearsTotal.formatted(.cad)) owing since \(oldest.month.formatted(.dateTime.month(.abbreviated)))", role: .critical)
-                .foregroundStyle(.red)
+                .foregroundStyle(DS.Colors.brandInk)
                 .lineLimit(1)
         }
     }

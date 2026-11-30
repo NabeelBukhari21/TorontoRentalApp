@@ -22,13 +22,15 @@ struct LedgerEntryRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.title)
+                    .font(DS.Typography.brand(.headline, weight: .bold))
+                    .foregroundStyle(DS.Colors.textPrimary)
                 Text(detail)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(DS.Typography.brand(.subheadline))
+                    .foregroundStyle(DS.Colors.textSecondary)
                 if let note = entry.note {
                     Text(note)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(DS.Typography.brand(.footnote))
+                        .foregroundStyle(DS.Colors.textSecondary)
                 }
             }
 
@@ -37,12 +39,13 @@ struct LedgerEntryRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 if entry.amount != 0 {
                     Text(amountText)
+                        .font(DS.Typography.brand(.headline, weight: .bold))
                         .monospacedDigit()
-                        .foregroundStyle(entry.isPayment ? .green : .primary)
+                        .foregroundStyle(entry.isPayment ? DS.Colors.success : DS.Colors.textPrimary)
                 }
                 Text("Balance \(entry.balanceAfter.formatted(.cad))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(DS.Typography.brand(.caption))
+                    .foregroundStyle(DS.Colors.textSecondary)
                     .monospacedDigit()
             }
         }
@@ -78,7 +81,7 @@ struct LedgerEntryRow: View {
         switch entry.kind {
         case .rentCharge: .secondary
         case .feeCharge, .returned: .orange
-        case .payment: .green
+        case .payment: DS.Colors.success
         }
     }
 }

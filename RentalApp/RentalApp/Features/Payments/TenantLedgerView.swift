@@ -87,22 +87,41 @@ struct TenantLedgerView: View {
     private func list(_ ledger: TenantLedger) -> some View {
         List {
             Section {
-                PurrNote(
-                    mood: ledger.balance > 0 ? .rentOverdue : .streak,
-                    text: ledger.balance > 0 ? "Rent is owing on this account." : "Nothing is owing. All rent so far is recorded."
-                )
-                LabeledContent("Balance") {
-                    if ledger.balance > 0 {
-                        Text("\(ledger.balance.formatted(.cad)) owing")
-                            .foregroundStyle(.red)
-                            .monospacedDigit()
-                    } else {
-                        StatusLabel("Up to date", role: .positive)
+                InkBannerCard(title: "Account", lift: ledger.balance > 0 ? .hot : .ink) {
+                    Text(ledger.unitName)
+                } content: {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(alignment: .center) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(ledger.balance > 0 ? "Owing" : "Balance")
+                                    .font(DS.Typography.brand(.footnote, weight: .semibold))
+                                    .foregroundStyle(DS.Colors.textSecondary)
+                                Text(ledger.balance > 0 ? ledger.balance.formatted(.cad) : "Up to date")
+                                    .font(DS.Typography.brandFixed(34, weight: .bold))
+                                    .foregroundStyle(ledger.balance > 0 ? DS.Colors.brandInk : DS.Colors.textPrimary)
+                                    .monospacedDigit()
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.6)
+                            }
+                            Spacer(minLength: 0)
+                            PurrMascot(mood: ledger.balance > 0 ? .rentOverdue : .streak, size: 80, isInteractive: false)
+                                .padding(-8)
+                        }
+                        Text(ledger.balance > 0 ? "Rent is owing on this account." : "Nothing is owing. All rent so far is recorded.")
+                            .font(DS.Typography.brand(.subheadline))
+                            .foregroundStyle(DS.Colors.textSecondary)
+                        HStack(spacing: 10) {
+                            fact("Monthly rent", ledger.monthlyRent.formatted(.cad))
+                            fact("LMR deposit", ledger.depositHeld.formatted(.cad))
+                        }
+                        Text("\(ledger.unitName), \(ledger.propertyName)")
+                            .font(DS.Typography.brand(.caption))
+                            .foregroundStyle(DS.Colors.textSecondary)
                     }
                 }
-                LabeledContent("Unit", value: "\(ledger.unitName), \(ledger.propertyName)")
-                LabeledContent("Monthly rent") { Text(ledger.monthlyRent, format: .cad) }
-                LabeledContent("Last month's rent deposit") { Text(ledger.depositHeld, format: .cad) }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 18))
             }
 
             if viewModel.isOwing {
@@ -116,6 +135,7 @@ struct TenantLedgerView: View {
                 }
                 ForEach(ledger.entries) { entry in
                     LedgerEntryRow(entry: entry)
+                        .inkRow(lift: entry.isPayment ? .soft : .flat)
                         .contextMenu {
                             if entry.isPayment {
                                 ShareLink("Share Receipt", item: viewModel.receipt(for: entry))
@@ -132,23 +152,56 @@ struct TenantLedgerView: View {
                 }
             } header: {
                 Text("Activity")
+                    .font(DS.Typography.brand(.subheadline, weight: .bold))
+                    .foregroundStyle(DS.Colors.textPrimary)
+                    .textCase(nil)
             } footer: {
                 Text("Swipe a payment to share a receipt. Ontario landlords must give a free receipt for rent when a tenant asks.")
             }
         }
         .inkList()
         .listStyle(.insetGrouped)
+        .listSectionSpacing(6)
+    }
+
+    private func fact(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(DS.Typography.brand(.caption, weight: .semibold))
+                .foregroundStyle(DS.Colors.textSecondary)
+            Text(value)
+                .font(DS.Typography.brand(.headline, weight: .bold))
+                .foregroundStyle(DS.Colors.textPrimary)
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .inkPanel(radius: 12, lift: .flat, line: 2)
     }
 
     private func owingSection(_ ledger: TenantLedger) -> some View {
         Section {
-            Button("Record Payment", systemImage: "checkmark.circle") { isRecording = true }
-            if viewModel.canRemind {
-                Button("Send Reminder", systemImage: "bell") { isConfirmingReminder = true }
+            VStack(spacing: 10) {
+                DSButton(title: "Record Payment", icon: "checkmark.circle.fill", isFullWidth: true) { isRecording = true }
+                HStack(spacing: 10) {
+                    if viewModel.canRemind {
+                        DSButton(title: "Send Reminder", icon: "bell.fill", variant: .secondary, isFullWidth: true) { isConfirmingReminder = true }
+                    }
+                    ShareLink(item: viewModel.reminderText) {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                            .font(DS.Typography.subheadline.weight(.semibold))
+                            .foregroundStyle(DS.Colors.brandInk)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, DS.Spacing.md)
+                            .inkPanel(radius: DS.Radius.md, line: 2.5, drop: CGSize(width: 2, height: 3))
+                    }
+                }
             }
-            ShareLink(item: viewModel.reminderText) {
-                Label("Share Reminder", systemImage: "square.and.arrow.up")
-            }
+            .buttonStyle(.plain)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 18))
         } footer: {
             if let since = ledger.oldestUnpaidMonth {
                 Text("Rent has been owing since \(since.monthTitle). In Ontario you can serve Form N4 once rent is late; its termination date must be at least \(OntarioTenancyRules.n4NoticeDays) days later, and it's void if the tenant pays everything owing before then.")

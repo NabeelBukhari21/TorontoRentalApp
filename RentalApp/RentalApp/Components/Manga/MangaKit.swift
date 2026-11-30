@@ -444,3 +444,41 @@ extension View {
             .font(DS.Typography.body)
     }
 }
+
+extension View {
+    /// A List row drawn as its own ink card: no system row background or
+    /// separator, a little room between cards. Swipe actions and context
+    /// menus keep working.
+    func inkRow(lift: InkLift = .soft) -> some View {
+        self
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .inkPanel(radius: 18, lift: lift)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 10, trailing: 18))
+    }
+}
+
+/// A List row that pushes `value` when tapped, drawn as an ink card with
+/// its own chevron (the system disclosure indicator would sit outside the
+/// card).
+struct InkLinkRow<Value: Hashable, Content: View>: View {
+    let value: Value
+    var lift: InkLift = .soft
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        ZStack {
+            NavigationLink(value: value) { EmptyView() }.opacity(0)
+            HStack(spacing: 10) {
+                content()
+                Image(systemName: "chevron.forward")
+                    .font(DS.Typography.brandFixed(13, weight: .bold))
+                    .foregroundStyle(DS.Colors.textSecondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .inkRow(lift: lift)
+    }
+}

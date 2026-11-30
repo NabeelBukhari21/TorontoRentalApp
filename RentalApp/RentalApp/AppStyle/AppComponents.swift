@@ -21,11 +21,9 @@ private struct AppCardModifier: ViewModifier {
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                Color.secondaryGroupedBackground,
-                // Concentric with whatever contains it, never tighter
-                // than the system's inset-grouped row radius.
-                in: .rect(corners: .concentric(minimum: 20), isUniform: true)
+                Color.clear
             )
+            .inkPanel(radius: 18)
     }
 }
 
@@ -61,7 +59,7 @@ struct StatusLabel: View {
                 .accessibilityHidden(true)
             Text(title)
         }
-        .font(.subheadline)
+        .font(DS.Typography.brand(.subheadline, weight: .semibold))
         .accessibilityElement(children: .combine)
     }
 }
@@ -91,7 +89,8 @@ struct SymbolTile: View {
             .font(.callout.weight(.semibold))
             .foregroundStyle(.white)
             .frame(width: side, height: side)
-            .background(color.gradient, in: .rect(cornerRadius: side * 0.24))
+            .background(color, in: .rect(cornerRadius: side * 0.28))
+            .overlay(RoundedRectangle(cornerRadius: side * 0.28).strokeBorder(DS.Ink.line, lineWidth: 2))
             .accessibilityHidden(true)
     }
 }
@@ -115,11 +114,12 @@ struct AvatarView: View {
 
     var body: some View {
         Text(initials.isEmpty ? "?" : initials)
-            .font(.system(size, design: .rounded, weight: .semibold))
-            .foregroundStyle(.tint)
+            .font(DS.Typography.brand(size, weight: .bold))
+            .foregroundStyle(DS.Colors.brandInk)
             .padding(10)
             .frame(minWidth: 44, minHeight: 44)
-            .background(.tint.quaternary, in: .circle)
+            .background(DS.Ink.paper, in: .circle)
+            .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2))
             .accessibilityLabel(name)
     }
 }

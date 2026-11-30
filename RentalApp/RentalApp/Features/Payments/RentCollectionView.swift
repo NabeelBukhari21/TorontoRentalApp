@@ -57,6 +57,7 @@ struct RentCollectionView: View {
         }
         .inkList()
         .listStyle(.insetGrouped)
+        .listSectionSpacing(6)
         .overlay { overlay }
         .searchable(text: $viewModel.searchText, prompt: "Tenant, unit or property")
         .navigationTitle("Rent")
@@ -88,40 +89,70 @@ struct RentCollectionView: View {
         let roll = viewModel.roll
 
         return Section {
-            PurrNote(
-                mood: roll.owingCount > 0 ? .rentDue : (roll.collectionRate >= 1 ? .moneyDance : .paymentHistory),
-                text: roll.owingCount > 0
-                    ? "\(roll.owingCount) \(roll.owingCount == 1 ? "tenant owes" : "tenants owe") rent."
-                    : (roll.collectionRate >= 1 ? "All of this month's rent is in!" : "No rent is overdue.")
-            )
-            VStack(alignment: .leading, spacing: 8) {
-                LabeledContent("Collected") {
-                    Text("\(roll.collected.formatted(.cad)) of \(roll.expected.formatted(.cad))")
-                        .monospacedDigit()
+            InkBannerCard(title: "Rent · \(roll.month.formatted(.dateTime.month(.wide)))") {
+                Text("\(roll.owingCount) owing")
+            } content: {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .center, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Collected")
+                                .font(DS.Typography.brand(.footnote, weight: .semibold))
+                                .foregroundStyle(DS.Colors.textSecondary)
+                            Text(roll.collected, format: .cad)
+                                .font(DS.Typography.brandFixed(40, weight: .bold))
+                                .foregroundStyle(DS.Colors.textPrimary)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            Text("of \(roll.expected.formatted(.cad))")
+                                .font(DS.Typography.brand(.subheadline))
+                                .foregroundStyle(DS.Colors.textSecondary)
+                        }
+                        Spacer(minLength: 0)
+                        PurrMascot(mood: roll.owingCount > 0 ? .rentDue : (roll.collectionRate >= 1 ? .moneyDance : .paymentHistory),
+                                   size: 86, isInteractive: false)
+                            .padding(-8)
+                    }
+                    HPGauge(value: roll.collectionRate, height: 18)
+                        .accessibilityLabel("Collected")
+                    HStack(spacing: 10) {
+                        stat("Due, unpaid", roll.outstanding.formatted(.cad), hot: roll.outstanding > 0)
+                        stat("Earlier", roll.arrears.formatted(.cad), hot: roll.arrears > 0,
+                             hint: "Ontario doesn't allow late fees on rent. A returned payment can cost a tenant up to $20, and unpaid rent starts with an N4 notice.")
+                        stat("Owing", "\(roll.owingCount)", hot: roll.owingCount > 0)
+                    }
+                    Text("Purrperty records rent you've received; it doesn't move money.")
+                        .font(DS.Typography.brand(.caption))
+                        .foregroundStyle(DS.Colors.textSecondary)
                 }
-                ProgressView(value: roll.collectionRate)
-                    .tint(.green)
-                    .accessibilityLabel("Collected")
-                    .accessibilityValue(roll.collectionRate.formatted(.percent.precision(.fractionLength(0))))
             }
-            LabeledContent("Due this month, unpaid") {
-                Text(roll.outstanding, format: .cad)
-                    .monospacedDigit()
-                    .foregroundStyle(roll.outstanding > 0 ? .red : .secondary)
-            }
-            LabeledContent {
-                Text(roll.arrears, format: .cad)
-                    .monospacedDigit()
-                    .foregroundStyle(roll.arrears > 0 ? .red : .secondary)
-            } label: {
-                HStack(spacing: 0) {
-                    Text("Owing from earlier months")
-                    SakugaHint(text: "Ontario doesn't allow late fees on rent. A returned payment can cost a tenant up to $20, and unpaid rent starts with an N4 notice.")
-                }
-            }
-            LabeledContent("Tenants owing", value: roll.owingCount, format: .number)
-        } footer: {
-            Text("Purrperty records rent you've received; it doesn't move money. Ontario doesn't allow late fees on rent.")
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 18))
+        }
+    }
+
+    private func stat(_ label: String, _ value: String, hot: Bool, hint: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(DS.Typography.brand(.caption, weight: .semibold))
+                .foregroundStyle(DS.Colors.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Text(value)
+                .font(DS.Typography.brand(.headline, weight: .bold))
+                .foregroundStyle(hot ? DS.Colors.brandInk : DS.Colors.textPrimary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        .inkPanel(radius: 12, lift: hot ? .hot : .flat, line: 2, drop: CGSize(width: 2, height: 3))
+        // The rules behind a number, a tap away, in the panel's corner.
+        .overlay(alignment: .topTrailing) {
+            if let hint { SakugaHint(text: hint).scaleEffect(0.75).offset(x: 12, y: -14) }
         }
     }
 
@@ -133,7 +164,7 @@ struct RentCollectionView: View {
         if !rows.isEmpty {
             Section {
                 ForEach(rows) { row in
-                    NavigationLink(value: AppRoute.tenantLedger(tenantID: row.tenantID)) {
+                    InkLinkRow(value: AppRoute.tenantLedger(tenantID: row.tenantID), lift: row.isOwing ? .hot : .soft) {
                         RentRollRowView(row: row)
                     }
                     .swipeActions(edge: .trailing) { actions(for: row) }
@@ -141,6 +172,9 @@ struct RentCollectionView: View {
                 }
             } header: {
                 Text("\(rows.count) \(rows.count == 1 ? "tenant" : "tenants")")
+                    .font(DS.Typography.brand(.subheadline, weight: .bold))
+                    .foregroundStyle(DS.Colors.textPrimary)
+                    .textCase(nil)
             }
         } else if !viewModel.isLoading, viewModel.loadError == nil {
             // A row, not an overlay: it must not cover the summary.
