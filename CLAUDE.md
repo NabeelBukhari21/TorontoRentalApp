@@ -95,6 +95,11 @@ colourful, for students, on a white background.
   `HPGauge`, `ChargeGauge`, `SFXText` lettering, `Screentone`,
   `FocusLines`. Tokens in `DS.Ink`. `DSCard` and `dsSurface` already
   draw ink panels; backgrounds are plain white.
+- Lists and forms: `inkList()` on the List, `inkRow(lift:)` /
+  `InkLinkRow` for card rows, `inkFormRows()` on system Form sections.
+  Navigation bar: `BrandNavigationBar`. Maps links: `MapsLink`; imported
+  files: `DocumentFiles`. Nothing loops while idle (no forever pulses
+  or floats).
 - Main tabs use `MangaTabPage`: Purr big on stage with a bubble
   (`SayBubble`, `ShoutBubble` for urgent, `ThinkBubble` for Purr's
   guesses, `NarrationBox` for time) and an `EmotionMark`.

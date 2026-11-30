@@ -440,7 +440,7 @@ extension View {
     func inkList() -> some View {
         self
             .scrollContentBackground(.hidden)
-            .background(DS.Colors.surface.ignoresSafeArea())
+            .background(DS.Colors.background.ignoresSafeArea())
             .font(DS.Typography.body)
             .listRowSpacing(4)
     }
@@ -491,7 +491,13 @@ private struct InkFormRowBackground: View {
             .fill(DS.Ink.paper)
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.Ink.line, lineWidth: 2.5))
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.Ink.shade).offset(x: 3, y: 4))
-            .padding(.vertical, 3)
+            // Each row is clipped to its cell, so keep the ink edge and the
+            // drop inside it: a hair in on the left, the drop's width on the
+            // right and its height below.
+            .padding(.leading, 1.5)
+            .padding(.trailing, 4.5)
+            .padding(.top, 2)
+            .padding(.bottom, 5.5)
     }
 }
 
