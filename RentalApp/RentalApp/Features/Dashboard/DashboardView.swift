@@ -28,6 +28,10 @@ struct DashboardView: View {
     @State private var isExploring = false
     @State private var tapThrough: CGPoint?
     @State private var showsWardrobe = false
+    @State private var showsPaidInFull = false
+    /// The month the paid-in-full frame last played ("2026-11"), so it
+    /// plays once a month on this phone.
+    @AppStorage("purr.paidInFull.month") private var celebratedMonth = ""
     @State private var day = Date.now
     @State private var query = ""
     @FocusState private var isSearching: Bool
@@ -75,11 +79,22 @@ struct DashboardView: View {
         }
         .task {
             await model.load()
+            let month = Date.now.formatted(.iso8601.year().month())
+            if model.isAllIn, celebratedMonth != month {
+                celebratedMonth = month
+                try? await Task.sleep(for: .seconds(1.6))
+                showsPaidInFull = true
+            }
             // An empty today: open the plan on the next day with something.
             let upcoming = dashboard.tasks.compactMap { HomeModel.date(of: $0) }.filter { $0 >= Calendar.current.startOfDay(for: .now) }.sorted()
             if let next = upcoming.first, !Calendar.current.isDateInToday(next) { day = next }
         }
         .sheet(isPresented: $showsWardrobe) { WardrobeView(wardrobe: dashboard.wardrobe) }
+        .fullScreenCover(isPresented: $showsPaidInFull) {
+            PaidInFullFrame(amount: model.dollars(model.roll.collected),
+                            month: model.roll.month.formatted(.dateTime.month(.wide)),
+                            homes: model.properties.count) { showsPaidInFull = false }
+        }
         .onChange(of: dashboard.newOutfits) { _, outfits in
             guard !outfits.isEmpty else { return }
             feedback?.play(.celebrate)

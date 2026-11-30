@@ -33,12 +33,7 @@ struct HomeRentCard: View {
                             Text("Collected")
                                 .font(DS.Typography.brand(.footnote, weight: .semibold))
                                 .foregroundStyle(DS.Colors.textSecondary)
-                            Text(model.dollars(roll.collected))
-                                .font(DS.Typography.brandFixed(50, weight: .bold))
-                                .foregroundStyle(DS.Colors.textPrimary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                                .contentTransition(.numericText())
+                            PowerCounter(amount: roll.collected, format: model.dollars)
                         }
                         Spacer(minLength: 0)
                         if isAllIn { PaidSeal() }
@@ -60,16 +55,19 @@ struct HomeRentCard: View {
 /// A red double-ringed hanko seal: "Paid in full".
 struct PaidSeal: View {
     var size: CGFloat = 80
+    /// Off screen (ImageRenderer) the accent colour isn't the app's, so a
+    /// render passes the asset colour in.
+    var ink: Color = DS.Colors.brand
 
     var body: some View {
         ZStack {
-            Circle().strokeBorder(DS.Colors.brand, lineWidth: size * 0.045)
-            Circle().strokeBorder(DS.Colors.brand, lineWidth: size * 0.03).padding(size * 0.09)
+            Circle().strokeBorder(ink, lineWidth: size * 0.045)
+            Circle().strokeBorder(ink, lineWidth: size * 0.03).padding(size * 0.09)
             VStack(spacing: -2) {
                 Text("PAID").font(DS.Typography.brandFixed(size * 0.25, weight: .bold))
                 Text("IN FULL").font(DS.Typography.brandFixed(size * 0.14, weight: .bold)).kerning(1)
             }
-            .foregroundStyle(DS.Colors.brand)
+            .foregroundStyle(ink)
         }
         .frame(width: size, height: size)
         .rotationEffect(.degrees(-12))

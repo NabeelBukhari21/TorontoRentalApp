@@ -81,6 +81,9 @@ final class HomeModel {
     var owing: [RentRollRow] { roll.rows.filter(\.isOwing).sorted { $0.totalOwing > $1.totalOwing } }
 
     /// Homes with urgent repairs, most first.
+    /// Every tenant on this month's roll has paid in full.
+    var isAllIn: Bool { !roll.rows.isEmpty && roll.rows.allSatisfy { $0.amountPaid >= $0.amountDue } }
+
     var urgentHomes: [Property] { properties.filter { $0.urgentRequests > 0 }.sorted { $0.urgentRequests > $1.urgentRequests } }
 
     /// Homes with empty units, most first.
