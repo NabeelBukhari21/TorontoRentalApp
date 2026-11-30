@@ -63,7 +63,7 @@ extension Projections {
     private static func urgentRequests(now: Date) -> [SearchResult] {
         let backend = FakeBackend.shared
         return backend.requests
-            .filter { $0.status.isOpen && $0.priority <= .high }
+            .filter { $0.status.isOpen && $0.priority.isCritical }
             .sorted { lhs, rhs in
                 lhs.priority == rhs.priority
                     ? lhs.createdAt > rhs.createdAt
