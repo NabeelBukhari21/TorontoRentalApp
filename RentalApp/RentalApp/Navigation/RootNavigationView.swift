@@ -67,6 +67,8 @@ struct RootNavigationView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
+        // A manga cut between tabs; under the paw bar, which stays put.
+        .overlay { if usesPawBar { PanelCut(trigger: router.selectedTab) } }
         .overlay(alignment: .bottom) {
             if usesPawBar, !isKeyboardUp {
                 PawTabBar(selection: tabSelection, model: tabBar)

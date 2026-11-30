@@ -151,3 +151,70 @@ private struct TornHalf: Shape {
         return p
     }
 }
+
+// MARK: - Panel cut
+
+/// A cut to the next panel: when `trigger` changes, a sheet of paper
+/// with a slanted ink edge covers the page and sweeps off to the left,
+/// revealing the new one. Nothing under Reduce Motion.
+struct PanelCut<Trigger: Equatable>: View {
+    let trigger: Trigger
+    @State private var progress: CGFloat = 1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        PanelCutShape(progress: progress)
+            .fill(DS.Ink.paper)
+            .overlay(PanelCutEdge(progress: progress).stroke(DS.Ink.line, lineWidth: 4))
+            .overlay(PanelCutEdge(progress: progress, inset: 14).stroke(DS.Ink.line, lineWidth: 2))
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onChange(of: trigger) { _, _ in
+                guard !reduceMotion else { return }
+                progress = 0
+                withAnimation(.easeOut(duration: 0.34)) { progress = 1 }
+            }
+    }
+}
+
+/// The covered part: everything left of a slanted line that moves from
+/// past the right edge to past the left.
+private struct PanelCutShape: Shape {
+    var progress: CGFloat
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func path(in r: CGRect) -> Path {
+        let lean = r.height * 0.18
+        let x = r.maxX + lean - (r.width + lean * 2) * progress
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX - lean, y: r.minY))
+        p.addLine(to: CGPoint(x: x, y: r.minY))
+        p.addLine(to: CGPoint(x: x - lean, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX - lean, y: r.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// The ink line along the cut, and a gutter line just inside it.
+private struct PanelCutEdge: Shape {
+    var progress: CGFloat
+    var inset: CGFloat = 0
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func path(in r: CGRect) -> Path {
+        let lean = r.height * 0.18
+        let x = r.maxX + lean - (r.width + lean * 2) * progress - inset
+        var p = Path()
+        p.move(to: CGPoint(x: x, y: r.minY))
+        p.addLine(to: CGPoint(x: x - lean, y: r.maxY))
+        return p
+    }
+}
