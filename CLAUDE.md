@@ -88,6 +88,22 @@ colourful, for students, on a white background.
   in `Components/Brand/PurrpertyLogo.swift`. Their fixed palette is
   `PurrpertyBrand`.
 
+## Manga look (the app-wide style)
+- Every screen is drawn as a manga page (`Components/Manga`): paper
+  panels with an ink edge and a hard shadow (`inkPanel(lift:)`: soft,
+  hot for what needs you, ink for heroes), `InkBannerCard`, `InkChip`,
+  `HPGauge`, `ChargeGauge`, `SFXText` lettering, `Screentone`,
+  `FocusLines`. Tokens in `DS.Ink`. `DSCard` and `dsSurface` already
+  draw ink panels; backgrounds are plain white.
+- Main tabs use `MangaTabPage`: Purr big on stage with a bubble
+  (`SayBubble`, `ShoutBubble` for urgent, `ThinkBubble` for Purr's
+  guesses, `NarrationBox` for time) and an `EmotionMark`.
+- Effects: `ChargeHoldButton` (hold to fire), `shakeOnce` (an arrival),
+  `leaveEffect` (claw-slash archive, paper-tear delete), `PowerCounter`
+  ("CHING!"), `PaidInFullFrame` (once a month), pencil-sketch
+  skeletons, zoom into detail (`Navigation/ZoomTransition`). All respect
+  Reduce Motion. Mockups and direction: the canvas in memory.
+
 ## Mascot (Purr)
 - Purr is a Rive rig with 4 looks and 249 moods. `PurrMascot(mood:size:)`
   is the only mascot view screens use; pick the `PurrMood` that fits the
