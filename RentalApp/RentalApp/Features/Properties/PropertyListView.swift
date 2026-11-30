@@ -18,6 +18,9 @@ struct PropertyListView: View {
     /// never be true at once.
     @State private var sheet: Sheet?
     @State private var pendingConfirmation: DSConfirmation?
+    /// Why a card is leaving, so it exits the right way (slash or tear).
+    @State private var leaving: [String: LeaveStyle] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Sheet: Identifiable {
         case create
@@ -126,6 +129,7 @@ struct PropertyListView: View {
                             }
                         }
                         .dsEntrance(index: min(3 + index, 12))
+                        .leaveEffect(leaving[property.id], reduceMotion: reduceMotion)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                         .task { await viewModel.loadMoreIfNeeded(currentItem: property) }
                     }
@@ -184,7 +188,14 @@ struct PropertyListView: View {
 
     private func archive(_ property: Property) {
         Task {
+            // Let the context menu finish closing, then play the exit on
+            // the card, then remove it.
+            try? await Task.sleep(for: .milliseconds(350))
+            withAnimation(.leave) { leaving[property.id] = .archive }
+            try? await Task.sleep(for: LeaveStyle.duration)
             let outcome = await viewModel.archive(property)
+            // Gone on success; back, and visible, if it failed or is undone.
+            leaving[property.id] = nil
             toasts.report(outcome, success: "Archived") { archive(property) }
         }
     }
@@ -206,7 +217,11 @@ struct PropertyListView: View {
             confirmTitle: "Delete"
         ) {
             Task {
+                try? await Task.sleep(for: .milliseconds(350))
+                withAnimation(.leave) { leaving[property.id] = .delete }
+                try? await Task.sleep(for: LeaveStyle.duration)
                 let outcome = await viewModel.delete(property)
+                leaving[property.id] = nil
                 toasts.report(outcome, success: "\(property.name) deleted")
             }
         }
