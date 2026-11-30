@@ -442,6 +442,7 @@ extension View {
             .scrollContentBackground(.hidden)
             .background(DS.Colors.surface.ignoresSafeArea())
             .font(DS.Typography.body)
+            .listRowSpacing(4)
     }
 }
 
@@ -480,5 +481,26 @@ struct InkLinkRow<Value: Hashable, Content: View>: View {
             }
         }
         .inkRow(lift: lift)
+    }
+}
+
+/// The ink edge behind one row of a system Form section.
+private struct InkFormRowBackground: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(DS.Ink.paper)
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.Ink.line, lineWidth: 2.5))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.Ink.shade).offset(x: 3, y: 4))
+            .padding(.vertical, 3)
+    }
+}
+
+extension View {
+    /// Every row of this Form section on its own small ink card, without
+    /// system separators. Apply to a `Section`.
+    func inkFormRows() -> some View {
+        self
+            .listRowBackground(InkFormRowBackground())
+            .listRowSeparator(.hidden)
     }
 }

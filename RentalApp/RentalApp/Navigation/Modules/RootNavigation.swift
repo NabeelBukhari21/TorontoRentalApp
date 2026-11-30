@@ -94,6 +94,9 @@ struct RootNavigation: View {
         // System is the default (see `InMemoryPreferencesRepository.theme`);
         // Light and Dark remain available in Settings → Appearance.
         .preferredColorScheme(container.preferences.theme.colorScheme)
+        // Cherry for every system control (pickers, toggles, links), sheets
+        // included; the asset colour, so it can't fall back to blue.
+        .tint(DS.Colors.brand)
         // Purr's look, everywhere he appears (Settings ▸ Appearance).
         .environment(\.purrStyle, container.preferences.purrStyle)
         // Solid surfaces instead of glass (Settings ▸ Appearance).

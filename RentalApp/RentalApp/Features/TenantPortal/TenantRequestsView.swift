@@ -104,6 +104,7 @@ struct TenantRequestDetailView: View {
                 }
                 .padding(.vertical, 4)
             }
+            .inkFormRows()
 
             Section {
                 LabeledContent("Status") {
@@ -121,6 +122,7 @@ struct TenantRequestDetailView: View {
             } footer: {
                 Text(ticket.status.tenantExplanation)
             }
+            .inkFormRows()
 
             if RepairVisitTrackingRows.applies(to: ticket) {
                 Section("Visit") {

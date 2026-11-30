@@ -134,6 +134,7 @@ struct UnitDetailView: View {
                     LabeledContent("Property", value: detail.propertyName)
                 }
             }
+            .inkFormRows()
 
             Section("Tenant") {
                 if let name = unit.tenantName {
@@ -149,6 +150,7 @@ struct UnitDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .inkFormRows()
 
             Section {
                 if viewModel.requests.isEmpty {
@@ -173,6 +175,7 @@ struct UnitDetailView: View {
             } header: {
                 Text("Repairs")
             }
+            .inkFormRows()
         }
         .inkList()
         .listStyle(.insetGrouped)

@@ -76,6 +76,7 @@ struct RenewLeaseView: View {
                 LabeledContent("Term", value: current.termText)
                 LabeledContent("Rent") { Text(current.rent, format: .cad) }
             }
+            .inkFormRows()
 
             Section {
                 SakugaTabs(values: LeaseTermKind.allCases, title: \.rawValue, selection: $viewModel.kind.animation())
@@ -105,8 +106,10 @@ struct RenewLeaseView: View {
                     Text("In Ontario a tenancy carries on month to month when a fixed term ends, so the tenant doesn't have to sign anything new.")
                 }
             }
+            .inkFormRows()
 
             rentSection(current)
+            .inkFormRows()
 
             if let error = viewModel.errorMessage {
                 Section {

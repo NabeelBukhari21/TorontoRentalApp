@@ -94,6 +94,7 @@ struct RecordPaymentView: View {
                     LabeledContent("Already paid") { Text(row.amountPaid, format: .cad) }
                 }
             }
+            .inkFormRows()
 
             Section {
                 AmountField("Amount received", amount: $viewModel.draft.amount)
@@ -113,6 +114,7 @@ struct RecordPaymentView: View {
                         .foregroundStyle(.red)
                 }
             }
+            .inkFormRows()
 
             Section("Method") {
                 ForEach(PaymentMethod.allCases) { method in
@@ -126,6 +128,7 @@ struct RecordPaymentView: View {
                     .accessibilityAddTraits(viewModel.draft.method == method ? .isSelected : [])
                 }
             }
+            .inkFormRows()
 
             Section {
                 TextField("Note", text: $viewModel.draft.note, prompt: Text("Note (optional)"), axis: .vertical)
@@ -133,6 +136,7 @@ struct RecordPaymentView: View {
             } footer: {
                 Text("This records money you've already received. Purrperty doesn't move money.")
             }
+            .inkFormRows()
 
             if let error = viewModel.errorMessage {
                 Section {

@@ -64,6 +64,7 @@ struct VendorJobDetailView: View {
                 }
                 .padding(.vertical, 4)
             }
+            .inkFormRows()
 
             Section("Details") {
                 LabeledContent("Status") {
@@ -76,8 +77,10 @@ struct VendorJobDetailView: View {
                     LabeledContent("Photos", value: "\(job.photoCount)")
                 }
             }
+            .inkFormRows()
 
             locationSection(job)
+            .inkFormRows()
 
             if RepairVisitTrackingRows.applies(to: job) {
                 Section("Visit") {
@@ -255,6 +258,7 @@ struct CompleteJobView: View {
                 } footer: {
                     Text("The property manager and the tenant see this.")
                 }
+                .inkFormRows()
 
                 if let error = viewModel.errorMessage {
                     Section {

@@ -202,6 +202,17 @@ final class AppRouter {
 
         let pathComponents = url.pathComponents.filter { $0 != "/" }
 
+        #if DEBUG
+        // rentos://new/<property|request|tenant>: opens a create sheet, for
+        // checking forms on the simulator. Debug builds only.
+        if host == "new" {
+            let sheets: [String: DSSheetRoute] = ["property": .newProperty, "request": .newMaintenanceRequest, "tenant": .newTenant]
+            guard let sheet = pathComponents.first.flatMap({ sheets[$0] }) else { return false }
+            present(sheet)
+            return true
+        }
+        #endif
+
         guard let resolution = Self.resolveDeepLink(host: host, path: pathComponents) else {
             return false
         }

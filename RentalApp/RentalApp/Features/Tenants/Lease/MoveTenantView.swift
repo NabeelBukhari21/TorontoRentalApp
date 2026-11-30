@@ -83,6 +83,7 @@ struct MoveTenantView: View {
                 LabeledContent("Unit", value: "\(current.unitName), \(current.propertyName)")
                 LabeledContent("Rent") { Text(current.rent, format: .cad) }
             }
+            .inkFormRows()
 
             Section {
                 NavigationLink {
@@ -104,6 +105,7 @@ struct MoveTenantView: View {
                     Text("The lease on \(current.unitName) ends on \(viewModel.currentLeaseEnds.formatted(date: .abbreviated, time: .omitted)), and a 12-month lease on \(target.unitName) starts on \(viewModel.draft.moveDate.formatted(date: .abbreviated, time: .omitted)).")
                 }
             }
+            .inkFormRows()
 
             Section {
                 AmountField("Monthly rent", amount: $viewModel.draft.rent)
@@ -112,12 +114,14 @@ struct MoveTenantView: View {
             } footer: {
                 Text("A move is a new lease on the new unit, so the rent starts at its asking rent. You can change it.")
             }
+            .inkFormRows()
 
             Section {
                 Toggle("Carry over rent deposit", isOn: $viewModel.draft.carriesDeposit)
             } footer: {
                 Text(depositFooter(current))
             }
+            .inkFormRows()
 
             if let error = viewModel.errorMessage {
                 Section {

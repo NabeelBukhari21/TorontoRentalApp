@@ -3,7 +3,7 @@
 //  RentalApp (Purrperty)
 //
 //  Design System — The navigation bar as the top of a manga panel: solid
-//  paper (content no longer blurs through it), Fredoka titles in ink, and
+//  paper once content scrolls under it, Fredoka titles in ink, and
 //  a thin ink rule along its bottom edge. Set once, app-wide.
 //
 
@@ -20,11 +20,19 @@ enum BrandNavigationBar {
         appearance.largeTitleTextAttributes = [.font: fredoka(size: 34, weight: .bold, style: .largeTitle), .foregroundColor: ink]
         appearance.titleTextAttributes = [.font: fredoka(size: 17, weight: .semibold, style: .headline), .foregroundColor: ink]
 
+        // At the top of a page the bar stays clear, so large titles,
+        // subtitles and search fields draw as usual; once content scrolls
+        // under it, it turns to solid paper.
+        let edge = UINavigationBarAppearance()
+        edge.configureWithTransparentBackground()
+        edge.largeTitleTextAttributes = appearance.largeTitleTextAttributes
+        edge.titleTextAttributes = appearance.titleTextAttributes
+
         let bar = UINavigationBar.appearance()
         bar.standardAppearance = appearance
-        bar.scrollEdgeAppearance = appearance
         bar.compactAppearance = appearance
-        bar.compactScrollEdgeAppearance = appearance
+        bar.scrollEdgeAppearance = edge
+        bar.compactScrollEdgeAppearance = edge
     }
 
     /// Fredoka at a weight, scaled with Dynamic Type; the system font if

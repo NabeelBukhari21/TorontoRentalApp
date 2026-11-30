@@ -39,10 +39,15 @@ struct NewMaintenanceRequestView: View {
         NavigationStack {
             Form {
                 locationSection
+                .inkFormRows()
                 problemSection
+                .inkFormRows()
                 prioritySection
+                .inkFormRows()
                 photosSection
+                .inkFormRows()
                 accessSection
+                .inkFormRows()
 
                 if let error = viewModel.errorMessage {
                     Section {
