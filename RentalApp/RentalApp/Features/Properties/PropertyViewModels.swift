@@ -294,7 +294,6 @@ final class PropertyDetailViewModel {
     private(set) var requestRows: [PropertyRequestRow] = []
     private(set) var documentRows: [PropertyDocRow] = []
     private(set) var occupancyTrend: [OccupancyTrendPoint] = []
-    private(set) var revenueTrend: [RevenuePoint] = []
     /// This home's conversations, for the "Replies" stat.
     private(set) var conversations: [Conversation] = []
     private let messages: MessageRepositoryProtocol?
@@ -311,11 +310,34 @@ final class PropertyDetailViewModel {
     private let sync: SyncEngine?
 
     init(propertyID: String, repository: PropertyRepositoryProtocol, sync: SyncEngine? = nil,
-         messages: MessageRepositoryProtocol? = nil) {
+         messages: MessageRepositoryProtocol? = nil, payments: PaymentRepositoryProtocol? = nil) {
         self.propertyID = propertyID
         self.repository = repository
         self.sync = sync
         self.messages = messages
+        self.payments = payments
+    }
+
+    private let payments: PaymentRepositoryProtocol?
+
+    /// Rent collected against rent due, the last six months, from the same
+    /// rent roll the Rent page uses (recorded payments included).
+    private(set) var rentMonths: [RentMonthPoint] = []
+
+    private func loadRentMonths() async {
+        guard let payments, let name = property?.name else { return }
+        var points: [RentMonthPoint] = []
+        for back in (0..<6).reversed() {
+            guard let month = Calendar.current.date(byAdding: .month, value: -back, to: Date.now.startOfMonth),
+                  let roll = try? await payments.rentRoll(for: month, forceRefresh: false) else { continue }
+            let rows = roll.rows.filter { $0.propertyName == name }
+            points.append(RentMonthPoint(
+                month: month.formatted(.dateTime.month(.abbreviated)),
+                collected: rows.reduce(0) { $0 + min($1.amountPaid, $1.amountDue) },
+                expected: rows.reduce(0) { $0 + $1.amountDue }
+            ))
+        }
+        rentMonths = points
     }
 
     var property: Property? { state.value }
@@ -381,7 +403,7 @@ final class PropertyDetailViewModel {
                 requestRows = try await repository.requestRows(forPropertyID: propertyID)
             case .analytics:
                 occupancyTrend = try await repository.occupancyTrend(forPropertyID: propertyID)
-                revenueTrend = try await repository.revenueTrend(forPropertyID: propertyID)
+                await loadRentMonths()
             }
         } catch {
             // A failing tab must not blank the screen; it shows its

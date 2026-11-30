@@ -132,6 +132,14 @@ struct PropertyDocRow: Identifiable {
     let detail: String
 }
 
+/// One month's rent at a property: what came in, and what was due.
+struct RentMonthPoint: Identifiable {
+    var id: String { month }
+    let month: String
+    let collected: Int
+    let expected: Int
+}
+
 struct OccupancyTrendPoint: Identifiable {
     let id = UUID()
     let month: String

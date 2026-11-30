@@ -56,7 +56,8 @@ struct PropertyDetailView: View {
             propertyID: propertyID,
             repository: container.properties,
             sync: container.sync,
-            messages: container.messages
+            messages: container.messages,
+            payments: container.payments
         ))
     }
 

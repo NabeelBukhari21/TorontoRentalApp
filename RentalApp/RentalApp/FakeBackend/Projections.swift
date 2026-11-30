@@ -147,26 +147,30 @@ enum Projections {
             }
     }
 
+    /// The share of units under lease in each of the last twelve months:
+    /// a unit counts when a signed lease's term covers the middle of that
+    /// month. This month is today's figure.
     static func occupancyTrend(forPropertyID id: String) -> [OccupancyTrendPoint] {
         guard let property = backend.properties.first(where: { $0.id.description == id })
         else { return [] }
 
         let units = backend.units(in: property.id)
         guard !units.isEmpty else { return [] }
-        let current = Double(units.filter { $0.status.countsAsOccupied }.count) / Double(units.count)
-
-        // Twelve months ending on today's real figure.
-        let wave: (Int) -> Double = { index in
-            sin(Double(index) * 0.9 + Double(property.name.count)) * 0.05 + Double(index) * 0.004
+        let unitIDs = Set(units.map(\.id))
+        let signed = backend.leases.filter {
+            unitIDs.contains($0.unitID) && ![.draft, .pendingSignature, .unknown].contains($0.status)
         }
-        let offset = current - wave(11)
+        let current = Double(units.filter { $0.status.countsAsOccupied }.count) / Double(units.count)
+        let calendar = Calendar.current
+
         return (0..<12).map { index in
             let monthsBack = 11 - index
-            let date = Calendar.current.date(byAdding: .month, value: -monthsBack, to: .now) ?? .now
-            return OccupancyTrendPoint(
-                month: FakeDateFormat.monthYear(date).prefix(3).description,
-                rate: min(max(wave(index) + offset, 0), 1.0)
-            )
+            let month = calendar.date(byAdding: .month, value: -monthsBack, to: Date.now.startOfMonth) ?? .now
+            let label = month.formatted(.dateTime.month(.abbreviated))
+            if monthsBack == 0 { return OccupancyTrendPoint(month: label, rate: current) }
+            let middle = calendar.date(byAdding: .day, value: 14, to: month) ?? month
+            let leased = Set(signed.filter { $0.term.start <= middle && $0.term.end >= middle }.map(\.unitID))
+            return OccupancyTrendPoint(month: label, rate: Double(leased.count) / Double(units.count))
         }
     }
 

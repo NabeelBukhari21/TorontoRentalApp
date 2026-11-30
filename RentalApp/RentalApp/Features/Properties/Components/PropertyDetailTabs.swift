@@ -395,140 +395,146 @@ struct PropertyAnalyticsTab: View {
     let property: Property
     let viewModel: PropertyDetailViewModel
 
-    @State private var chartsRevealed = false
-
-    /// The occupancy scale, in percent: the data's range with room above
-    /// and below, in steps of 10 so the axis labels are round.
-    private var occupancyDomain: ClosedRange<Double> {
-        let rates = viewModel.occupancyTrend.map { $0.rate * 100 }
-        guard let low = rates.min(), let high = rates.max() else { return 0...100 }
-        let floor = max(0, ((low - 5) / 10).rounded(.down) * 10)
-        let ceiling = min(100, ((high + 5) / 10).rounded(.up) * 10)
-        return floor...max(ceiling, floor + 10)
-    }
+    private var occupancy: [OccupancyTrendPoint] { viewModel.occupancyTrend }
+    private var rent: [RentMonthPoint] { viewModel.rentMonths }
 
     var body: some View {
         VStack(spacing: DS.Spacing.lg) {
-            // Occupancy trend.
-            DSCard(style: .raised) {
-                VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                    HStack {
-                        Text("Occupancy · 12 months").dsOverline()
-                        Spacer()
-                        if let latest = viewModel.occupancyTrend.last {
-                            Text(latest.rate, format: .percent.precision(.fractionLength(0)))
-                                .font(DS.Typography.caption.monospacedDigit())
-                                .foregroundStyle(DS.Colors.textSecondary)
-                        }
-                    }
-
-                    Chart(viewModel.occupancyTrend) { point in
-                        LineMark(
-                            x: .value("Month", point.month),
-                            y: .value("Rate", point.rate * 100)
-                        )
-                        .interpolationMethod(.catmullRom)
-                        .foregroundStyle(DS.Gradients.brand)
-                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-
-                        // From the bottom of the scale, not zero, so the fill
-                        // stays inside the chart.
-                        AreaMark(
-                            x: .value("Month", point.month),
-                            yStart: .value("Floor", occupancyDomain.lowerBound),
-                            yEnd: .value("Rate", point.rate * 100)
-                        )
-                        .interpolationMethod(.catmullRom)
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [DS.Colors.brand.opacity(0.3), .clear],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                    }
-                    .chartYScale(domain: occupancyDomain)
-                    .chartYAxis {
-                        AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
-                            AxisGridLine().foregroundStyle(DS.Colors.outline)
-                            AxisValueLabel {
-                                if let percent = value.as(Double.self) {
-                                    Text("\(Int(percent))%")
-                                        .font(DS.Typography.brandFixed(9, weight: .medium))
-                                        .foregroundStyle(DS.Colors.textTertiary)
-                                }
-                            }
-                        }
-                    }
-                    .chartXAxis {
-                        AxisMarks { _ in
-                            AxisValueLabel()
-                                .font(DS.Typography.brandFixed(9, weight: .medium))
-                                .foregroundStyle(DS.Colors.textTertiary)
-                        }
-                    }
-                    .frame(height: 120)
-                    .opacity(chartsRevealed ? 1 : 0)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .dsEntrance(index: 0)
-
-            // Revenue bars.
-            DSCard(style: .raised) {
-                VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                    Text("Revenue · 6 months").dsOverline()
-
-                    Chart(viewModel.revenueTrend) { point in
-                        BarMark(
-                            x: .value("Month", point.month),
-                            y: .value("Revenue", chartsRevealed ? point.amount : 0)
-                        )
-                        .foregroundStyle(DS.Gradients.ai)
-                        .cornerRadius(4)
-                    }
-                    .chartYAxis(.hidden)
-                    .chartXAxis {
-                        AxisMarks { _ in
-                            AxisValueLabel()
-                                .font(DS.Typography.brandFixed(9, weight: .medium))
-                                .foregroundStyle(DS.Colors.textTertiary)
-                        }
-                    }
-                    .frame(height: 120)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .dsEntrance(index: 1)
-
-            // AI note.
-            DSCard(style: .raised) {
-                HStack(spacing: DS.Spacing.md) {
-                    Image(systemName: DS.Icons.ai)
-                        .font(DS.Typography.brandFixed(15, weight: .semibold))
-                        .foregroundStyle(DS.Gradients.ai)
-                        .symbolEffect(.pulse, options: .repeating)
-
-                    Text(aiNote)
-                        .font(DS.Typography.footnote)
-                        .foregroundStyle(DS.Colors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .dsEntrance(index: 2)
-        }
-        .onAppear {
-            withAnimation(DS.Motion.entrance.delay(0.35)) {
-                chartsRevealed = true
+            if occupancy.isEmpty && rent.allSatisfy({ $0.expected == 0 }) {
+                DSEmptyState(
+                    icon: "chart.bar.xaxis",
+                    title: "No history yet",
+                    message: "Add units and leases and record rent, and this fills in month by month.",
+                    mood: .analytics
+                )
+            } else {
+                occupancyCard.dsEntrance(index: 0)
+                rentCard.dsEntrance(index: 1)
+                factsCard.dsEntrance(index: 2)
             }
         }
     }
 
-    private var aiNote: String {
-        property.isFull
-            ? "\(property.name) is fully leased with stable revenue. Comparable rents in \(property.neighborhood) suggest a 4–6% upside at renewal."
-            : "\(property.vacantCount) vacant unit\(property.vacantCount == 1 ? "" : "s") at \(property.name). Listing mid-week with photos historically fills \(property.neighborhood) units 30% faster."
+    // MARK: Occupancy
+
+    private var occupancyCard: some View {
+        InkBannerCard(title: "Occupancy · 12 months", lift: .soft) {
+            if let latest = occupancy.last {
+                Text(latest.rate, format: .percent.precision(.fractionLength(0)))
+            }
+        } content: {
+            Chart(occupancy) { point in
+                AreaMark(x: .value("Month", point.month), y: .value("Rented", point.rate * 100))
+                    .foregroundStyle(DS.Ink.shade.opacity(0.45))
+                LineMark(x: .value("Month", point.month), y: .value("Rented", point.rate * 100))
+                    .foregroundStyle(DS.Colors.brand)
+                    .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                PointMark(x: .value("Month", point.month), y: .value("Rented", point.rate * 100))
+                    .symbol {
+                        Circle().fill(DS.Ink.paper).overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2)).frame(width: 8, height: 8)
+                    }
+            }
+            // A fixed scale: a dip from 60% to 55% shouldn't look like a cliff.
+            .chartYScale(domain: 0...100)
+            .chartYAxis {
+                AxisMarks(position: .leading, values: [0, 50, 100]) { value in
+                    AxisGridLine().foregroundStyle(DS.Ink.tone)
+                    AxisValueLabel {
+                        if let percent = value.as(Int.self) {
+                            Text("\(percent)%").font(DS.Typography.brandFixed(10, weight: .semibold)).foregroundStyle(DS.Colors.textSecondary)
+                        }
+                    }
+                }
+            }
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 6)) { _ in
+                    AxisValueLabel().font(DS.Typography.brandFixed(10, weight: .semibold)).foregroundStyle(DS.Colors.textSecondary)
+                }
+            }
+            .frame(height: 150)
+            .accessibilityLabel("Occupancy over the last 12 months")
+        }
+    }
+
+    // MARK: Rent
+
+    private var rentCard: some View {
+        let total = rent.reduce(0) { $0 + $1.collected }
+        return InkBannerCard(title: "Rent collected · 6 months", lift: .soft) {
+            Text(compact(total))
+        } content: {
+            VStack(alignment: .leading, spacing: 10) {
+                Chart(rent) { point in
+                    // What was due, as a dashed outline; what came in, filled.
+                    BarMark(x: .value("Month", point.month), y: .value("Due", point.expected), stacking: .unstacked)
+                        .foregroundStyle(DS.Ink.tone.opacity(0.6))
+                        .cornerRadius(5)
+                    BarMark(x: .value("Month", point.month), y: .value("Collected", point.collected), stacking: .unstacked)
+                        .foregroundStyle(point.collected >= point.expected && point.expected > 0 ? DS.Ink.gold : DS.Colors.brand)
+                        .cornerRadius(5)
+                        .annotation(position: .top, spacing: 4) {
+                            Text(compact(point.collected))
+                                .font(DS.Typography.brandFixed(10, weight: .bold))
+                                .foregroundStyle(DS.Colors.textPrimary)
+                        }
+                }
+                .chartYAxis(.hidden)
+                .chartXAxis {
+                    AxisMarks { _ in
+                        AxisValueLabel().font(DS.Typography.brandFixed(10, weight: .semibold)).foregroundStyle(DS.Colors.textSecondary)
+                    }
+                }
+                .frame(height: 150)
+                .accessibilityLabel("Rent collected over the last 6 months")
+
+                HStack(spacing: 14) {
+                    legend(DS.Ink.gold, "All in")
+                    legend(DS.Colors.brand, "Some owing")
+                    legend(DS.Ink.tone, "Due")
+                }
+            }
+        }
+    }
+
+    private func legend(_ color: Color, _ label: String) -> some View {
+        HStack(spacing: 5) {
+            RoundedRectangle(cornerRadius: 3).fill(color)
+                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(DS.Ink.line, lineWidth: 1.5))
+                .frame(width: 14, height: 10)
+            Text(label).font(DS.Typography.brand(.caption, weight: .semibold)).foregroundStyle(DS.Colors.textSecondary)
+        }
+    }
+
+    // MARK: Facts
+
+    /// What the numbers say, without guessing past them.
+    private var factsCard: some View {
+        let month = rent.last
+        return HStack(alignment: .top, spacing: 12) {
+            PurrMascot(mood: .analytics, size: 64, isInteractive: false)
+                .padding(-6)
+            VStack(alignment: .leading, spacing: 6) {
+                if let month, month.expected > 0 {
+                    Text("This month: \(compact(month.collected)) of \(compact(month.expected)) collected.")
+                }
+                Text("\(property.unitCount - property.vacantCount) of \(property.unitCount) units rented\(property.vacantCount > 0 ? ", \(property.vacantCount) empty" : "").")
+                if let first = occupancy.first, let last = occupancy.last {
+                    let change = Int(((last.rate - first.rate) * 100).rounded())
+                    Text(change == 0 ? "Occupancy is level with a year ago."
+                         : "Occupancy is \(abs(change)) points \(change > 0 ? "up" : "down") on a year ago.")
+                }
+            }
+            .font(DS.Typography.brand(.subheadline, weight: .medium))
+            .foregroundStyle(DS.Colors.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .inkPanel(radius: 18)
+    }
+
+    private func compact(_ dollars: Int) -> String {
+        Double(dollars).formatted(.currency(code: "CAD").notation(.compactName).precision(.fractionLength(0...1)))
     }
 }
 
