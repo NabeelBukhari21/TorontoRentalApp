@@ -158,7 +158,7 @@ struct UnitFormView: View {
                                 DSFormField(title: "Monthly rent", field: viewModel.rent,
                                             placeholder: "2400", icon: DS.Icons.payment,
                                             keyboard: .decimalPad)
-                                HStack(spacing: DS.Spacing.md) {
+                                HStack(alignment: .top, spacing: DS.Spacing.md) {
                                     DSFormField(title: "Square feet", field: viewModel.squareFeet,
                                                 placeholder: "740", keyboard: .numberPad,
                                                 isOptional: true)

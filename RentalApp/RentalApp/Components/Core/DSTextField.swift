@@ -28,9 +28,13 @@ struct DSTextField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            Text(label)
-                .font(DS.Typography.subheadline)
-                .foregroundStyle(DS.Colors.textSecondary)
+            // Forms that draw their own overline pass an empty label; don't
+            // leave an empty line between it and the field.
+            if !label.isEmpty {
+                Text(label)
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(DS.Colors.textSecondary)
+            }
 
             HStack(spacing: DS.Spacing.md) {
                 if let icon {

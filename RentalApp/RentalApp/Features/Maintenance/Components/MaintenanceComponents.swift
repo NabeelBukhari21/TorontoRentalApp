@@ -88,13 +88,12 @@ struct TicketPhotoThumb: View {
 
 // MARK: - Workflow Visualization
 
-/// Four-stage workflow with animated connectors. Tap a stage to move the ticket.
+/// Four-stage workflow drawn as inked panels. Tap a stage to move the ticket.
+/// Nothing moves while idle; the current stage stands up off the page.
 struct TicketWorkflowView: View {
 
     let currentStatus: TicketStatus
     var onSelect: (TicketStatus) -> Void = { _ in }
-
-    @State private var pulseCurrent = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -106,76 +105,78 @@ struct TicketWorkflowView: View {
                 }
             }
         }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
-                pulseCurrent = true
-            }
-        }
     }
 
     private func stageNode(_ status: TicketStatus) -> some View {
         let isDone = status.rawValue < currentStatus.rawValue
         let isCurrent = status == currentStatus
+        let size: CGFloat = isCurrent ? 40 : 34
 
         return Button {
             onSelect(status)
         } label: {
             VStack(spacing: DS.Spacing.sm) {
                 ZStack {
-                    // Pulse halo on current stage.
                     if isCurrent {
                         Circle()
-                            .fill(status.kind.color.opacity(0.25))
-                            .frame(width: 42, height: 42)
-                            .scaleEffect(pulseCurrent ? 1.25 : 0.9)
+                            .fill(DS.Ink.line)
+                            .frame(width: size, height: size)
+                            .offset(x: 3, y: 4)
                     }
-
                     Circle()
-                        .fill(
-                            isDone || isCurrent
-                                ? AnyShapeStyle(DS.Gradients.brand)
-                                : AnyShapeStyle(DS.Colors.surfaceSecondary)
-                        )
-                        .frame(width: 34, height: 34)
+                        .fill(isDone || isCurrent ? AnyShapeStyle(DS.Colors.brand) : AnyShapeStyle(DS.Ink.paper))
+                        .frame(width: size, height: size)
                         .overlay(
                             Circle().strokeBorder(
-                                isCurrent ? status.kind.color.opacity(0.7) : DS.Colors.outline,
-                                lineWidth: isCurrent ? 1.5 : 1
+                                isDone || isCurrent ? DS.Ink.line : DS.Ink.tone,
+                                lineWidth: isCurrent ? 3 : 2.5
                             )
                         )
 
                     Image(systemName: isDone ? "checkmark" : status.icon)
-                        .font(DS.Typography.brandFixed(12, weight: .bold))
-                        .foregroundStyle(
-                            isDone || isCurrent ? DS.Colors.textOnBrand : DS.Colors.textTertiary
-                        )
+                        .font(DS.Typography.brandFixed(isCurrent ? 15 : 12, weight: .bold))
+                        .foregroundStyle(isDone || isCurrent ? DS.Colors.textOnBrand : DS.Colors.textSecondary)
                         .contentTransition(.symbolEffect(.replace))
                 }
+                .frame(width: 44, height: 44)
 
                 Text(status.title)
-                    .font(DS.Typography.brandFixed(9.5, weight: .semibold))
-                    .foregroundStyle(isCurrent ? DS.Colors.textPrimary : DS.Colors.textTertiary)
+                    .font(DS.Typography.brandFixed(10, weight: isCurrent ? .bold : .semibold))
+                    .foregroundStyle(isCurrent ? DS.Ink.line : DS.Colors.textSecondary)
                     .lineLimit(1)
                     .fixedSize()
             }
+            .animation(DS.Motion.bouncy, value: currentStatus)
         }
         .buttonStyle(DSPressStyle(scale: 0.9))
+        .accessibilityLabel(status.title)
+        .accessibilityValue(isCurrent ? "Current" : (isDone ? "Done" : ""))
     }
 
     private func connector(after status: TicketStatus) -> some View {
         let isFilled = status.rawValue < currentStatus.rawValue
 
-        return Capsule()
-            .fill(
-                isFilled
-                    ? AnyShapeStyle(DS.Gradients.brand)
-                    : AnyShapeStyle(DS.Colors.outline)
-            )
-            .frame(height: 3)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, DS.Spacing.xs)
-            .padding(.bottom, DS.Spacing.lg) // optical alignment with circles
-            .animation(DS.Motion.smooth, value: isFilled)
+        return Group {
+            if isFilled {
+                Capsule().fill(DS.Ink.line).frame(height: 3)
+            } else {
+                Line()
+                    .stroke(DS.Ink.tone, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [5, 6]))
+                    .frame(height: 3)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 2)
+        .padding(.bottom, DS.Spacing.lg + 2) // optical alignment with circles
+    }
+
+    private struct Line: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path { p in
+                p.move(to: CGPoint(x: rect.minX, y: rect.midY))
+                p.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+            }
+        }
     }
 }
 

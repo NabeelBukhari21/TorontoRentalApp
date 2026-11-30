@@ -95,12 +95,19 @@ struct DSStepperField: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, DS.Spacing.sm + 2)
-            .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                    .strokeBorder(DS.Colors.outline, lineWidth: 1)
-            )
+            .frame(height: 52)
+            // Same ink edge and drop as the text fields beside it.
+            .inkPanel(radius: 14, lift: .soft, line: 2.5, drop: CGSize(width: 3, height: 4))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
+            .accessibilityValue(suffix.map { "\(value) \($0)" } ?? "\(value)")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: value = min(range.upperBound, value + 1)
+                case .decrement: value = max(range.lowerBound, value - 1)
+                @unknown default: break
+                }
+            }
             .animation(DS.Motion.snappy, value: value)
         }
     }
@@ -108,12 +115,11 @@ struct DSStepperField: View {
     private func stepButton(_ icon: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(DS.Typography.brandFixed(12, weight: .bold))
-                .foregroundStyle(enabled ? DS.Colors.brandInk : DS.Colors.textTertiary)
-                .frame(width: 30, height: 30)
-                .background(
-                    Circle().fill(enabled ? DS.Colors.brand.opacity(0.12) : Color.clear)
-                )
+                .font(DS.Typography.brandFixed(13, weight: .heavy))
+                .foregroundStyle(enabled ? DS.Colors.textOnBrand : DS.Colors.textTertiary)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(enabled ? DS.Colors.brand : DS.Ink.paper))
+                .overlay(Circle().strokeBorder(enabled ? DS.Ink.line : DS.Ink.tone, lineWidth: 2))
         }
         .buttonStyle(DSPressStyle(scale: 0.88))
         .disabled(!enabled)

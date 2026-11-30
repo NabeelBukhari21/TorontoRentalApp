@@ -126,17 +126,19 @@ struct PropertyUnitsTab: View {
                     Image(systemName: DS.Icons.add)
                         .font(DS.Typography.brandFixed(12, weight: .bold))
                     Text("Add Unit")
-                        .font(DS.Typography.brandFixed(13.5, weight: .semibold))
+                        .font(DS.Typography.brandFixed(15, weight: .bold))
                 }
-                .foregroundStyle(DS.Colors.brand)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, DS.Spacing.md)
+                .foregroundStyle(DS.Colors.brandInk)
                 .background(
-                    RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                        .strokeBorder(
-                            DS.Colors.brand.opacity(0.4),
-                            style: StrokeStyle(lineWidth: 1, dash: [5])
-                        )
+                    RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
+                        .fill(DS.Ink.paper)
+                )
+                .overlay(
+                    // A panel still to be drawn: inked, but dashed.
+                    RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
+                        .strokeBorder(DS.Ink.line, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [7, 6]))
                 )
             }
             .buttonStyle(DSPressStyle())
@@ -158,6 +160,10 @@ struct PropertyUnitsTab: View {
                             .frame(width: 38, height: 38)
                             .background(unit.status.kind.tint)
                             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous)
+                                    .strokeBorder(DS.Ink.line, lineWidth: 2)
+                            )
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(unit.displayName)

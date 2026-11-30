@@ -76,7 +76,6 @@ struct MaintenanceDetailView: View {
                         SlideToFinish(title: "Slide to finish") { await finish() }
                             .padding(.horizontal, DS.Spacing.lg)
                             .padding(.bottom, DS.Spacing.sm)
-                            .shadow(color: DS.Colors.groundShadow, radius: 14, y: 8)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
@@ -405,20 +404,15 @@ struct MaintenanceDetailView: View {
                                         .scaledToFill()
                                         .frame(width: 92, height: 92)
                                         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
+                                                .strokeBorder(DS.Ink.line, lineWidth: 2.5)
+                                        )
                                         .accessibilityLabel("Photo \(index + 1)")
                                 }
                             }
                         }
 
-                        // Add photo affordance.
-                        RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                            .strokeBorder(DS.Colors.outline, style: StrokeStyle(lineWidth: 1.5, dash: [5]))
-                            .frame(width: 92, height: 92)
-                            .overlay(
-                                Image(systemName: "plus")
-                                    .font(DS.Typography.brandFixed(18, weight: .semibold))
-                                    .foregroundStyle(DS.Colors.textTertiary)
-                            )
                     }
                 }
             }

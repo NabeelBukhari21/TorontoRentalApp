@@ -28,32 +28,36 @@ struct SlideToFinish: View {
             let progress = min(1, max(0, drag / reach))
 
             ZStack(alignment: .leading) {
+                // Paper track, inked like every panel.
                 Capsule()
-                    .fill(DS.Colors.surfaceRaised.shadow(.inner(color: DS.Colors.groundShadow, radius: 5, y: 3)))
-                // Liquid follows the paw.
+                    .fill(DS.Ink.paper)
+                // Mint ink follows the paw.
                 Capsule()
-                    .fill(LinearGradient(colors: [DS.Colors.accentMint.opacity(0.35), DS.Colors.accentMint], startPoint: .leading, endPoint: .trailing))
+                    .fill(DS.Colors.accentMint)
                     .frame(width: drag + Self.knob + Self.inset * 2)
+                    .overlay(alignment: .trailing) {
+                        Capsule().strokeBorder(DS.Ink.line, lineWidth: 2.5)
+                    }
                 Text(title)
-                    .font(DS.Typography.brand(18, weight: .semibold, relativeTo: .headline))
-                    .foregroundStyle(DS.Colors.textPrimary)
+                    .font(DS.Typography.brand(18, weight: .bold, relativeTo: .headline))
+                    .foregroundStyle(DS.Ink.line)
                     .frame(maxWidth: .infinity)
                     .opacity(1 - progress * 1.4)
                     .padding(.leading, Self.knob)
 
                 ZStack {
-                    Circle().fill(.clay(DSAccent.mint.fill, shade: DSAccent.mint.ink, size: Self.knob))
+                    Circle().fill(DS.Colors.accentMint)
+                    Circle().strokeBorder(DS.Ink.line, lineWidth: 3)
                     if isWorking {
-                        ProgressView().tint(DS.Colors.textOnAccent)
+                        ProgressView().tint(DS.Ink.line)
                     } else {
                         Image(systemName: "pawprint.fill")
                             .font(DS.Typography.brandFixed(24, weight: .bold))
-                            .foregroundStyle(DS.Colors.textOnAccent)
+                            .foregroundStyle(DS.Ink.line)
                             .rotationEffect(.degrees(progress * 90))
                     }
                 }
                 .frame(width: Self.knob, height: Self.knob)
-                .shadow(color: DS.Colors.groundShadow, radius: 6, y: 4)
                 .scaleEffect(isPastEnd ? 1.12 : 1)
                 .offset(x: drag + Self.inset)
                 .gesture(
@@ -70,6 +74,9 @@ struct SlideToFinish: View {
                         .onEnded { _ in release(reach) }
                 )
             }
+            .clipShape(Capsule())
+            .overlay(Capsule().strokeBorder(DS.Ink.line, lineWidth: 3))
+            .background(Capsule().fill(DS.Ink.line).offset(x: 4, y: 5))
             .animation(.interactiveSpring, value: drag)
         }
         .frame(height: Self.knob + Self.inset * 2)

@@ -76,21 +76,16 @@ struct UnitDetailView: View {
         Group {
             switch viewModel.state {
             case .idle, .loading:
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                DSListSkeleton(rows: 4)
+                    .padding(DS.Spacing.lg)
+                    .frame(maxHeight: .infinity, alignment: .top)
             case .failed(let error):
-                ContentUnavailableView {
-                    PurrLabel("Couldn't Load This Unit", mood: .error)
-                } description: {
-                    Text(error.errorDescription ?? "")
-                } actions: {
-                    Button("Try Again") { Task { await viewModel.load() } }
-                }
+                DSErrorView(error: error) { await viewModel.load() }
             case .loaded(let detail):
                 content(detail)
             }
         }
-        .background(Color.groupedBackground)
+        .background(DS.Colors.background)
         .navigationTitle(viewModel.detail?.unit.displayName ?? "Unit")
         .navigationSubtitle(viewModel.detail?.propertyName ?? "")
         .navigationBarTitleDisplayMode(.inline)
@@ -117,75 +112,172 @@ struct UnitDetailView: View {
 
     private func content(_ detail: UnitDetail) -> some View {
         let unit = detail.unit
-        return List {
-            Section {
-                LabeledContent("Status") {
-                    StatusLabel(unit.status.rawValue, role: unit.status.role)
-                }
-                LabeledContent("Bedrooms", value: unit.beds == 0 ? "Studio" : "\(unit.beds)")
-                LabeledContent("Bathrooms", value: "\(unit.baths)")
-                if unit.sqft > 0 {
-                    LabeledContent("Size", value: "\(unit.sqft.formatted()) sq ft")
-                }
-                LabeledContent(unit.tenantName == nil ? "Asking rent" : "Rent") {
-                    Text(unit.rent, format: .cad)
-                }
-                NavigationLink(value: AppRoute.propertyDetail(propertyID: detail.propertyID)) {
-                    LabeledContent("Property", value: detail.propertyName)
-                }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+                summary(detail).dsEntrance(index: 0)
+                tenantPanel(unit).dsEntrance(index: 1)
+                repairs.dsEntrance(index: 2)
             }
-            .inkFormRows()
-
-            Section("Tenant") {
-                if let name = unit.tenantName {
-                    if let tenantID = unit.tenantID {
-                        NavigationLink(value: AppRoute.tenantDetail(tenantID: tenantID)) {
-                            Label(name, systemImage: AppSymbol.person.rawValue)
-                        }
-                    } else {
-                        Label(name, systemImage: AppSymbol.person.rawValue)
-                    }
-                } else {
-                    Text("Vacant. Add a tenant from Tenants when it's leased.")
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .inkFormRows()
-
-            Section {
-                if viewModel.requests.isEmpty {
-                    Text("No repair requests for this unit.")
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(viewModel.openRequests + viewModel.closedRequests) { ticket in
-                    NavigationLink(value: AppRoute.maintenanceDetail(requestID: ticket.id)) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(ticket.title)
-                                .lineLimit(2)
-                            HStack(spacing: 12) {
-                                StatusLabel(ticket.status.title, role: ticket.status.role)
-                                Text(ticket.createdAgo)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            } header: {
-                Text("Repairs")
-            }
-            .inkFormRows()
+            .padding(DS.Spacing.lg)
+            .padding(.bottom, DS.Spacing.huge)
         }
-        .inkList()
-        .listStyle(.insetGrouped)
         .refreshable { await viewModel.load() }
+    }
+
+    // MARK: Summary
+
+    /// Rent up top, the unit's facts as chips, and the way back to its home.
+    private func summary(_ detail: UnitDetail) -> some View {
+        let unit = detail.unit
+        return InkBannerCard(title: unit.tenantName == nil ? "Asking rent" : "Rent", lift: .ink) {
+            InkChip(text: unit.status.rawValue, style: unit.status.chipStyle)
+        } content: {
+            VStack(alignment: .leading, spacing: DS.Spacing.md) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(unit.rent, format: .cad)
+                        .font(DS.Typography.brand(.largeTitle, weight: .bold).monospacedDigit())
+                        .foregroundStyle(DS.Ink.line)
+                    Text("/ mo")
+                        .font(DS.Typography.brand(.headline, weight: .semibold))
+                        .foregroundStyle(DS.Colors.textSecondary)
+                }
+                .accessibilityElement(children: .combine)
+
+                FlowChips(items: facts(unit))
+
+                NavigationLink(value: AppRoute.propertyDetail(propertyID: detail.propertyID)) {
+                    HStack(spacing: DS.Spacing.sm) {
+                        Image(systemName: DS.Icons.properties)
+                            .font(DS.Typography.brandFixed(14, weight: .bold))
+                        Text(detail.propertyName)
+                            .font(DS.Typography.brand(.subheadline, weight: .semibold))
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward")
+                            .font(DS.Typography.brandFixed(12, weight: .bold))
+                            .foregroundStyle(DS.Colors.textSecondary)
+                    }
+                    .foregroundStyle(DS.Ink.line)
+                    .padding(.horizontal, DS.Spacing.md)
+                    .padding(.vertical, DS.Spacing.sm + 2)
+                    .inkPanel(radius: 12, lift: .flat, line: 2.5)
+                }
+                .buttonStyle(DSPressStyle())
+                .accessibilityLabel("Property, \(detail.propertyName)")
+            }
+        }
+    }
+
+    private func facts(_ unit: PropertyUnit) -> [String] {
+        var items = [unit.beds == 0 ? "Studio" : "\(unit.beds) bed", "\(unit.baths) bath"]
+        if unit.sqft > 0 { items.append("\(unit.sqft.formatted()) sq ft") }
+        return items
+    }
+
+    // MARK: Tenant
+
+    @ViewBuilder
+    private func tenantPanel(_ unit: PropertyUnit) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            sectionTitle("Who lives here")
+            if let name = unit.tenantName {
+                let row = HStack(spacing: DS.Spacing.md) {
+                    AvatarView(name: name, size: .title3)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name)
+                            .font(DS.Typography.brand(.headline, weight: .bold))
+                            .foregroundStyle(DS.Ink.line)
+                        Text("Tenant")
+                            .font(DS.Typography.brand(.caption, weight: .medium))
+                            .foregroundStyle(DS.Colors.textSecondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                if let tenantID = unit.tenantID {
+                    InkLinkRow(value: AppRoute.tenantDetail(tenantID: tenantID)) { row }
+                } else {
+                    row.inkRow()
+                }
+            } else {
+                MascotGuide(
+                    mood: .vacancy,
+                    message: "Empty for now. Add a tenant from Tenants once it's leased.",
+                    mascotSize: 80
+                )
+            }
+        }
+    }
+
+    // MARK: Repairs
+
+    private var repairs: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            HStack {
+                sectionTitle("Repairs")
+                if !viewModel.openRequests.isEmpty {
+                    InkChip(text: "\(viewModel.openRequests.count) open", style: .hot)
+                }
+            }
+            if viewModel.requests.isEmpty {
+                Text("No repair requests for this unit.")
+                    .font(DS.Typography.brand(.subheadline, weight: .medium))
+                    .foregroundStyle(DS.Colors.textSecondary)
+            }
+            ForEach(viewModel.openRequests + viewModel.closedRequests) { ticket in
+                InkLinkRow(value: AppRoute.maintenanceDetail(requestID: ticket.id),
+                           lift: ticket.status == .done ? .flat : .soft) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(ticket.title)
+                            .font(DS.Typography.brand(.headline, weight: .semibold))
+                            .foregroundStyle(DS.Ink.line)
+                            .lineLimit(2)
+                        HStack(spacing: DS.Spacing.sm) {
+                            DSBadge(text: ticket.status.title, kind: ticket.status.kind)
+                            Text(ticket.createdAgo)
+                                .font(DS.Typography.brand(.caption, weight: .medium))
+                                .foregroundStyle(DS.Colors.textSecondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text)
+            .font(DS.Typography.brand(.title3, weight: .bold))
+            .foregroundStyle(DS.Colors.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The unit's facts as plain ink chips, wrapping onto a second line when needed.
+private struct FlowChips: View {
+    let items: [String]
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { chips }
+            VStack(alignment: .leading, spacing: 6) { chips }
+        }
+    }
+    private var chips: some View {
+        ForEach(items, id: \.self) { InkChip(text: $0) }
     }
 }
 
 // MARK: - Status Role
 
 extension PropertyUnit.UnitStatus {
+    var chipStyle: InkChip.Style {
+        switch self {
+        case .occupied: .mint
+        case .vacant: .gold
+        case .notice: .hot
+        }
+    }
+
     var role: StatusRole {
         switch self {
         case .occupied: .positive
