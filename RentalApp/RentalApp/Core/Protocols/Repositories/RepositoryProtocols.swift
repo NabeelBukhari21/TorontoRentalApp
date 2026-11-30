@@ -545,6 +545,8 @@ protocol DocumentRepositoryProtocol: AnyObject {
 
     func toggleFavorite(_ fileID: UUID) async throws
     func upload(named name: String, type: DocFileType, folderID: String) async throws
+    /// Adds a file the user picked (already copied into the app).
+    func add(_ file: DocumentFiles.Imported, folderID: String) async throws
 }
 
 // MARK: - Notifications

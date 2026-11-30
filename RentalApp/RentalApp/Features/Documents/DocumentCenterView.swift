@@ -8,6 +8,8 @@
 //
 
 import SwiftUI
+import QuickLook
+import UniformTypeIdentifiers
 
 struct DocumentCenterView: View {
 
@@ -19,6 +21,7 @@ struct DocumentCenterView: View {
     }
 
     @Namespace private var layoutNamespace
+    @State private var isImporting = false
     private let gridColumns = [
         GridItem(.flexible(), spacing: DS.Spacing.md),
         GridItem(.flexible(), spacing: DS.Spacing.md)
@@ -35,11 +38,11 @@ struct DocumentCenterView: View {
 
                     // Drop zone.
                     DocDropZone(isTargeted: viewModel.isDropTargeted) {
-                        Task { await viewModel.importSampleFile() }
+                        isImporting = true
                     }
-                    .dropDestination(for: Data.self) { _, _ in
-                        Task { await viewModel.importSampleFile() }
-                        return true
+                    .dropDestination(for: URL.self) { urls, _ in
+                        Task { await viewModel.importFiles(urls) }
+                        return !urls.isEmpty
                     } isTargeted: { targeted in
                         withAnimation(DS.Motion.bouncy) {
                             viewModel.isDropTargeted = targeted
@@ -123,7 +126,7 @@ struct DocumentCenterView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Import", systemImage: "square.and.arrow.down") {
-                    Task { await viewModel.importSampleFile() }
+                    isImporting = true
                 }
             }
         }
@@ -134,9 +137,18 @@ struct DocumentCenterView: View {
             }
         }
         .refreshable { await viewModel.refresh() }
-        .sheet(item: $viewModel.previewFile) { file in
-            DocPreviewSheet(file: file)
-                .presentationDetents([.large])
+        // Real files: the system picker in, Quick Look out (which shares
+        // and saves to Files on its own).
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            if case .success(let urls) = result {
+                Task { await viewModel.importFiles(urls) }
+            }
+        }
+        .quickLookPreview($viewModel.previewURL)
+        .alert("Import failed", isPresented: Binding(get: { viewModel.importError != nil }, set: { if !$0 { viewModel.importError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(viewModel.importError ?? "")
         }
     }
 
@@ -199,7 +211,7 @@ struct DocumentCenterView: View {
                 ForEach(Array(viewModel.filteredFiles.enumerated()), id: \.element.id) { index, file in
                     DocFileGridCard(
                         file: file,
-                        onOpen: { viewModel.previewFile = file },
+                        onOpen: { viewModel.open(file) },
                         onFavorite: { Task { await viewModel.toggleFavorite(file.id) } }
                     )
                     .matchedGeometryEffect(id: file.id, in: layoutNamespace)
@@ -212,7 +224,7 @@ struct DocumentCenterView: View {
                 ForEach(Array(viewModel.filteredFiles.enumerated()), id: \.element.id) { index, file in
                     DocFileListRow(
                         file: file,
-                        onOpen: { viewModel.previewFile = file },
+                        onOpen: { viewModel.open(file) },
                         onFavorite: { Task { await viewModel.toggleFavorite(file.id) } }
                     )
                     .matchedGeometryEffect(id: file.id, in: layoutNamespace)

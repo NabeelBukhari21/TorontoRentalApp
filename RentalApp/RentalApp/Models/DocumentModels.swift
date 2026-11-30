@@ -61,6 +61,9 @@ struct DocFile: Identifiable, Sendable {
     var tags: [String]
     let paletteIndex: Int
     var isFavorite: Bool = false
+    /// The file on this phone, for one the user imported. Samples have
+    /// none; `DocumentFiles.url(for:)` draws them a page.
+    var localURL: URL? = nil
 }
 
 struct DocUpload: Identifiable {

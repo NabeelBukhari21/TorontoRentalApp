@@ -29,7 +29,12 @@ final class DocumentsViewModel {
 
     var isGrid = true
     var isDropTargeted = false
-    var previewFile: DocFile?
+    /// The file open in Quick Look.
+    var previewURL: URL?
+
+    func open(_ file: DocFile) {
+        previewURL = DocumentFiles.url(for: file)
+    }
 
     private(set) var list: AsyncListModel<DocFile>!
     private(set) var folders: [DocFolder] = []
@@ -99,7 +104,24 @@ final class DocumentsViewModel {
         if selectedTags.contains(tag) { selectedTags.remove(tag) } else { selectedTags.insert(tag) }
     }
 
-    /// Stands in for the system file importer.
+    /// Copies files the user picked into the app and lists them.
+    func importFiles(_ urls: [URL]) async {
+        for url in urls {
+            do {
+                let copy = try DocumentFiles.importCopy(of: url)
+                try await repository.add(copy, folderID: DocumentFiles.folder(for: copy.type, selected: selectedFolderID))
+            } catch {
+                importError = "Couldn't import \(url.lastPathComponent)."
+            }
+        }
+        await list.reload()
+        await refreshCounts()
+    }
+
+    /// Shown when a picked file can't be read.
+    var importError: String?
+
+    /// Adds a sample file (previews only).
     func importSampleFile() async {
         let samples: [(String, DocFileType, String)] = [
             ("Signed Lease — Unit 118.pdf", .contract, "leases"),

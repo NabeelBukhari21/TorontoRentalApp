@@ -581,6 +581,15 @@ final class InMemoryDocumentRepository: DocumentRepositoryProtocol {
     }
 
     func upload(named name: String, type: DocFileType, folderID: String) async throws {
+        try await store(name: name, type: type, size: "\(Int.random(in: 120...2400)) KB", folderID: folderID, localURL: nil)
+    }
+
+    func add(_ file: DocumentFiles.Imported, folderID: String) async throws {
+        try await store(name: file.name, type: file.type, size: file.size, folderID: folderID, localURL: file.url)
+    }
+
+    /// Shows the upload's progress, then lists the file.
+    private func store(name: String, type: DocFileType, size: String, folderID: String, localURL: URL?) async throws {
         let upload = DocUpload(name: name, type: type)
         withAnimation(DS.Motion.bouncy) { uploads.append(upload) }
 
@@ -600,9 +609,10 @@ final class InMemoryDocumentRepository: DocumentRepositoryProtocol {
             uploaded.insert(
                 DocFile(
                     name: name, type: type,
-                    size: "\(Int.random(in: 120...2400)) KB",
+                    size: size,
                     date: "Just now", folderID: folderID,
-                    tags: ["2026"], paletteIndex: Int.random(in: 0..<6)
+                    tags: ["2026"], paletteIndex: Int.random(in: 0..<6),
+                    localURL: localURL
                 ),
                 at: 0
             )
