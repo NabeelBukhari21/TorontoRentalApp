@@ -51,14 +51,9 @@ struct DSDropdown<Option: Hashable>: View {
                 .padding(.horizontal, DS.Spacing.lg)
                 .frame(height: 52)
                 .background(
-                    RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                        .fill(DS.Colors.surface)
+                    Color.clear
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                        .strokeBorder(DS.Colors.outline, lineWidth: 1)
-                )
-                .dsShadow(DS.Shadows.soft)
+                .inkPanel(radius: 14, line: 2.5, drop: CGSize(width: 3, height: 4))
             }
         }
     }

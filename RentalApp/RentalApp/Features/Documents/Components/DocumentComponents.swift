@@ -163,12 +163,8 @@ struct DocFileGridCard: View {
                 .padding(DS.Spacing.md)
                 .background(DS.Colors.surfaceRaised)
             }
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                    .strokeBorder(DS.Gradients.cardHairline, lineWidth: 1)
-            )
-            .dsShadow(DS.Shadows.soft)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .inkPanel(radius: 18)
         }
         .buttonStyle(DSPressStyle())
     }
@@ -224,12 +220,7 @@ struct DocFileListRow: View {
                     .foregroundStyle(DS.Colors.textTertiary)
             }
             .padding(DS.Spacing.md)
-            .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                    .strokeBorder(DS.Gradients.cardHairline, lineWidth: 1)
-            )
-            .dsShadow(DS.Shadows.soft)
+            .inkPanel(radius: 18)
         }
         .buttonStyle(DSPressStyle())
     }
@@ -313,17 +304,7 @@ struct DocFolderCard: View {
             }
             .padding(DS.Spacing.md)
             .frame(width: 118, alignment: .leading)
-            .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                    .strokeBorder(
-                        isSelected
-                            ? AnyShapeStyle(DS.Colors.brand.opacity(0.55))
-                            : AnyShapeStyle(DS.Gradients.cardHairline),
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
-            )
-            .dsShadow(isSelected ? DS.Shadows.glow(DS.Colors.brand, intensity: 0.2) : DS.Shadows.soft)
+            .inkPanel(radius: 18, lift: isSelected ? .hot : .soft)
             .scaleEffect(isSelected ? 1.03 : 1)
         }
         .buttonStyle(DSPressStyle())

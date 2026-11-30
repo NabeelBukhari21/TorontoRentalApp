@@ -64,15 +64,14 @@ struct DSTextField: View {
             }
             .padding(.horizontal, DS.Spacing.lg)
             .frame(height: 52)
-            .background(
-                RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                    .fill(DS.Colors.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                    .strokeBorder(borderColor, lineWidth: isFocused || hasError ? 1.5 : 1)
-            )
-            .dsShadow(isFocused ? DS.Shadows.glow(DS.Colors.brand, intensity: 0.15) : DS.Shadows.soft)
+            // An ink-edged field; its shadow turns cherry while you type in
+            // it, and the edge turns red for an error.
+            .inkPanel(radius: 14, lift: isFocused || hasError ? .hot : .soft, line: 2.5, drop: CGSize(width: 3, height: 4))
+            .overlay {
+                if hasError {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.Colors.danger, lineWidth: 2.5)
+                }
+            }
             .animation(DS.Motion.gentle, value: isFocused)
             .animation(DS.Motion.gentle, value: hasError)
 
@@ -83,12 +82,6 @@ struct DSTextField: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-    }
-
-    private var borderColor: Color {
-        if hasError { return DS.Colors.danger }
-        if isFocused { return DS.Colors.brand }
-        return DS.Colors.outline
     }
 }
 

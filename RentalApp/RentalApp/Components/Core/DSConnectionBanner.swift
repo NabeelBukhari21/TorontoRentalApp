@@ -80,9 +80,7 @@ struct DSConnectionBanner: View {
                 }
                 .padding(.horizontal, DS.Spacing.md + 2)
                 .padding(.vertical, DS.Spacing.sm + 2)
-                .background(DS.Colors.surfaceRaised, in: Capsule())
-                .overlay(Capsule().strokeBorder(tint.opacity(0.35), lineWidth: 1))
-                .dsShadow(DS.Shadows.soft)
+                .inkPanel(radius: 24, lift: .ink, line: 2.5, drop: CGSize(width: 3, height: 4))
                 .padding(.horizontal, DS.Spacing.lg)
                 .transition(.move(edge: .top).combined(with: .opacity))
             }

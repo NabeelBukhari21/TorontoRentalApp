@@ -65,8 +65,9 @@ struct MascotSpeechBubble: View {
         .padding(tailEdge, tail == .leading ? Self.tailWidth : Self.tailHeight * 0.7)
         .background {
             MascotBubbleShape(tail: tail, tailWidth: Self.tailWidth, tailHeight: Self.tailHeight)
-                .fill(DS.Colors.surfaceRaised)
-                .dsShadow(DS.Shadows.soft)
+                .fill(DS.Ink.paper)
+                .overlay(MascotBubbleShape(tail: tail, tailWidth: Self.tailWidth, tailHeight: Self.tailHeight)
+                    .stroke(DS.Ink.line, style: StrokeStyle(lineWidth: 2.5, lineJoin: .round)))
         }
         .overlay {
             MascotBubbleShape(tail: tail, tailWidth: Self.tailWidth, tailHeight: Self.tailHeight)

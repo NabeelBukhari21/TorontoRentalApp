@@ -83,9 +83,7 @@ struct BulkActionBar: View {
         }
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.vertical, DS.Spacing.md)
-        .background(DS.Colors.surfaceRaised, in: Capsule())
-        .overlay(Capsule().strokeBorder(DS.Gradients.cardHairline, lineWidth: 1))
-        .dsShadow(DS.Shadows.floating)
+        .inkPanel(radius: 28, lift: .ink)
         .padding(.horizontal, DS.Spacing.lg)
         .animation(DS.Motion.snappy, value: count)
     }

@@ -126,17 +126,7 @@ struct AIActionCard: View {
             }
         }
         .padding(DS.Spacing.md + 2)
-        .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                .strokeBorder(
-                    action.state == .accepted
-                        ? AnyShapeStyle(DS.Colors.brand.opacity(0.5))
-                        : AnyShapeStyle(DS.Gradients.cardHairline),
-                    lineWidth: 1
-                )
-        )
-        .dsShadow(DS.Shadows.soft)
+        .inkPanel(radius: 18, lift: action.state == .accepted ? .hot : .soft)
         .animation(DS.Motion.bouncy, value: action.state)
     }
 }

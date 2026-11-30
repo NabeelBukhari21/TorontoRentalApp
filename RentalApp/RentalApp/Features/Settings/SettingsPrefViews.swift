@@ -31,19 +31,7 @@ struct SettingsBillingPage: View {
 
                     Spacer()
 
-                    HStack(spacing: DS.Spacing.xs) {
-                        Image(systemName: "crown.fill")
-                            .font(DS.Typography.brandFixed(9, weight: .bold))
-                        Text("Premium")
-                            .font(DS.Typography.brandFixed(10.5, weight: .semibold))
-                    }
-                    .foregroundStyle(DS.Colors.onHighlight)
-                    .padding(.horizontal, DS.Spacing.sm)
-                    .padding(.vertical, 3)
-                    .background(
-                        DS.Gradients.highlight,
-                        in: Capsule()
-                    )
+                    InkChip(text: "Premium", symbol: "crown.fill", style: .gold)
                 }
 
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
@@ -74,21 +62,11 @@ struct SettingsBillingPage: View {
                             .foregroundStyle(DS.Colors.textOnBrand)
                     }
 
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(DS.Colors.textOnBrand.opacity(0.25))
-
-                            Capsule()
-                                .fill(
-                                    DS.Gradients.warm
-                                )
-                                .frame(
-                                    width: proxy.size.width
-                                        * (usageRevealed ? Double(viewModel.unitsUsed) / Double(viewModel.unitQuota) : 0)
-                                )
-                        }
-                    }
-                    .frame(height: 7)
+                    HPGauge(
+                        value: usageRevealed ? Double(viewModel.unitsUsed) / Double(max(viewModel.unitQuota, 1)) : 0,
+                        height: 16
+                    )
+                    .padding(.vertical, 2)
 
                     Text("AI features, unlimited team members, priority support included.")
                         .font(DS.Typography.brandFixed(11, weight: .medium))

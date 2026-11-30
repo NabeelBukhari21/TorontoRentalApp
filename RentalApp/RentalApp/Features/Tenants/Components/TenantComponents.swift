@@ -74,25 +74,7 @@ struct TenantRow: View {
                     .foregroundStyle(DS.Colors.textTertiary)
             }
             .padding(DS.Spacing.lg)
-            .background(DS.Colors.surfaceRaised,
-                in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                    .strokeBorder(
-                        tenant.isPremium
-                            ? AnyShapeStyle(
-                                LinearGradient(
-                                    colors: [DS.Colors.brand.opacity(0.55), DS.Colors.brand.opacity(0.08)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                              )
-                            : AnyShapeStyle(DS.Gradients.cardHairline),
-                        lineWidth: 1
-                    )
-            )
-            .dsShadow(DS.Shadows.soft)
+            .inkPanel(radius: 18, lift: tenant.isPremium ? .hot : .soft)
         }
         .buttonStyle(DSPressStyle())
     }

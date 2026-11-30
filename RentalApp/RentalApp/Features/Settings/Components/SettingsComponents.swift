@@ -263,11 +263,14 @@ struct SettingsSaveButton: View {
             .foregroundStyle(isSaved ? DS.Colors.textOnAccent : DS.Colors.textOnBrand)
             .frame(maxWidth: .infinity)
             .frame(height: 52)
-            .background(
-                isSaved ? AnyShapeStyle(DS.Gradients.success) : AnyShapeStyle(DS.Gradients.brand),
-                in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-            )
-            .dsShadow(DS.Shadows.glow(isSaved ? DS.Colors.accentMint : DS.Colors.brand, intensity: 0.35))
+            .inkPanel(radius: 18, lift: .ink, fill: isSaved ? DS.Colors.accentMint : DS.Colors.brand, drop: CGSize(width: 3, height: 4))
+            .overlay(alignment: .topTrailing) {
+                if isSaved {
+                    SFXText(text: "SAVED!", size: 18, fill: DS.Ink.gold, tilt: 10)
+                        .offset(x: -6, y: -14)
+                        .transition(.scale(scale: 0.3).combined(with: .opacity))
+                }
+            }
         }
         .buttonStyle(DSPressStyle())
         .animation(DS.Motion.bouncy, value: isSaved)

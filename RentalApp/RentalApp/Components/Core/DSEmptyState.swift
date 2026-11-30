@@ -29,9 +29,9 @@ struct DSEmptyState: View {
                     .font(DS.Typography.brandFixed(16, weight: .semibold))
                     .foregroundStyle(DS.Colors.textOnBrand)
                     .frame(width: 38, height: 38)
-                    .background(DS.Gradients.brand, in: Circle())
-                    .overlay(Circle().strokeBorder(DS.Colors.surfaceRaised, lineWidth: 3))
-                    .dsShadow(DS.Shadows.glow(DS.Colors.brand, intensity: 0.3))
+                    .background(DS.Colors.brand, in: Circle())
+                    .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+                    .background(Circle().fill(DS.Ink.line).offset(x: 2, y: 3))
                     .offset(x: -8, y: -10)
                     .accessibilityHidden(true)
             }

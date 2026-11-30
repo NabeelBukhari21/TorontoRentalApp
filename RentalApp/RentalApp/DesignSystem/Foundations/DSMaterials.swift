@@ -61,9 +61,11 @@ extension View {
 
 // MARK: - Hero Surface
 
-/// A gradient card for flagship moments — the revenue card, lease cards,
-/// the AI panel, billing. Text on it uses `textOnBrand` by default; pass a
-/// different gradient for warm/fresh variants and use `textOnAccent` there.
+/// A hero card for flagship moments: the lease card, the AI panel,
+/// billing, a repair's AI analysis. Drawn as a manga panel: flat cherry,
+/// a halftone corner, an ink edge and a hard ink shadow. Text on it uses
+/// `textOnBrand`. (`gradient` and `glow` are kept for source
+/// compatibility; the manga look doesn't use them.)
 struct DSHeroSurfaceModifier: ViewModifier {
 
     var cornerRadius: CGFloat = DS.Radius.xl
@@ -71,16 +73,20 @@ struct DSHeroSurfaceModifier: ViewModifier {
     var glow: Color = DS.Colors.brand
 
     func body(content: Content) -> some View {
-        content
-            .background(
-                gradient,
-                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(DS.Gradients.heroHairline, lineWidth: 1)
-            )
-            .dsShadow(DS.Shadows.glow(glow, intensity: 0.28))
+        let radius = min(cornerRadius, 22)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return content
+            .background {
+                ZStack(alignment: .topTrailing) {
+                    shape.fill(DS.Colors.brand)
+                    Screentone(color: DS.Ink.cherryLight.opacity(0.55), spacing: 7, dot: 1.4)
+                        .frame(width: 150, height: 110)
+                        .mask(RadialGradient(colors: [.black, .clear], center: .topTrailing, startRadius: 10, endRadius: 140))
+                }
+                .clipShape(shape)
+            }
+            .overlay(shape.strokeBorder(DS.Ink.line, lineWidth: 3))
+            .background(shape.fill(DS.Ink.line).offset(x: 5, y: 6))
     }
 }
 

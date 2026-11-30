@@ -146,9 +146,8 @@ struct ChatAttachmentView: View {
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                    .strokeBorder(DS.Colors.highlightLine, lineWidth: 1)
+                    .strokeBorder(DS.Ink.line, lineWidth: 2.5)
             )
-            .dsShadow(DS.Shadows.soft)
 
         case .document(let name, let size):
             HStack(spacing: DS.Spacing.sm) {
