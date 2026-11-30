@@ -99,19 +99,7 @@ struct TenantLeaseCard: View {
                 Spacer()
 
                 if tenant.isPremium {
-                    HStack(spacing: DS.Spacing.xs) {
-                        Image(systemName: "crown.fill")
-                            .font(DS.Typography.brandFixed(9, weight: .bold))
-                        Text("Premium")
-                            .font(DS.Typography.brandFixed(10.5, weight: .semibold))
-                    }
-                    .foregroundStyle(DS.Colors.onHighlight)
-                    .padding(.horizontal, DS.Spacing.sm)
-                    .padding(.vertical, 3)
-                    .background(
-                        DS.Gradients.highlight,
-                        in: Capsule()
-                    )
+                    InkChip(text: "Premium", symbol: "crown.fill", style: .gold)
                 }
             }
 
@@ -128,18 +116,8 @@ struct TenantLeaseCard: View {
 
             // Term progress.
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(DS.Colors.textOnBrand.opacity(0.25))
-
-                        Capsule()
-                            .fill(
-                                DS.Gradients.warm
-                            )
-                            .frame(width: proxy.size.width * (barVisible ? tenant.leaseProgress : 0))
-                    }
-                }
-                .frame(height: 6)
+                HPGauge(value: barVisible ? tenant.leaseProgress : 0, height: 16)
+                    .accessibilityLabel("Lease elapsed")
 
                 HStack {
                     termLabel(tenant.leaseStart, alignment: .leading)

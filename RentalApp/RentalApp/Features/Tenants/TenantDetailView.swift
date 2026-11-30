@@ -213,9 +213,10 @@ struct TenantDetailView: View {
                 Image(systemName: icon)
                     .font(DS.Typography.brandFixed(16, weight: .semibold))
                     .foregroundStyle(DS.Colors.brandInk)
-                    .frame(width: 44, height: 44)
-                    .background(DS.Colors.brand.opacity(0.12), in: Circle())
-                    .overlay(Circle().strokeBorder(DS.Colors.brand.opacity(0.25), lineWidth: 1))
+                    .frame(width: 46, height: 46)
+                    .background(DS.Ink.paper, in: Circle())
+                    .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+                    .background(Circle().fill(DS.Ink.line).offset(x: 2, y: 3))
 
                 Text(label)
                     .font(DS.Typography.brandFixed(11, weight: .semibold))

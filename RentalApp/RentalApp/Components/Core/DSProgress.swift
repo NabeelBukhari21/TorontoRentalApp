@@ -31,6 +31,8 @@ struct DSProgressBar: View {
             }
         }
         .frame(height: height)
+        .clipShape(Capsule())
+        .overlay(Capsule().strokeBorder(DS.Ink.line, lineWidth: height >= 6 ? 1.5 : 1))
         .onAppear {
             withAnimation(DS.Motion.entrance.delay(0.1)) {
                 animatedValue = value

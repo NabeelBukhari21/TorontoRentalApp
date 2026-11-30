@@ -116,6 +116,9 @@ struct RootNavigationView: View {
                 .navigationDestination(for: AppRoute.self) { route in
                     RouteDestinationView(route: route)
                         .zoomDestination(for: route)
+                        // The bar is solid paper (BrandNavigationBar); the
+                        // soft edge fade would only wash out its title.
+                        .scrollEdgeEffectHidden(true, for: .top)
                         .reportsScroll(to: usesPawBar ? tabBar : nil)
                         .toolbar(usesPawBar ? .hidden : .automatic, for: .tabBar)
                         .safeAreaPadding(.bottom, pawBarRoom)

@@ -27,12 +27,15 @@ struct DSBadge: View {
                     .font(DS.Typography.brandFixed(10, weight: .bold))
             }
             Text(text)
-                .font(DS.Typography.caption)
+                .font(DS.Typography.brand(.caption, weight: .bold))
         }
         .foregroundStyle(accent?.ink ?? kind.color)
         .padding(.horizontal, DS.Spacing.sm + 2)
         .padding(.vertical, DS.Spacing.xs + 1)
+        // A manga label: its tint inside an ink outline.
         .background(accent?.tint ?? kind.tint, in: Capsule())
+        .background(DS.Ink.paper, in: Capsule())
+        .overlay(Capsule().strokeBorder(DS.Ink.line, lineWidth: 1.5))
     }
 }
 

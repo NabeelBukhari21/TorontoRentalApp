@@ -2,18 +2,29 @@
 //  BrandNavigationBar.swift
 //  RentalApp (Purrperty)
 //
-//  Design System — Navigation titles in Fredoka, the brand face, so a
-//  pushed screen's "Rent" or "Settings" matches the manga pages. Only the
-//  title fonts change; the bar's own (glass) appearance is left alone.
+//  Design System — The navigation bar as the top of a manga panel: solid
+//  paper (content no longer blurs through it), Fredoka titles in ink, and
+//  a thin ink rule along its bottom edge. Set once, app-wide.
 //
 
+import SwiftUI
 import UIKit
 
 enum BrandNavigationBar {
     static func install() {
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = UIColor(DS.Ink.paper)
+        appearance.shadowColor = UIColor(DS.Ink.line).withAlphaComponent(0.85)
+        let ink = UIColor(DS.Ink.line)
+        appearance.largeTitleTextAttributes = [.font: fredoka(size: 34, weight: .bold, style: .largeTitle), .foregroundColor: ink]
+        appearance.titleTextAttributes = [.font: fredoka(size: 17, weight: .semibold, style: .headline), .foregroundColor: ink]
+
         let bar = UINavigationBar.appearance()
-        bar.largeTitleTextAttributes = [.font: fredoka(size: 34, weight: .bold, style: .largeTitle)]
-        bar.titleTextAttributes = [.font: fredoka(size: 17, weight: .semibold, style: .headline)]
+        bar.standardAppearance = appearance
+        bar.scrollEdgeAppearance = appearance
+        bar.compactAppearance = appearance
+        bar.compactScrollEdgeAppearance = appearance
     }
 
     /// Fredoka at a weight, scaled with Dynamic Type; the system font if
