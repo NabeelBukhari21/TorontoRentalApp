@@ -28,6 +28,8 @@ enum PropertyNavigation {
             PropertyDetailView(propertyID: propertyID)
         case .unitDetail(let unitID):
             UnitDetailView(unitID: unitID)
+        case .homeGuide(let propertyID, let unitID):
+            HomeGuideEditorView(propertyID: propertyID, unitID: unitID, container: .shared)
         case .units:
             NavigationComingSoonView(route: route)
         default:

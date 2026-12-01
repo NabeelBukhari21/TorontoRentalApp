@@ -115,6 +115,7 @@ struct UnitDetailView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
                 summary(detail).dsEntrance(index: 0)
+                guideLink(detail).dsEntrance(index: 1)
                 tenantPanel(unit).dsEntrance(index: 1)
                 repairs.dsEntrance(index: 2)
             }
@@ -174,6 +175,30 @@ struct UnitDetailView: View {
         return items
     }
 
+    // MARK: Home Guide
+
+    private func guideLink(_ detail: UnitDetail) -> some View {
+        InkLinkCard(value: AppRoute.homeGuide(propertyID: detail.propertyID, unitID: detail.unit.id)) {
+            HStack(spacing: DS.Spacing.md) {
+                Image(systemName: "book.pages.fill")
+                    .font(DS.Typography.brandFixed(16, weight: .bold))
+                    .foregroundStyle(DS.Colors.textOnBrand)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(DS.Colors.brand))
+                    .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Home Guide")
+                        .font(DS.Typography.brand(.headline, weight: .bold))
+                        .foregroundStyle(DS.Ink.line)
+                    Text("Wi-Fi, garbage day, who to call. Purr answers tenants from it.")
+                        .font(DS.Typography.brand(.caption, weight: .medium))
+                        .foregroundStyle(DS.Colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
     // MARK: Tenant
 
     @ViewBuilder
@@ -194,9 +219,12 @@ struct UnitDetailView: View {
                     Spacer(minLength: 0)
                 }
                 if let tenantID = unit.tenantID {
-                    InkLinkRow(value: AppRoute.tenantDetail(tenantID: tenantID)) { row }
+                    InkLinkCard(value: AppRoute.tenantDetail(tenantID: tenantID)) { row }
                 } else {
-                    row.inkRow()
+                    row
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .inkPanel(radius: 18, lift: .soft)
                 }
             } else {
                 MascotGuide(
@@ -224,7 +252,7 @@ struct UnitDetailView: View {
                     .foregroundStyle(DS.Colors.textSecondary)
             }
             ForEach(viewModel.openRequests + viewModel.closedRequests) { ticket in
-                InkLinkRow(value: AppRoute.maintenanceDetail(requestID: ticket.id),
+                InkLinkCard(value: AppRoute.maintenanceDetail(requestID: ticket.id),
                            lift: ticket.status == .done ? .flat : .soft) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(ticket.title)

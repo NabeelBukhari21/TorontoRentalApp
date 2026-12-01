@@ -57,3 +57,101 @@ struct SharedLink: Hashable, Sendable {
     /// link works for someone else.
     let isLive: Bool
 }
+
+// MARK: - Home Guide
+
+/// The guide for a building and its units, and the questions tenants ask.
+@MainActor
+protocol HomeGuideRepositoryProtocol: AnyObject {
+    /// The building's shared entries, plus one unit's when `unitID` is set.
+    func guide(propertyID: String, unitID: String?) async throws -> HomeGuide
+    /// Creates or updates an entry (staff).
+    func save(_ draft: HomeGuideEntryDraft) async throws -> Domain.HomeGuideEntry
+    func deleteEntry(id: String) async throws
+    /// Questions the guide couldn't answer, newest first (staff). All
+    /// properties when `propertyID` is nil.
+    func openQuestions(propertyID: String?) async throws -> [Domain.HomeGuideQuestion]
+    func setStatus(_ status: Domain.HomeGuideQuestion.Status, forQuestion id: String) async throws
+    /// Records a question about the unit the tenant lives in now.
+    func ask(_ question: String, unitID: String, answeredBy entryID: String?) async throws
+}
+
+/// The server's answer to a question the phone couldn't answer from the
+/// guide. Only on the live backend: the demo has no AI to ask.
+@MainActor
+protocol HomeGuideRemoteAnswering: AnyObject {
+    /// The server records the question itself.
+    func answer(_ question: String, unitID: String) async throws -> HomeGuideRemoteAnswer
+}
+
+struct HomeGuideRemoteAnswer: Sendable, Decodable {
+    let found: Bool
+    let answer: String?
+    let entryID: String?
+
+    enum CodingKeys: String, CodingKey {
+        case found, answer
+        case entryID = "entry_id"
+    }
+}
+
+/// A building's guide, with one unit's entries when asked for a unit.
+struct HomeGuide: Sendable {
+    let propertyID: String
+    let unitID: String?
+    let entries: [Domain.HomeGuideEntry]
+
+    var isEmpty: Bool { entries.isEmpty }
+
+    /// Sections in reading order, each with its entries.
+    var sections: [(section: Domain.HomeGuideEntry.Section, entries: [Domain.HomeGuideEntry])] {
+        Domain.HomeGuideEntry.Section.ordered.compactMap { section in
+            let inSection = entries
+                .filter { $0.section == section || (section == .other && $0.section == .unknown) }
+                .sorted { ($0.isShared ? 0 : 1, $0.position, $0.title) < ($1.isShared ? 0 : 1, $1.position, $1.title) }
+            return inSection.isEmpty ? nil : (section, inSection)
+        }
+    }
+
+    func entry(id: String) -> Domain.HomeGuideEntry? {
+        entries.first { $0.id.description == id }
+    }
+}
+
+/// What a landlord writes for one entry.
+struct HomeGuideEntryDraft: Sendable, Equatable {
+    var id: String?
+    let propertyID: String
+    /// Nil: the whole building.
+    var unitID: String?
+    var section: Domain.HomeGuideEntry.Section = .other
+    var title: String = ""
+    var body: String = ""
+    var isPrivate: Bool = false
+
+    var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var trimmedBody: String { body.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Plain-language problem, or nil when it can be saved.
+    var problem: String? {
+        if trimmedTitle.isEmpty { return "Give it a title." }
+        if trimmedTitle.count > 120 { return "Keep the title under 120 characters." }
+        if trimmedBody.count > 4_000 { return "Keep it under 4,000 characters." }
+        return nil
+    }
+
+    init(propertyID: String, unitID: String?) {
+        self.propertyID = propertyID
+        self.unitID = unitID
+    }
+
+    init(editing entry: Domain.HomeGuideEntry) {
+        id = entry.id.description
+        propertyID = entry.propertyID.description
+        unitID = entry.unitID?.description
+        section = entry.section == .unknown ? .other : entry.section
+        title = entry.title
+        body = entry.body
+        isPrivate = entry.isPrivate
+    }
+}

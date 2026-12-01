@@ -102,7 +102,7 @@ function buildPayload(note: NotificationRow) {
     aps: {
       alert: { title: note.title, body: note.body },
       sound: isCritical ? "default" : undefined,
-      badge: undefined, // set per-device below
+      badge: undefined as number | undefined, // set per-device below
       "thread-id": note.group_key ?? note.category,
       category: note.category,
       // `time-sensitive` pierces Focus modes; anything lower waits its turn.

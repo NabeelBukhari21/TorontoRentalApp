@@ -23,12 +23,23 @@ struct LifecycleServices {
 
     let partners: PartnerRepositoryProtocol
     let publicLinks: PublicLinkServiceProtocol
+    let homeGuide: HomeGuideRepositoryProtocol
+    /// Purr's AI answers, from the server. Nil on the demo backend.
+    let homeGuideRemote: HomeGuideRemoteAnswering?
+
+    /// How Purr answers a tenant: emergencies, then the guide on the phone,
+    /// then the server.
+    func homeGuideAnswerer() -> HomeGuideAnswerer {
+        HomeGuideAnswerer(repository: homeGuide, remote: homeGuideRemote)
+    }
 
     /// The demo backend: seeded data, edits kept per workspace.
     static func inMemory() -> LifecycleServices {
         LifecycleServices(
             partners: InMemoryPartnerRepository(),
-            publicLinks: InMemoryPublicLinkService()
+            publicLinks: InMemoryPublicLinkService(),
+            homeGuide: InMemoryHomeGuideRepository(),
+            homeGuideRemote: nil
         )
     }
 
@@ -39,7 +50,9 @@ struct LifecycleServices {
             publicLinks: SupabasePublicLinkService(
                 client: client,
                 pagesURL: SupabasePublicLinkService.configuredPagesURL()
-            )
+            ),
+            homeGuide: SupabaseHomeGuideRepository(client: client),
+            homeGuideRemote: SupabaseHomeGuideAnswerer(client: client)
         )
     }
 }

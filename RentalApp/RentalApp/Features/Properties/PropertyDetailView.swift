@@ -64,6 +64,7 @@ struct PropertyDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.toasts) private var toasts
     @Environment(\.container) private var container
+    @Environment(AppRouter.self) private var router
     @State private var viewModel: PropertyDetailViewModel
     @State private var showsEditSheet = false
     @State private var pendingConfirmation: DSConfirmation?
@@ -180,6 +181,9 @@ struct PropertyDetailView: View {
                 Spacer()
                 Menu {
                     Button("Edit Property", systemImage: "pencil") { showsEditSheet = true }
+                    Button("Home Guide", systemImage: "book.pages") {
+                        router.push(.homeGuide(propertyID: property.id, unitID: nil))
+                    }
                     Button("Archive", systemImage: "archivebox") { archive(property) }
                     Divider()
                     Button("Delete Property", systemImage: "trash", role: .destructive) { confirmDelete(property) }

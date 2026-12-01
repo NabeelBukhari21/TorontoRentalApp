@@ -484,6 +484,31 @@ struct InkLinkRow<Value: Hashable, Content: View>: View {
     }
 }
 
+/// `InkLinkRow` for a ScrollView, where there is no List row to tap: the
+/// whole card is the link. (InkLinkRow's hidden link only works in Lists.)
+struct InkLinkCard<Value: Hashable, Content: View>: View {
+    let value: Value
+    var lift: InkLift = .soft
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        NavigationLink(value: value) {
+            HStack(spacing: 10) {
+                content()
+                Image(systemName: "chevron.forward")
+                    .font(DS.Typography.brandFixed(13, weight: .bold))
+                    .foregroundStyle(DS.Colors.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .inkPanel(radius: 18, lift: lift)
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(DSPressStyle(scale: 0.98))
+    }
+}
+
 /// The ink edge behind one row of a system Form section.
 private struct InkFormRowBackground: View {
     var body: some View {

@@ -12,7 +12,7 @@ import SwiftUI
 struct TenantPortalView: View {
 
     enum PortalTab: Hashable {
-        case home, requests, payments, messages
+        case home, requests, guide, payments, messages
     }
 
     @State private var viewModel: TenantPortalViewModel
@@ -84,6 +84,18 @@ struct TenantPortalView: View {
             Tab("Requests", systemImage: AppSymbol.maintenance.rawValue, value: .requests) {
                 NavigationStack {
                     TenantRequestsView(viewModel: viewModel, onReportProblem: reportProblem)
+                }
+            }
+            Tab("Guide", systemImage: "book.pages.fill", value: .guide) {
+                NavigationStack {
+                    if let location = viewModel.requestLocation {
+                        TenantGuideView(location: location, container: container) {
+                            selectedTab = .messages
+                        }
+                    } else {
+                        DSEmptyState(icon: "book.pages", title: "No home yet",
+                                     message: "Your guide appears once your lease starts.", mood: .help)
+                    }
                 }
             }
             Tab("Payments", systemImage: AppSymbol.rent.rawValue, value: .payments) {

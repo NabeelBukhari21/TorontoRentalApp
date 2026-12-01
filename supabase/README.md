@@ -27,6 +27,7 @@ supabase db push
 | `20260724000500_trend_rpcs.sql` | Occupancy and revenue chart functions |
 | …every later file, in date order | Write path, AI, realtime, search, notifications, NSF fee |
 | `20261201000100_partners_and_public_links.sql` | Round 2 foundations: partner connections, share links |
+| `20261202000100_home_guide.sql` | Home Guide entries and tenant questions (current tenants only) |
 
 Enum values are copied from the `rawValue` of the Swift `Domain` enums. **If you change one, change both** — a mismatch decodes silently to `.unknown` rather than failing loudly.
 
@@ -95,7 +96,12 @@ Round 2 (docs/FEATURES_PLAN.md) adds features for people without the app
 
 ```bash
 supabase functions deploy public-pages --no-verify-jwt   # callers are anonymous; the link token is the credential
+supabase functions deploy home-guide-answer              # tenants ask Purr; uses the AI keys set for ai-complete
 ```
+
+`home-guide-answer` reads `PURRPERTY_AI_VENDOR` (`anthropic`, `openai` or
+`gemini`; default `anthropic`). It never sends private guide entries to a
+provider, and the landlord's AI budget applies.
 
 Provider keys are function secrets (`supabase secrets set …`), never app
 settings. Each step lists the ones it needs.

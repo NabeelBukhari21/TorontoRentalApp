@@ -62,6 +62,9 @@ enum AppRoute: Hashable, Codable {
     case propertyDetail(propertyID: String)
     case units(propertyID: String)
     case unitDetail(unitID: String)
+    /// A building's Home Guide, or one unit's (its own entries plus the
+    /// building's) when `unitID` is set.
+    case homeGuide(propertyID: String, unitID: String?)
     case tenants
     case tenantDetail(tenantID: String)
     case rentCollection
@@ -80,6 +83,7 @@ enum AppRoute: Hashable, Codable {
         case .propertyDetail: "Property Details"
         case .units: "Units"
         case .unitDetail: "Unit"
+        case .homeGuide: "Home Guide"
         case .tenants: "Tenants"
         case .tenantDetail: "Tenant"
         case .rentCollection: "Rent"
@@ -99,6 +103,7 @@ enum AppRoute: Hashable, Codable {
         case .assistant, .askCopilot: AppSymbol.assistant.rawValue
         case .propertyDetail: DS.Icons.properties
         case .units, .unitDetail: DS.Icons.unit
+        case .homeGuide: "book.pages.fill"
         case .tenants: DS.Icons.tenants
         case .tenantDetail: DS.Icons.tenant
         case .rentCollection, .tenantLedger: AppSymbol.rent.rawValue
