@@ -65,6 +65,8 @@ enum AppRoute: Hashable, Codable {
     /// A building's Home Guide, or one unit's (its own entries plus the
     /// building's) when `unitID` is set.
     case homeGuide(propertyID: String, unitID: String?)
+    /// A move-in or move-out condition report.
+    case conditionReport(reportID: String)
     case tenants
     case tenantDetail(tenantID: String)
     case rentCollection
@@ -84,6 +86,7 @@ enum AppRoute: Hashable, Codable {
         case .units: "Units"
         case .unitDetail: "Unit"
         case .homeGuide: "Home Guide"
+        case .conditionReport: "Condition Report"
         case .tenants: "Tenants"
         case .tenantDetail: "Tenant"
         case .rentCollection: "Rent"
@@ -104,6 +107,7 @@ enum AppRoute: Hashable, Codable {
         case .propertyDetail: DS.Icons.properties
         case .units, .unitDetail: DS.Icons.unit
         case .homeGuide: "book.pages.fill"
+        case .conditionReport: "checklist"
         case .tenants: DS.Icons.tenants
         case .tenantDetail: DS.Icons.tenant
         case .rentCollection, .tenantLedger: AppSymbol.rent.rawValue

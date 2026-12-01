@@ -14,6 +14,9 @@ struct TenantHomeView: View {
     @Binding var selectedTab: TenantPortalView.PortalTab
     let onReportProblem: () -> Void
 
+    @State private var openReport: Domain.Inspection?
+    @Environment(\.container) private var container
+
     var body: some View {
         List {
             if let ledger = viewModel.ledger {
@@ -23,6 +26,9 @@ struct TenantHomeView: View {
                 howToPaySection(account.landlord)
             }
             requestsSection
+            if !viewModel.conditionReports.isEmpty {
+                TenantConditionReportsSection(reports: viewModel.conditionReports) { openReport = $0 }
+            }
             if let lease = viewModel.lease {
                 leaseSection(lease)
             }
@@ -35,6 +41,11 @@ struct TenantHomeView: View {
         .navigationTitle("Hi, \(viewModel.firstName)")
         .navigationSubtitle(viewModel.lease.map { "\($0.unitName) · \($0.propertyName)" } ?? "")
         .refreshable { await viewModel.load() }
+        .sheet(item: $openReport, onDismiss: { Task { await viewModel.loadConditionReports() } }) { report in
+            NavigationStack {
+                TenantConditionReportView(reportID: report.id.description, container: container)
+            }
+        }
     }
 
     // MARK: Rent

@@ -78,13 +78,16 @@ struct InkBannerCard<Content: View, Trailing: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // A Spacer, not a flexible trailing frame: with no trailing view
+            // the frame collapses and the title would sit centred.
             HStack(spacing: 8) {
                 Text(title.uppercased())
                     .kerning(1.3)
+                Spacer(minLength: 0)
                 trailing()
                     .kerning(0.5)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .font(DS.Typography.brand(.footnote, weight: .semibold))
             .foregroundStyle(DS.Ink.onBanner)
             .padding(.horizontal, 14)

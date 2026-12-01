@@ -28,6 +28,7 @@ supabase db push
 | …every later file, in date order | Write path, AI, realtime, search, notifications, NSF fee |
 | `20261201000100_partners_and_public_links.sql` | Round 2 foundations: partner connections, share links |
 | `20261202000100_home_guide.sql` | Home Guide entries and tenant questions (current tenants only) |
+| `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
 
 Enum values are copied from the `rawValue` of the Swift `Domain` enums. **If you change one, change both** — a mismatch decodes silently to `.unknown` rather than failing loudly.
 

@@ -155,3 +155,29 @@ struct HomeGuideEntryDraft: Sendable, Equatable {
         isPrivate = entry.isPrivate
     }
 }
+
+// MARK: - Condition reports
+
+/// Move-in and move-out reports: room by room, signed by both sides.
+@MainActor
+protocol ConditionReportRepositoryProtocol: AnyObject {
+    /// A unit's move-in and move-out reports, newest first (staff).
+    func reports(unitID: String) async throws -> [Domain.Inspection]
+    func report(id: String) async throws -> Domain.Inspection
+    /// Starts a report from the unit's layout. A move-out report is
+    /// compared with the lease's latest move-in report, if there is one.
+    func start(_ kind: Domain.Inspection.Kind, unitID: String) async throws -> Domain.Inspection
+    /// Saves the findings (refused once the tenant has signed).
+    func save(findings: [Domain.Inspection.Finding], summary: String?, reportID: String) async throws -> Domain.Inspection
+    func addPhoto(_ jpeg: Data, findingID: UUID, reportID: String) async throws -> Domain.Attachment
+    /// Somewhere a stored file can be shown from: a local file, or a
+    /// short-lived signed URL.
+    func fileURL(path: String) async throws -> URL
+    /// Ready for the tenant: they can see it and sign.
+    func sendToTenant(reportID: String) async throws -> Domain.Inspection
+    func signAsStaff(reportID: String, name: String, signaturePNG: Data) async throws -> Domain.Inspection
+    /// Reports on the signed-in tenant's leases (`tenantID` is for the demo;
+    /// the server uses the session).
+    func tenantReports(tenantID: String) async throws -> [Domain.Inspection]
+    func signAsTenant(reportID: String, name: String, comments: String?, signaturePNG: Data) async throws -> Domain.Inspection
+}

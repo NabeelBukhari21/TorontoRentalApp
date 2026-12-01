@@ -485,9 +485,27 @@ extension Domain {
         /// Signed report, once generated.
         var reportDocumentID: Identifier<Document>?
 
+        // Sign-off (condition reports). Once the tenant signs, the server
+        // freezes the findings and keeps their hash.
+        /// The move-in report a move-out report is compared with.
+        var comparedToID: Identifier<Inspection>?
+        var staffSignedAt: Date?
+        var staffSignerName: String?
+        var staffSignaturePath: String?
+        var tenantSignedAt: Date?
+        var tenantSignerName: String?
+        var tenantSignaturePath: String?
+        var tenantComments: String?
+        var signedFindingsHash: String?
+
         let createdAt: Date
         var updatedAt: Date
         var deletedAt: Date?
+
+        /// The tenant has signed: findings can't change any more.
+        var isLockedForEdits: Bool { tenantSignedAt != nil }
+        var isFullySigned: Bool { tenantSignedAt != nil && staffSignedAt != nil }
+        var isConditionReport: Bool { kind == .moveIn || kind == .moveOut }
 
         init(
             id: Identifier<Inspection> = .init(),
@@ -504,10 +522,12 @@ extension Domain {
             photos: [Attachment] = [],
             summary: String? = nil,
             reportDocumentID: Identifier<Document>? = nil,
+            comparedToID: Identifier<Inspection>? = nil,
             createdAt: Date = .now,
             updatedAt: Date = .now,
             deletedAt: Date? = nil
         ) {
+            self.comparedToID = comparedToID
             self.id = id
             self.organizationID = organizationID
             self.propertyID = propertyID
@@ -560,6 +580,10 @@ extension Domain {
             var id: UUID
             /// e.g. "Kitchen — under sink".
             var area: String
+            /// Condition reports: the room and the item in it, which is
+            /// how a move-out item finds its move-in match.
+            var room: String?
+            var item: String?
             var severity: Severity
             var notes: String?
             var photos: [Attachment]
@@ -569,6 +593,8 @@ extension Domain {
             init(
                 id: UUID = UUID(),
                 area: String,
+                room: String? = nil,
+                item: String? = nil,
                 severity: Severity = .ok,
                 notes: String? = nil,
                 photos: [Attachment] = [],
@@ -576,14 +602,21 @@ extension Domain {
             ) {
                 self.id = id
                 self.area = area
+                self.room = room
+                self.item = item
                 self.severity = severity
                 self.notes = notes
                 self.photos = photos
                 self.raisedRequestID = raisedRequestID
             }
 
+            /// Matches the same item across two reports.
+            var matchKey: String {
+                "\(room ?? area)|\(item ?? "")".lowercased()
+            }
+
             enum CodingKeys: String, CodingKey {
-                case id, area, severity, notes, photos
+                case id, area, room, item, severity, notes, photos
                 case raisedRequestID = "raised_request_id"
             }
         }
@@ -603,6 +636,15 @@ extension Domain {
             case scheduledFor = "scheduled_for"
             case completedAt = "completed_at"
             case reportDocumentID = "report_document_id"
+            case comparedToID = "compared_to_id"
+            case staffSignedAt = "staff_signed_at"
+            case staffSignerName = "staff_signer_name"
+            case staffSignaturePath = "staff_signature_path"
+            case tenantSignedAt = "tenant_signed_at"
+            case tenantSignerName = "tenant_signer_name"
+            case tenantSignaturePath = "tenant_signature_path"
+            case tenantComments = "tenant_comments"
+            case signedFindingsHash = "signed_findings_hash"
             case createdAt = "created_at"
             case updatedAt = "updated_at"
             case deletedAt = "deleted_at"

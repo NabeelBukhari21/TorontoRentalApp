@@ -18,15 +18,35 @@ final class UnitDetailViewModel {
 
     private let properties: PropertyRepositoryProtocol
     private let maintenance: MaintenanceRepositoryProtocol
+    private let conditionReports: ConditionReportRepositoryProtocol
     let unitID: String
 
     private(set) var state: LoadState<UnitDetail> = .idle
     private(set) var requests: [MaintenanceTicket] = []
+    private(set) var reports: [Domain.Inspection] = []
+    private(set) var isStartingReport = false
+    var reportError: String?
 
-    init(unitID: String, properties: PropertyRepositoryProtocol, maintenance: MaintenanceRepositoryProtocol) {
+    init(unitID: String, properties: PropertyRepositoryProtocol, maintenance: MaintenanceRepositoryProtocol,
+         conditionReports: ConditionReportRepositoryProtocol) {
         self.unitID = unitID
         self.properties = properties
         self.maintenance = maintenance
+        self.conditionReports = conditionReports
+    }
+
+    /// Starts a report and returns its id, to open it.
+    func startReport(_ kind: Domain.Inspection.Kind) async -> String? {
+        isStartingReport = true
+        defer { isStartingReport = false }
+        do {
+            let report = try await conditionReports.start(kind, unitID: unitID)
+            reports.insert(report, at: 0)
+            return report.id.description
+        } catch {
+            reportError = (error as? AppError)?.errorDescription ?? "That report didn't start. Try again."
+            return nil
+        }
     }
 
     var detail: UnitDetail? { state.value }
@@ -45,6 +65,7 @@ final class UnitDetailViewModel {
                 page: PageRequest(page: 0, size: 100)
             )
             requests = try await maintenance.tickets(matching: query, forceRefresh: false).items
+            reports = (try? await conditionReports.reports(unitID: unitID)) ?? reports
         } catch is CancellationError {
             // The screen went away mid-load; the next appearance tries again.
         } catch {
@@ -63,12 +84,14 @@ struct UnitDetailView: View {
     @State private var viewModel: UnitDetailViewModel
     @State private var isEditing = false
     @Environment(\.container) private var container
+    @Environment(AppRouter.self) private var router
 
     init(unitID: String, container: AppContainer = .shared) {
         _viewModel = State(initialValue: UnitDetailViewModel(
             unitID: unitID,
             properties: container.properties,
-            maintenance: container.maintenance
+            maintenance: container.maintenance,
+            conditionReports: container.lifecycle.conditionReports
         ))
     }
 
@@ -117,6 +140,7 @@ struct UnitDetailView: View {
                 summary(detail).dsEntrance(index: 0)
                 guideLink(detail).dsEntrance(index: 1)
                 tenantPanel(unit).dsEntrance(index: 1)
+                conditionReports.dsEntrance(index: 2)
                 repairs.dsEntrance(index: 2)
             }
             .padding(DS.Spacing.lg)
@@ -236,6 +260,58 @@ struct UnitDetailView: View {
         }
     }
 
+    // MARK: Condition reports
+
+    private var conditionReports: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            sectionTitle("Condition reports")
+            ForEach(viewModel.reports.prefix(4)) { report in
+                InkLinkCard(value: AppRoute.conditionReport(reportID: report.id.description),
+                            lift: report.isFullySigned ? .flat : .soft) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(report.kind == .moveOut ? "Move-out report" : "Move-in report")
+                            .font(DS.Typography.brand(.headline, weight: .bold))
+                            .foregroundStyle(DS.Ink.line)
+                        HStack(spacing: DS.Spacing.sm) {
+                            InkChip(text: report.isFullySigned ? "Signed" : report.tenantSignedAt != nil ? "Tenant signed" : "Draft",
+                                    style: report.isFullySigned ? .mint : .plain)
+                            Text(report.createdAt.formatted(date: .abbreviated, time: .omitted))
+                                .font(DS.Typography.brand(.caption, weight: .medium))
+                                .foregroundStyle(DS.Colors.textSecondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            HStack(spacing: DS.Spacing.sm) {
+                DSButton(title: "Move-in", icon: "arrow.down.to.line", variant: .secondary, isFullWidth: true,
+                         isLoading: viewModel.isStartingReport) { start(.moveIn) }
+                DSButton(title: "Move-out", icon: "arrow.up.to.line", variant: .secondary, isFullWidth: true,
+                         isLoading: viewModel.isStartingReport) { start(.moveOut) }
+            }
+            .disabled(viewModel.isStartingReport)
+            Text("Walk the unit room by room with photos. You and the tenant both sign.")
+                .font(DS.Typography.brand(.caption, weight: .medium))
+                .foregroundStyle(DS.Colors.textSecondary)
+        }
+        .alert("Couldn't start the report", isPresented: Binding(
+            get: { viewModel.reportError != nil },
+            set: { if !$0 { viewModel.reportError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(viewModel.reportError ?? "")
+        }
+    }
+
+    private func start(_ kind: Domain.Inspection.Kind) {
+        Task {
+            if let id = await viewModel.startReport(kind) {
+                router.push(.conditionReport(reportID: id))
+            }
+        }
+    }
+
     // MARK: Repairs
 
     private var repairs: some View {
@@ -321,4 +397,5 @@ extension PropertyUnit.UnitStatus {
     NavigationStack {
         UnitDetailView(unitID: "preview", container: .preview)
     }
+    .environment(AppRouter())
 }

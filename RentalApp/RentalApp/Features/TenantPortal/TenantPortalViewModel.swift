@@ -32,6 +32,7 @@ final class TenantPortalViewModel {
     private let tenants: TenantRepositoryProtocol
     private let payments: PaymentRepositoryProtocol
     private let maintenance: MaintenanceRepositoryProtocol
+    private let conditionReportsRepo: ConditionReportRepositoryProtocol?
     let visitTracker: RepairVisitTracker
     let session: AuthSession
 
@@ -42,6 +43,8 @@ final class TenantPortalViewModel {
     private(set) var lease: LeaseSummary?
     private(set) var ledger: TenantLedger?
     private(set) var requests: [MaintenanceTicket] = []
+    /// Move-in and move-out reports on their leases, to read and sign.
+    private(set) var conditionReports: [Domain.Inspection] = []
 
     init(
         session: AuthSession,
@@ -49,8 +52,10 @@ final class TenantPortalViewModel {
         tenants: TenantRepositoryProtocol,
         payments: PaymentRepositoryProtocol,
         maintenance: MaintenanceRepositoryProtocol,
+        conditionReports: ConditionReportRepositoryProtocol? = nil,
         visitTracker: RepairVisitTracker
     ) {
+        self.conditionReportsRepo = conditionReports
         self.visitTracker = visitTracker
         self.session = session
         self.portal = portal
@@ -77,6 +82,7 @@ final class TenantPortalViewModel {
             // belong to whoever lived there before.
             self.requests = try await loadRequests(unitID: loadedLease.unitID)
                 .filter { $0.createdAt.map { $0 >= loadedLease.start } ?? true }
+            await loadConditionReports()
             phase = .ready
             for request in requests { await visitTracker.jobChanged(request) }
             await visitTracker.refresh()
@@ -88,6 +94,12 @@ final class TenantPortalViewModel {
                 phase = .failed((error as? AppError ?? .unknown).errorDescription ?? "")
             }
         }
+    }
+
+    /// Separate so a signed report can refresh just this.
+    func loadConditionReports() async {
+        guard let repo = conditionReportsRepo, let account else { return }
+        conditionReports = (try? await repo.tenantReports(tenantID: account.tenantID)) ?? conditionReports
     }
 
     private func loadRequests(unitID: String) async throws -> [MaintenanceTicket] {
