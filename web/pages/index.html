@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src https: data:; connect-src https:; form-action 'none'; base-uri 'none'">
+<title>Purrperty</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app" aria-live="polite">
+  <p class="brand">Purrperty</p>
+  <div class="panel"><p class="muted">Opening…</p></div>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<!-- Each page kind registers its renderer here as later steps add them. -->
+<script src="boot.js"></script>
+</body>
+</html>

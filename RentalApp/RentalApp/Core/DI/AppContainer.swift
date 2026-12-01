@@ -43,6 +43,9 @@ final class AppContainer {
     let billing: BillingRepositoryProtocol
     let integrations: IntegrationsRepositoryProtocol
     let copilot: CopilotRepositoryProtocol
+    /// Finding a tenant to tax time (round 2): partners, share links,
+    /// listings, leasing, accounting. See `LifecycleServices`.
+    let lifecycle: LifecycleServices
 
     // MARK: Services
 
@@ -75,6 +78,8 @@ final class AppContainer {
 
     /// Subscription entitlements. Inert until `paywallEnforced` is on.
     let entitlements: EntitlementStore
+    /// How screens ask for a Premium feature (opens the paywall if needed).
+    let premium: PremiumGate
 
     /// Quiz answers from onboarding, kept on the device until — and
     /// after — there is an account to attach them to.
@@ -158,6 +163,7 @@ final class AppContainer {
         conflicts: ConflictCenter,
         toasts: ToastCenter,
         workspace: WorkspaceActivating? = nil,
+        lifecycle: LifecycleServices? = nil,
         // Release infrastructure. Only the pieces that genuinely differ
         // between backends are parameters; the rest are derived below
         // from `persistence`, because a second `ConsentStore` or a second
@@ -203,6 +209,7 @@ final class AppContainer {
         self.conflicts = conflicts
         self.toasts = toasts
         self.workspace = workspace
+        self.lifecycle = lifecycle ?? .inMemory()
         self.widgetSnapshots = WidgetSnapshotPublisher(payments: payments, maintenance: maintenance, sync: sync)
 
         // MARK: Release infrastructure
@@ -242,6 +249,7 @@ final class AppContainer {
             provider: subscriptions,
             flags: featureFlags
         )
+        self.premium = PremiumGate(entitlements: entitlements)
 
         self.onboardingProfile = OnboardingProfileStore(persistence: persistence)
 
@@ -431,7 +439,8 @@ final class AppContainer {
             toasts: toastCenter,
             // The unported domains still read the mock backend; a real
             // organization must not see the demo portfolio in them.
-            workspace: MockWorkspace(cache: .shared)
+            workspace: MockWorkspace(cache: .shared),
+            lifecycle: .supabase(client: client)
         )
     }
 

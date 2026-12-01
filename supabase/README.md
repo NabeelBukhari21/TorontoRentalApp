@@ -25,6 +25,8 @@ supabase db push
 | `20260724000300_rls.sql` | Identity helpers, org stamping, RLS policies |
 | `20260724000400_functions_storage_views.sql` | Signup trigger, org RPCs, storage buckets, aggregate views |
 | `20260724000500_trend_rpcs.sql` | Occupancy and revenue chart functions |
+| …every later file, in date order | Write path, AI, realtime, search, notifications, NSF fee |
+| `20261201000100_partners_and_public_links.sql` | Round 2 foundations: partner connections, share links |
 
 Enum values are copied from the `rawValue` of the Swift `Domain` enums. **If you change one, change both** — a mismatch decodes silently to `.unknown` rather than failing loudly.
 
@@ -83,6 +85,39 @@ insert into public.properties (organization_id, name)
 values ('00000000-0000-0000-0000-000000000000', 'Forged')
 returning organization_id;   -- comes back as YOUR org, not the zero uuid
 ```
+
+## 6. Round 2: partners and public pages
+
+Round 2 (docs/FEATURES_PLAN.md) adds features for people without the app
+(applicants, guest signers, inspectors) and outside providers.
+
+**Edge Functions.** Shared helpers are in `functions/_shared/`.
+
+```bash
+supabase functions deploy public-pages --no-verify-jwt   # callers are anonymous; the link token is the credential
+```
+
+Provider keys are function secrets (`supabase secrets set …`), never app
+settings. Each step lists the ones it needs.
+
+**Public pages.** Supabase serves HTML from functions on its own domain as
+plain text, so the pages are static files in `web/pages/`:
+
+1. Put your project URL and anon key in `web/pages/config.js`.
+   The anon key is public by design.
+2. Host the folder on any static host. GitHub Pages works.
+3. Add `PURRPERTY_PAGES_URL` to the app target's Info, e.g.
+   `https://<you>.github.io/purrperty-pages/`.
+
+Until then the app shows share links as **Preview** only, never as links
+that work for someone else.
+
+Links look like `<pages URL>#<token>`. The part after `#` never reaches a
+server, so tokens stay out of logs. Only a SHA-256 of each token is stored.
+
+**Testing the SQL.** Every migration and its access rules were run in
+PGlite (Postgres in WebAssembly) with stubbed `auth` and `storage` schemas
+before commit. Run them for real once with `supabase db push`.
 
 ## Security model
 

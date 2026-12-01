@@ -67,6 +67,9 @@ struct RootNavigationView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
+        // Premium features ask through `container.premium`; this hosts
+        // the paywall they open.
+        .premiumPaywall()
         // A manga cut between tabs; under the paw bar, which stays put.
         .overlay { if usesPawBar { PanelCut(trigger: router.selectedTab) } }
         .overlay(alignment: .bottom) {

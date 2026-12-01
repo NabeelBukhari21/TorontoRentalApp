@@ -52,6 +52,15 @@ enum Entitlement: String, Sendable, CaseIterable {
     case documentStorage
     case prioritySupport
     case dataExport
+    // Round 2 pro features (docs/FEATURES_PLAN.md, "Gating").
+    case accountingReports
+    case bankFeeds
+    case payoutAccounts
+    case fraudChecks
+    case listingPhone
+    case guestInspectors
+    case aiWriting
+    case feeFreePayments
 
     var title: String {
         switch self {
@@ -62,8 +71,22 @@ enum Entitlement: String, Sendable, CaseIterable {
         case .documentStorage:     "Expanded document storage"
         case .prioritySupport:     "Priority support"
         case .dataExport:          "Data export"
+        case .accountingReports:   "Accounting reports and the T776 summary"
+        case .bankFeeds:           "Bank feeds"
+        case .payoutAccounts:      "Separate payout accounts"
+        case .fraudChecks:         "Pay stub and bank statement checks"
+        case .listingPhone:        "A phone number for each listing"
+        case .guestInspectors:     "Guest inspectors"
+        case .aiWriting:           "AI writing"
+        case .feeFreePayments:     "No payment fee for tenants"
         }
     }
+
+    /// Pro features from round 2, granted together by Premium.
+    static let pro: Set<Entitlement> = [
+        .accountingReports, .bankFeeds, .payoutAccounts, .fraudChecks,
+        .listingPhone, .guestInspectors, .aiWriting, .feeFreePayments
+    ]
 }
 
 // MARK: - Tier
@@ -87,8 +110,8 @@ enum SubscriptionTier: String, Sendable, CaseIterable, Comparable {
         case .starter:
             [.dataExport, .documentStorage]
         case .professional:
-            [.dataExport, .documentStorage, .unlimitedProperties,
-             .aiAssistant, .advancedAnalytics]
+            Set<Entitlement>([.dataExport, .documentStorage, .unlimitedProperties,
+                              .aiAssistant, .advancedAnalytics]).union(Entitlement.pro)
         case .enterprise:
             Set(Entitlement.allCases)
         }

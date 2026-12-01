@@ -1,0 +1,53 @@
+/* Purrperty public pages: the app's manga look, for people without the app.
+   Paper panels, an ink edge and a hard shadow. Colours from DSColors. */
+@font-face { font-family: "Fredoka"; src: url("fonts/Fredoka.ttf") format("truetype"); font-weight: 300 700; font-display: swap; }
+
+:root {
+  --bg: #FFFFFF; --paper: #FFFDF8; --cream: #FFF6EC;
+  --ink: #2B1712; --ink-2: #765A52; --tone: #E9D6CC; --shade: #FFB3A6;
+  --cherry: #CC2E2E; --cherry-ink: #A8201F; --gold: #F2B83A; --mint: #2ED8A3;
+  --on-cherry: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1A1210; --paper: #261A17; --cream: #261A17;
+    --ink: #F8EDE6; --ink-2: #CDB7AE; --tone: #4A3631; --shade: #5C2B27;
+    --cherry: #D63535; --cherry-ink: #FF8A80;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 500 17px/1.45 "Fredoka", ui-rounded, system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 30px; line-height: 1.1; margin: 8px 0 4px; }
+h2 { font-size: 20px; margin: 28px 0 10px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--ink-2); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--cherry-ink); }
+.panel {
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 18px;
+  box-shadow: 5px 6px 0 var(--shade); padding: 18px; margin: 16px 0;
+}
+.panel.ink { box-shadow: 5px 6px 0 var(--ink); }
+.banner { margin: -18px -18px 14px; padding: 7px 14px; background: var(--ink); color: var(--paper);
+  border-radius: 14px 14px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.chip { display: inline-block; border: 2px solid var(--ink); border-radius: 999px; padding: 1px 10px;
+  font-size: 14px; font-weight: 600; margin: 0 6px 6px 0; background: var(--paper); }
+.chip.gold { background: var(--gold); color: #2B1712; }
+button, .button {
+  font: inherit; font-weight: 700; color: var(--on-cherry); background: var(--cherry);
+  border: 3px solid var(--ink); border-radius: 16px; box-shadow: 4px 5px 0 var(--ink);
+  padding: 12px 20px; cursor: pointer; width: 100%; min-height: 52px;
+}
+button:active { transform: translate(2px, 3px); box-shadow: 2px 2px 0 var(--ink); }
+button:disabled { opacity: .55; cursor: default; }
+label { display: block; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-2); margin: 14px 0 6px; }
+input, textarea, select {
+  font: inherit; width: 100%; padding: 12px 14px; color: var(--ink); background: var(--paper);
+  border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: 3px 4px 0 var(--shade);
+}
+input:focus, textarea:focus, select:focus { outline: none; box-shadow: 3px 4px 0 var(--cherry); }
+.error { border-color: var(--cherry); color: var(--cherry-ink); }
+.center { text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
