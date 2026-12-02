@@ -129,3 +129,11 @@ Deno.test("seal-envelope: sign-in and an id required", async () => {
   assert((await sealHandle(new Request("http://x", { method: "POST", body: "{}" }))).status === 401, "no sign-in");
   assert((await sealHandle(new Request("http://x", { method: "GET" }))).status === 405, "GET refused");
 });
+
+import { handle as feedHandle } from "../functions/listing-feed/index.ts";
+
+Deno.test("listing-feed: bad tokens never reach the database", async () => {
+  assert((await feedHandle(new Request("http://x?t=nope"))).status === 404, "malformed token");
+  assert((await feedHandle(new Request("http://x"))).status === 404, "no token");
+  assert((await feedHandle(new Request("http://x?t=" + "a".repeat(64), { method: "POST" }))).status === 405, "POST refused");
+});

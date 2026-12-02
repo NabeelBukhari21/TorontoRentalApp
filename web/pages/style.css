@@ -61,3 +61,11 @@ label.check { display: flex; align-items: flex-start; gap: 10px; margin: 18px 0 
   letter-spacing: 0; font-size: 15px; font-weight: 500; color: var(--ink); }
 label.check input { width: auto; margin-top: 3px; box-shadow: none; }
 .signer-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
+
+/* Listing */
+.price { font-size: 34px; font-weight: 700; margin: 4px 0 12px; }
+.photos { display: grid; gap: 12px; margin: 16px 0; }
+.photo { margin: 0; }
+.photo img { width: 100%; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 4px 5px 0 var(--ink); display: block; }
+.photo figcaption { font-size: 14px; margin-top: 6px; }
+.small { font-size: 13px; }

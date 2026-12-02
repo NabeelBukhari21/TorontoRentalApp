@@ -264,6 +264,7 @@ struct PropertyListView: View {
                 Button("Archived properties", systemImage: AppSymbol.archive.rawValue) { sheet = .archived }
                 Divider()
                 Button("All Tenants", systemImage: AppSymbol.tenants.rawValue) { router.push(.tenants) }
+                Button("Listings", systemImage: "megaphone") { router.push(.listings) }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(DS.Typography.brandFixed(18, weight: .bold))

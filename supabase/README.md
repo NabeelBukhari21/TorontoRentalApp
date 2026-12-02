@@ -28,6 +28,7 @@ supabase db push
 | …every later file, in date order | Write path, AI, realtime, search, notifications, NSF fee |
 | `20261201000100_partners_and_public_links.sql` | Round 2 foundations: partner connections, share links |
 | `20261202000100_home_guide.sql` | Home Guide entries and tenant questions (current tenants only) |
+| `20261205000100_listings.sql` | Listings, listing feeds, `listing-photos` bucket, public listing page |
 | `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
 | `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
 
@@ -101,6 +102,7 @@ supabase functions deploy public-pages --no-verify-jwt   # callers are anonymous
 supabase functions deploy home-guide-answer              # tenants ask Purr; uses the AI keys set for ai-complete
 supabase functions deploy seal-envelope                  # seals a signed document (pdf-lib), service role inside
 supabase functions deploy signature-reminders --no-verify-jwt   # call on a schedule with x-cron-secret
+supabase functions deploy listing-feed --no-verify-jwt   # rental sites read ?t=<feed token>
 ```
 
 E-signature reminders need `CRON_SECRET`, `RESEND_API_KEY`,

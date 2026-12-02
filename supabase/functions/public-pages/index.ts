@@ -27,6 +27,7 @@
 import { anonClient, serviceClient } from "../_shared/clients.ts";
 import { fail, json, preflight, readJSON } from "../_shared/http.ts";
 import { sealEnvelope } from "../_shared/seal.ts";
+import { signListingPhotos } from "../_shared/listing_photos.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 type Kind = "listing" | "application" | "showing" | "signing" | "inspection";
@@ -56,6 +57,10 @@ async function signingFiles(db: SupabaseClient, page: Record<string, unknown>) {
 
 /** Kinds with a page. Later steps add theirs. */
 export const PAGES: Partial<Record<Kind, PageKind>> = {
+  listing: {
+    actions: [],
+    decorate: (db, page) => signListingPhotos(db, page, 3600),
+  },
   signing: {
     actions: ["sign", "decline"],
     decorate: signingFiles,

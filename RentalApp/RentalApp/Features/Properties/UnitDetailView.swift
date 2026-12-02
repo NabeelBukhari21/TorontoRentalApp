@@ -19,20 +19,37 @@ final class UnitDetailViewModel {
     private let properties: PropertyRepositoryProtocol
     private let maintenance: MaintenanceRepositoryProtocol
     private let conditionReports: ConditionReportRepositoryProtocol
+    private let listingsRepo: ListingRepositoryProtocol?
     let unitID: String
 
     private(set) var state: LoadState<UnitDetail> = .idle
     private(set) var requests: [MaintenanceTicket] = []
     private(set) var reports: [Domain.Inspection] = []
     private(set) var isStartingReport = false
+    /// The unit's open listing, if it's advertised.
+    private(set) var listing: Domain.Listing?
     var reportError: String?
 
     init(unitID: String, properties: PropertyRepositoryProtocol, maintenance: MaintenanceRepositoryProtocol,
-         conditionReports: ConditionReportRepositoryProtocol) {
+         conditionReports: ConditionReportRepositoryProtocol, listings: ListingRepositoryProtocol? = nil) {
+        self.listingsRepo = listings
         self.unitID = unitID
         self.properties = properties
         self.maintenance = maintenance
         self.conditionReports = conditionReports
+    }
+
+    /// Starts (or finds) the unit's listing and returns its id.
+    func advertise() async -> String? {
+        guard let listingsRepo else { return nil }
+        do {
+            let listing = try await listingsRepo.startListing(unitID: unitID)
+            self.listing = listing
+            return listing.id.description
+        } catch {
+            reportError = (error as? AppError)?.errorDescription ?? "The listing couldn't be started."
+            return nil
+        }
     }
 
     /// Starts a report and returns its id, to open it.
@@ -66,6 +83,7 @@ final class UnitDetailViewModel {
             )
             requests = try await maintenance.tickets(matching: query, forceRefresh: false).items
             reports = (try? await conditionReports.reports(unitID: unitID)) ?? reports
+            listing = try? await listingsRepo?.openListing(unitID: unitID)
         } catch is CancellationError {
             // The screen went away mid-load; the next appearance tries again.
         } catch {
@@ -96,7 +114,8 @@ struct UnitDetailView: View {
             unitID: unitID,
             properties: container.properties,
             maintenance: container.maintenance,
-            conditionReports: container.lifecycle.conditionReports
+            conditionReports: container.lifecycle.conditionReports,
+            listings: container.lifecycle.listings
         ))
     }
 
@@ -144,6 +163,9 @@ struct UnitDetailView: View {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
                 summary(detail).dsEntrance(index: 0)
                 guideLink(detail).dsEntrance(index: 1)
+                if detail.unit.status != .occupied || viewModel.listing != nil {
+                    advertiseLink.dsEntrance(index: 1)
+                }
                 tenantPanel(unit).dsEntrance(index: 1)
                 conditionReports.dsEntrance(index: 2)
                 repairs.dsEntrance(index: 2)
@@ -202,6 +224,44 @@ struct UnitDetailView: View {
         var items = [unit.beds == 0 ? "Studio" : "\(unit.beds) bed", "\(unit.baths) bath"]
         if unit.sqft > 0 { items.append("\(unit.sqft.formatted()) sq ft") }
         return items
+    }
+
+    // MARK: Advertise
+
+    private var advertiseLink: some View {
+        Button {
+            Task {
+                if let id = await viewModel.advertise() { router.push(.listing(listingID: id)) }
+            }
+        } label: {
+            HStack(spacing: DS.Spacing.md) {
+                Image(systemName: "megaphone.fill")
+                    .font(DS.Typography.brandFixed(16, weight: .bold))
+                    .foregroundStyle(DS.Ink.line)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(DS.Ink.gold))
+                    .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(viewModel.listing == nil ? "Advertise this unit" : "Its listing · \(viewModel.listing!.status.title)")
+                        .font(DS.Typography.brand(.headline, weight: .bold))
+                        .foregroundStyle(DS.Ink.line)
+                    Text(viewModel.listing == nil
+                         ? "Purr writes the listing from the unit's details and checks the wording."
+                         : viewModel.listing!.daysOnMarket().map { "Live \($0) days · \(viewModel.listing!.viewCount) views" } ?? "Not live yet")
+                        .font(DS.Typography.brand(.caption, weight: .medium))
+                        .foregroundStyle(DS.Colors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward")
+                    .font(DS.Typography.brandFixed(13, weight: .bold))
+                    .foregroundStyle(DS.Colors.textSecondary)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .inkPanel(radius: 18, lift: viewModel.listing == nil ? .hot : .soft)
+        }
+        .buttonStyle(DSPressStyle(scale: 0.98))
     }
 
     // MARK: Home Guide

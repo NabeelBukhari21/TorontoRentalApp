@@ -39,6 +39,7 @@ enum AITaskKind: String, Codable, Sendable, CaseIterable {
     case propertyHealth            = "property_health"
     case smartRecommendations      = "smart_recommendations"
     case activitySummary           = "activity_summary"
+    case listingDescription        = "listing_description"
 
     var displayName: String {
         switch self {
@@ -52,6 +53,7 @@ enum AITaskKind: String, Codable, Sendable, CaseIterable {
         case .propertyHealth:            "Property health"
         case .smartRecommendations:      "Recommendations"
         case .activitySummary:           "Activity summary"
+        case .listingDescription:        "Listing description"
         }
     }
 
@@ -67,6 +69,7 @@ enum AITaskKind: String, Codable, Sendable, CaseIterable {
         case .propertyHealth:            DS.Icons.occupancy
         case .smartRecommendations:      DS.Icons.ai
         case .activitySummary:           DS.Icons.clock
+        case .listingDescription:        "megaphone.fill"
         }
     }
 
@@ -80,7 +83,7 @@ enum AITaskKind: String, Codable, Sendable, CaseIterable {
         case .maintenanceClassification, .suggestedReply, .smartRecommendations:
             true
         case .leaseSummarization, .portfolioCopilot, .dashboardInsights,
-             .riskDetection, .documentSummary, .propertyHealth, .activitySummary:
+             .riskDetection, .documentSummary, .propertyHealth, .activitySummary, .listingDescription:
             false
         }
     }

@@ -443,7 +443,7 @@ final class AppContainer {
             // The unported domains still read the mock backend; a real
             // organization must not see the demo portfolio in them.
             workspace: MockWorkspace(cache: .shared),
-            lifecycle: .supabase(client: client)
+            lifecycle: .supabase(client: client, projectURL: SupabaseConfig.fromBundle().url)
         )
     }
 

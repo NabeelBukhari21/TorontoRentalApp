@@ -269,3 +269,52 @@ struct SignerDraft: Identifiable, Sendable, Hashable {
         return nil
     }
 }
+
+// MARK: - Listings
+
+/// Advertising vacant units.
+@MainActor
+protocol ListingRepositoryProtocol: AnyObject {
+    /// Every listing, newest first (staff).
+    func listings() async throws -> [Domain.Listing]
+    /// The unit's open listing, if any.
+    func openListing(unitID: String) async throws -> Domain.Listing?
+    /// A new draft from the unit's details.
+    func startListing(unitID: String) async throws -> Domain.Listing
+    func save(_ listing: Domain.Listing) async throws -> Domain.Listing
+    func setStatus(_ status: Domain.Listing.Status, listingID: String) async throws -> Domain.Listing
+    func addPhoto(_ jpeg: Data, listingID: String) async throws -> Domain.Listing.Photo
+    func photoURL(_ photo: Domain.Listing.Photo) async throws -> URL
+    /// A new feed address for rental sites (retires the old one). Nil on
+    /// the demo backend, which has no server to serve it.
+    func newFeedURL() async throws -> URL?
+}
+
+/// Writes a listing's words from the unit's facts.
+@MainActor
+protocol ListingWriting: AnyObject {
+    /// True when an AI writes it (a Premium feature).
+    var usesAI: Bool { get }
+    func write(_ facts: ListingFacts) async throws -> ListingCopy
+}
+
+/// What the writer may use: the listing's own facts, nothing about tenants.
+struct ListingFacts: Sendable, Equatable {
+    var propertyName: String
+    var neighbourhood: String
+    var city: String
+    var bedrooms: Int
+    var bathrooms: Decimal
+    var squareFeet: Int?
+    var rent: Decimal
+    var availableOn: Date?
+    var features: [String]
+    var utilitiesIncluded: [String]
+    var parking: String?
+    var petsNote: String?
+}
+
+struct ListingCopy: Sendable, Equatable, Decodable {
+    let title: String
+    let description: String
+}
