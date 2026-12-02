@@ -55,3 +55,23 @@ export async function verifyStripe(
 
 /** Exposed for tests. */
 export const _test = { hmacSha256Hex };
+
+/**
+ * Twilio's scheme: base64(HMAC-SHA1(auth token, url + each form param name
+ * and value, sorted by name)), in the X-Twilio-Signature header.
+ */
+export async function verifyTwilio(
+  authToken: string,
+  url: string,
+  params: Record<string, string>,
+  signature: string | null,
+): Promise<boolean> {
+  if (!signature) return false;
+  const data = url + Object.keys(params).sort().map((k) => k + params[k]).join("");
+  const key = await crypto.subtle.importKey(
+    "raw", encoder.encode(authToken), { name: "HMAC", hash: "SHA-1" }, false, ["sign"],
+  );
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(data)));
+  const expected = btoa(String.fromCharCode(...mac));
+  return timingSafeEqual(expected, signature.trim());
+}

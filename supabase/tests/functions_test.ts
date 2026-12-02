@@ -137,3 +137,20 @@ Deno.test("listing-feed: bad tokens never reach the database", async () => {
   assert((await feedHandle(new Request("http://x"))).status === 404, "no token");
   assert((await feedHandle(new Request("http://x?t=" + "a".repeat(64), { method: "POST" }))).status === 405, "POST refused");
 });
+
+import { verifyTwilio } from "../functions/_shared/webhook.ts";
+import { escapeXML, handle as telHandle } from "../functions/telephony-webhook/index.ts";
+
+Deno.test("twilio: Twilio's documented example signature verifies", async () => {
+  // From Twilio's security docs.
+  const params = { CallSid: "CA1234567890ABCDE", Caller: "+12349013030", Digits: "1234", From: "+12349013030", To: "+18005551212" };
+  const ok = await verifyTwilio("12345", "https://mycompany.com/myapp.php?foo=1&bar=2", params, "0/KCTR6DLpKmkAf8muzZqo1nDgQ=");
+  assert(ok, "documented signature");
+  assert(!(await verifyTwilio("12345", "https://mycompany.com/myapp.php?foo=1&bar=2", { ...params, Digits: "9" }, "0/KCTR6DLpKmkAf8muzZqo1nDgQ=")), "tampered");
+  assert(!(await verifyTwilio("12345", "https://x", params, null)), "missing");
+});
+
+Deno.test("telephony-webhook: closed without config, XML escaped", async () => {
+  assert((await telHandle(new Request("http://x", { method: "POST", body: "To=1" }))).status === 503, "not configured");
+  assert(escapeXML(`<Say>"&'`) === "&lt;Say&gt;&quot;&amp;&apos;", "escape");
+});

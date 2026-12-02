@@ -49,6 +49,11 @@ struct ListingListView: View {
         .background(DS.Colors.background)
         .navigationTitle("Listings")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: AppRoute.leads(listingID: nil)) { Label("Inquiries", systemImage: "tray.full") }
+            }
+        }
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
     }
@@ -214,6 +219,27 @@ struct ListingEditorView: View {
                 .onChange(of: binding.wrappedValue.parking) { viewModel.edited() }
                 .onChange(of: binding.wrappedValue.petsNote) { viewModel.edited() }
                 .onChange(of: binding.wrappedValue.showUnitNumber) { viewModel.edited() }
+                .inkFormRows()
+
+                Section {
+                    DatePicker("Need someone by", selection: Binding(
+                        get: { binding.wrappedValue.needsMoveInBy ?? binding.wrappedValue.availableOn ?? .now },
+                        set: { binding.wrappedValue.needsMoveInBy = $0; viewModel.edited() }), displayedComponents: .date)
+                    Toggle("Smoking allowed", isOn: Binding(
+                        get: { binding.wrappedValue.allowsSmoking ?? false },
+                        set: { binding.wrappedValue.allowsSmoking = $0; viewModel.edited() }))
+                    Stepper(binding.wrappedValue.maxOccupants.map { "Occupancy limit: \($0)" } ?? "Occupancy limit: not set",
+                            value: Binding(get: { binding.wrappedValue.maxOccupants ?? 0 },
+                                           set: { binding.wrappedValue.maxOccupants = $0 == 0 ? nil : $0; viewModel.edited() }),
+                            in: 0...12)
+                    NavigationLink(value: AppRoute.leads(listingID: binding.wrappedValue.id.description)) {
+                        Label("Inquiries", systemImage: "tray.full")
+                    }
+                } header: {
+                    Text("What you need")
+                } footer: {
+                    Text("Shown next to each inquiry's answers. The occupancy limit comes from fire and building codes, not a preference about families.")
+                }
                 .inkFormRows()
 
                 Section {

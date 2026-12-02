@@ -58,7 +58,7 @@ async function signingFiles(db: SupabaseClient, page: Record<string, unknown>) {
 /** Kinds with a page. Later steps add theirs. */
 export const PAGES: Partial<Record<Kind, PageKind>> = {
   listing: {
-    actions: [],
+    actions: ["inquire"],
     decorate: (db, page) => signListingPhotos(db, page, 3600),
   },
   signing: {

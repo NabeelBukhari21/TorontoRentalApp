@@ -29,6 +29,7 @@ supabase db push
 | `20261201000100_partners_and_public_links.sql` | Round 2 foundations: partner connections, share links |
 | `20261202000100_home_guide.sql` | Home Guide entries and tenant questions (current tenants only) |
 | `20261205000100_listings.sql` | Listings, listing feeds, `listing-photos` bucket, public listing page |
+| `20261206000100_leads.sql` | Leads inbox, lawful pre-screen, inquiries from the listing page, listing phone numbers |
 | `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
 | `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
 
@@ -103,7 +104,13 @@ supabase functions deploy home-guide-answer              # tenants ask Purr; use
 supabase functions deploy seal-envelope                  # seals a signed document (pdf-lib), service role inside
 supabase functions deploy signature-reminders --no-verify-jwt   # call on a schedule with x-cron-secret
 supabase functions deploy listing-feed --no-verify-jwt   # rental sites read ?t=<feed token>
+supabase functions deploy telephony-webhook --no-verify-jwt   # Twilio calls and texts; the Twilio signature is checked
 ```
+
+Listing phone numbers (Premium) need `TWILIO_AUTH_TOKEN` and
+`PUBLIC_WEBHOOK_URL` (the exact URL Twilio calls, used to check its
+signature). Point each number's voice and messaging webhooks at
+`telephony-webhook`. Unsigned or wrongly signed requests are refused.
 
 E-signature reminders need `CRON_SECRET`, `RESEND_API_KEY`,
 `PURRPERTY_EMAIL_FROM` and `PURRPERTY_PAGES_URL`. Without them nothing is

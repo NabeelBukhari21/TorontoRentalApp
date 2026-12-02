@@ -37,6 +37,11 @@ extension Domain {
         var publishedAt: Date?
         var leasedAt: Date?
         var viewCount: Int
+        // What the landlord needs, shown next to each lead's answers.
+        var needsMoveInBy: Date?
+        var allowsSmoking: Bool?
+        /// From fire and building code occupancy limits, not a preference.
+        var maxOccupants: Int?
         let createdAt: Date
         var updatedAt: Date
         var deletedAt: Date?
@@ -83,6 +88,9 @@ extension Domain {
             case publishedAt = "published_at"
             case leasedAt = "leased_at"
             case viewCount = "view_count"
+            case needsMoveInBy = "needs_move_in_by"
+            case allowsSmoking = "allows_smoking"
+            case maxOccupants = "max_occupants"
             case createdAt = "created_at"
             case updatedAt = "updated_at"
             case deletedAt = "deleted_at"

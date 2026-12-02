@@ -318,3 +318,15 @@ struct ListingCopy: Sendable, Equatable, Decodable {
     let title: String
     let description: String
 }
+
+// MARK: - Leads
+
+/// Everyone who asked about a listing.
+@MainActor
+protocol LeadRepositoryProtocol: AnyObject {
+    /// Newest first; one listing's when given.
+    func leads(listingID: String?) async throws -> [Domain.Lead]
+    func setStatus(_ status: Domain.Lead.Status, note: String?, leadID: String) async throws -> Domain.Lead
+    /// Someone who called or walked in.
+    func addLead(name: String, email: String?, phone: String?, listingID: String?) async throws -> Domain.Lead
+}

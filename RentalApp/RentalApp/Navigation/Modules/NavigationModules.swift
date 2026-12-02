@@ -36,6 +36,8 @@ enum PropertyNavigation {
             ListingListView(container: .shared)
         case .listing(let listingID):
             ListingEditorView(listingID: listingID, container: .shared)
+        case .leads(let listingID):
+            LeadsInboxView(listingID: listingID, container: .shared)
         case .units:
             NavigationComingSoonView(route: route)
         default:

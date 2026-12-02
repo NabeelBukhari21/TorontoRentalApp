@@ -68,6 +68,8 @@ enum AppRoute: Hashable, Codable {
     /// Vacant units advertised, and one listing.
     case listings
     case listing(listingID: String)
+    /// Inquiries: all, or one listing's.
+    case leads(listingID: String?)
     /// A move-in or move-out condition report.
     case conditionReport(reportID: String)
     case tenants
@@ -95,6 +97,7 @@ enum AppRoute: Hashable, Codable {
         case .conditionReport: "Condition Report"
         case .listings: "Listings"
         case .listing: "Listing"
+        case .leads: "Inquiries"
         case .tenants: "Tenants"
         case .tenantDetail: "Tenant"
         case .rentCollection: "Rent"
@@ -119,6 +122,7 @@ enum AppRoute: Hashable, Codable {
         case .homeGuide: "book.pages.fill"
         case .conditionReport: "checklist"
         case .listings, .listing: "megaphone.fill"
+        case .leads: "tray.full.fill"
         case .tenants: DS.Icons.tenants
         case .tenantDetail: DS.Icons.tenant
         case .rentCollection, .tenantLedger: AppSymbol.rent.rawValue

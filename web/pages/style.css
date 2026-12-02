@@ -69,3 +69,4 @@ label.check input { width: auto; margin-top: 3px; box-shadow: none; }
 .photo img { width: 100%; border: 3px solid var(--ink); border-radius: 16px; box-shadow: 4px 5px 0 var(--ink); display: block; }
 .photo figcaption { font-size: 14px; margin-top: 6px; }
 .small { font-size: 13px; }
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
