@@ -63,7 +63,7 @@ struct TenantDetailView: View {
 
     /// The lease forms this screen presents.
     private enum LeaseSheet: String, Identifiable {
-        case renew, move
+        case renew, move, standardLease
         var id: String { rawValue }
     }
 
@@ -121,6 +121,7 @@ struct TenantDetailView: View {
                     Menu("Lease", systemImage: AppSymbol.lease.rawValue) {
                         Button("Renew Lease", systemImage: "arrow.clockwise") { leaseSheet = .renew }
                         Button("Move to Another Unit", systemImage: "arrow.left.arrow.right") { leaseSheet = .move }
+                        Button("Ontario Standard Lease", systemImage: "signature") { leaseSheet = .standardLease }
                         Divider()
                         Button("Payments", systemImage: AppSymbol.rent.rawValue) {
                             router.push(.tenantLedger(tenantID: tenantID))
@@ -139,6 +140,8 @@ struct TenantDetailView: View {
                 MoveTenantView(tenantID: tenantID, container: container) { _ in
                     Task { await viewModel.refresh() }
                 }
+            case .standardLease:
+                LeaseBuilderView(tenantID: tenantID, container: container)
             }
         }
     }
