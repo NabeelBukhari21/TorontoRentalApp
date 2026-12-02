@@ -14,9 +14,9 @@ insert into public.users (id, organization_id, email, role)
 
 -- Test helpers, usable from any role.
 create schema tests;
-grant usage on schema tests to anon, authenticated;
+grant usage on schema tests to anon, authenticated, service_role;
 create table tests.vars (k text primary key, v text);
-grant all on tests.vars to anon, authenticated;
+grant all on tests.vars to anon, authenticated, service_role;
 create or replace function tests.check(ok boolean, what text) returns void language plpgsql as $$
 begin
   if not coalesce(ok, false) then raise exception 'CHECK FAILED: %', what; end if;

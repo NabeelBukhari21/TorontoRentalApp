@@ -33,6 +33,7 @@ final class TenantPortalViewModel {
     private let payments: PaymentRepositoryProtocol
     private let maintenance: MaintenanceRepositoryProtocol
     private let conditionReportsRepo: ConditionReportRepositoryProtocol?
+    private let signaturesRepo: SignatureRepositoryProtocol?
     let visitTracker: RepairVisitTracker
     let session: AuthSession
 
@@ -45,6 +46,8 @@ final class TenantPortalViewModel {
     private(set) var requests: [MaintenanceTicket] = []
     /// Move-in and move-out reports on their leases, to read and sign.
     private(set) var conditionReports: [Domain.Inspection] = []
+    /// Documents sent to them to sign (and ones they've signed).
+    private(set) var envelopes: [EnvelopeDetail] = []
 
     init(
         session: AuthSession,
@@ -53,8 +56,10 @@ final class TenantPortalViewModel {
         payments: PaymentRepositoryProtocol,
         maintenance: MaintenanceRepositoryProtocol,
         conditionReports: ConditionReportRepositoryProtocol? = nil,
+        signatures: SignatureRepositoryProtocol? = nil,
         visitTracker: RepairVisitTracker
     ) {
+        self.signaturesRepo = signatures
         self.conditionReportsRepo = conditionReports
         self.visitTracker = visitTracker
         self.session = session
@@ -83,6 +88,7 @@ final class TenantPortalViewModel {
             self.requests = try await loadRequests(unitID: loadedLease.unitID)
                 .filter { $0.createdAt.map { $0 >= loadedLease.start } ?? true }
             await loadConditionReports()
+            await loadEnvelopes()
             phase = .ready
             for request in requests { await visitTracker.jobChanged(request) }
             await visitTracker.refresh()
@@ -94,6 +100,11 @@ final class TenantPortalViewModel {
                 phase = .failed((error as? AppError ?? .unknown).errorDescription ?? "")
             }
         }
+    }
+
+    func loadEnvelopes() async {
+        guard let repo = signaturesRepo, let account else { return }
+        envelopes = (try? await repo.waitingForMe(tenantID: account.tenantID, userID: nil)) ?? envelopes
     }
 
     /// Separate so a signed report can refresh just this.

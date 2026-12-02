@@ -163,6 +163,10 @@ enum DocumentNavigation {
         switch route {
         case .documents:
             DocumentCenterView()
+        case .signatures:
+            EnvelopeListView(container: .shared)
+        case .envelope(let envelopeID):
+            EnvelopeDetailView(envelopeID: envelopeID, container: .shared)
         default:
             EmptyView()
         }

@@ -52,7 +52,7 @@ struct RouteDestinationView: View {
             MaintenanceNavigation.destination(for: route)
         case .conversation:
             MessagesNavigation.destination(for: route)
-        case .documents:
+        case .documents, .signatures, .envelope:
             DocumentNavigation.destination(for: route)
         case .notifications, .profile, .settings, .settingsSection:
             SettingsNavigation.destination(for: route)

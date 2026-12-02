@@ -28,6 +28,7 @@ supabase db push
 | …every later file, in date order | Write path, AI, realtime, search, notifications, NSF fee |
 | `20261201000100_partners_and_public_links.sql` | Round 2 foundations: partner connections, share links |
 | `20261202000100_home_guide.sql` | Home Guide entries and tenant questions (current tenants only) |
+| `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
 | `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
 
 Enum values are copied from the `rawValue` of the Swift `Domain` enums. **If you change one, change both** — a mismatch decodes silently to `.unknown` rather than failing loudly.
@@ -98,7 +99,14 @@ Round 2 (docs/FEATURES_PLAN.md) adds features for people without the app
 ```bash
 supabase functions deploy public-pages --no-verify-jwt   # callers are anonymous; the link token is the credential
 supabase functions deploy home-guide-answer              # tenants ask Purr; uses the AI keys set for ai-complete
+supabase functions deploy seal-envelope                  # seals a signed document (pdf-lib), service role inside
+supabase functions deploy signature-reminders --no-verify-jwt   # call on a schedule with x-cron-secret
 ```
+
+E-signature reminders need `CRON_SECRET`, `RESEND_API_KEY`,
+`PURRPERTY_EMAIL_FROM` and `PURRPERTY_PAGES_URL`. Without them nothing is
+emailed and nothing is marked as reminded. Schedule it hourly with Supabase
+Cron, sending the `x-cron-secret` header.
 
 `home-guide-answer` reads `PURRPERTY_AI_VENDOR` (`anthropic`, `openai` or
 `gemini`; default `anthropic`). It never sends private guide entries to a

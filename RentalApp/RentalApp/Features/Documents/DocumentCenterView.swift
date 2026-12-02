@@ -130,6 +130,11 @@ struct DocumentCenterView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: AppRoute.signatures) {
+                    Label("Signatures", systemImage: "signature")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Import", systemImage: "square.and.arrow.down") {
                     isImporting = true
                 }

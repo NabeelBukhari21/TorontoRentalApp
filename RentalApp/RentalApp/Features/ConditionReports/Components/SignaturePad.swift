@@ -97,17 +97,21 @@ struct SignReportSheet: View {
     var suggestedName: String = ""
     /// Tenants may add comments (e.g. damage that was already there).
     var allowsComments = false
+    /// Signing a document: the person must agree to sign electronically.
+    var requiresConsent = false
     let onSign: (_ name: String, _ comments: String?, _ signature: Data) async -> Bool
 
     @State private var name = ""
     @State private var comments = ""
     @State private var strokes: [[CGPoint]] = []
     @State private var isSigning = false
+    @State private var hasConsented = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.feedback) private var feedback
 
     private var canSign: Bool {
         !isSigning && !name.trimmingCharacters(in: .whitespaces).isEmpty && !strokes.isEmpty
+            && (!requiresConsent || hasConsented)
     }
 
     var body: some View {
@@ -150,6 +154,15 @@ struct SignReportSheet: View {
                             }
                         }
                         SignaturePad(strokes: $strokes)
+                    }
+
+                    if requiresConsent {
+                        Toggle(isOn: $hasConsented) {
+                            Text("I agree to sign this electronically, and that my electronic signature is as valid as one on paper.")
+                                .font(DS.Typography.brand(.subheadline, weight: .medium))
+                                .foregroundStyle(DS.Ink.line)
+                        }
+                        .tint(DS.Colors.brand)
                     }
 
                     DSButton(title: isSigning ? "Signing…" : "Sign", icon: "signature", isFullWidth: true, isLoading: isSigning) {

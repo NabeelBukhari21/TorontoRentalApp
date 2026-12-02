@@ -50,7 +50,7 @@ final class InMemoryTenantPortalRepository: TenantPortalRepositoryProtocol {
 
     /// A tenant with a current lease, a message thread and a request on
     /// their unit, picked the same way every launch.
-    private static func demoTenant(in backend: FakeBackend) -> Domain.Tenant? {
+    static func demoTenant(in backend: FakeBackend) -> Domain.Tenant? {
         let candidates = backend.tenants
             .sorted { $0.fullName < $1.fullName }
             .filter { tenant in

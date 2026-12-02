@@ -181,3 +181,91 @@ protocol ConditionReportRepositoryProtocol: AnyObject {
     func tenantReports(tenantID: String) async throws -> [Domain.Inspection]
     func signAsTenant(reportID: String, name: String, comments: String?, signaturePNG: Data) async throws -> Domain.Inspection
 }
+
+// MARK: - E-signatures
+
+/// Sending documents to sign, signing them, and their history.
+@MainActor
+protocol SignatureRepositoryProtocol: AnyObject {
+    /// Staff: envelopes, newest first; only one subject's when given.
+    func envelopes(subjectKind: String?, subjectID: UUID?) async throws -> [EnvelopeDetail]
+    func envelope(id: String) async throws -> EnvelopeDetail
+    /// Creates the envelope, uploads the PDF, adds the signers and sends it.
+    func send(_ draft: EnvelopeDraft) async throws -> EnvelopeDetail
+    func void(envelopeID: String, reason: String) async throws -> EnvelopeDetail
+    /// A file to show: the sealed copy once there is one, else the original.
+    func documentURL(for envelope: Domain.SignatureEnvelope) async throws -> URL
+    /// Envelopes waiting on the signed-in person (`tenantID` / `userID` are
+    /// for the demo; the server uses the session).
+    func waitingForMe(tenantID: String?, userID: String?) async throws -> [EnvelopeDetail]
+    func markViewed(signerID: String) async
+    /// Signs, and seals the document if this was the last signature.
+    func sign(signerID: String, typedName: String, signaturePNG: Data) async throws -> EnvelopeDetail
+    func decline(signerID: String, reason: String?) async throws -> EnvelopeDetail
+}
+
+/// An envelope with its signers in order and its history.
+struct EnvelopeDetail: Identifiable, Hashable, Sendable {
+    let envelope: Domain.SignatureEnvelope
+    let signers: [Domain.SignatureSigner]
+    let events: [Domain.SignatureEvent]
+
+    var id: Domain.Identifier<Domain.SignatureEnvelope> { envelope.id }
+
+    /// Whose turn it is: the first signer who hasn't signed.
+    var currentSigner: Domain.SignatureSigner? {
+        guard envelope.status == .sent else { return nil }
+        return signers.first { $0.status != .signed }
+    }
+
+    var signedCount: Int { signers.filter { $0.status == .signed }.count }
+
+    func isTurn(of signer: Domain.SignatureSigner) -> Bool {
+        currentSigner?.id == signer.id
+    }
+}
+
+/// What staff fill in to send something for signature.
+struct EnvelopeDraft: Sendable {
+    var title: String
+    var message: String = ""
+    var pdf: Data
+    var signers: [SignerDraft]
+    var reminderEveryDays: Int = 3
+    var subjectKind: String?
+    var subjectID: UUID?
+
+    /// Plain-language problem, or nil when it can be sent.
+    var problem: String? {
+        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Give it a title." }
+        if pdf.isEmpty { return "Add the PDF to sign." }
+        if !pdf.starts(with: Data("%PDF".utf8)) { return "That file isn't a PDF." }
+        if pdf.count > 25 * 1024 * 1024 { return "Keep the PDF under 25 MB." }
+        if signers.isEmpty { return "Add at least one signer." }
+        if let bad = signers.first(where: { $0.problem != nil }) { return bad.problem }
+        return nil
+    }
+}
+
+struct SignerDraft: Identifiable, Sendable, Hashable {
+    var id = UUID()
+    var name: String
+    var email: String = ""
+    var role: Domain.SignatureSigner.Role
+    /// Signs in the tenant portal.
+    var tenantID: String?
+    /// Signs in the app as staff.
+    var userID: String?
+
+    var problem: String? {
+        if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Every signer needs a name." }
+        let email = email.trimmingCharacters(in: .whitespaces)
+        if !email.isEmpty, email.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]+$"#, options: .regularExpression) == nil {
+            return "\(name)'s email doesn't look right."
+        }
+        if tenantID == nil && userID == nil && email.isEmpty {
+            return "\(name) needs an email, so they can get the link."
+        }
+        return nil
+    }
+}

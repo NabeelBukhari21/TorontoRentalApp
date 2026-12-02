@@ -27,6 +27,7 @@ struct LifecycleServices {
     /// Purr's AI answers, from the server. Nil on the demo backend.
     let homeGuideRemote: HomeGuideRemoteAnswering?
     let conditionReports: ConditionReportRepositoryProtocol
+    let signatures: SignatureRepositoryProtocol
 
     /// How Purr answers a tenant: emergencies, then the guide on the phone,
     /// then the server.
@@ -41,7 +42,8 @@ struct LifecycleServices {
             publicLinks: InMemoryPublicLinkService(),
             homeGuide: InMemoryHomeGuideRepository(),
             homeGuideRemote: nil,
-            conditionReports: InMemoryConditionReportRepository()
+            conditionReports: InMemoryConditionReportRepository(),
+            signatures: InMemorySignatureRepository()
         )
     }
 
@@ -55,7 +57,8 @@ struct LifecycleServices {
             ),
             homeGuide: SupabaseHomeGuideRepository(client: client),
             homeGuideRemote: SupabaseHomeGuideAnswerer(client: client),
-            conditionReports: SupabaseConditionReportRepository(client: client)
+            conditionReports: SupabaseConditionReportRepository(client: client),
+            signatures: SupabaseSignatureRepository(client: client)
         )
     }
 }

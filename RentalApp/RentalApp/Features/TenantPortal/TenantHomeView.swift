@@ -15,6 +15,7 @@ struct TenantHomeView: View {
     let onReportProblem: () -> Void
 
     @State private var openReport: Domain.Inspection?
+    @State private var openEnvelope: EnvelopeDetail?
     @Environment(\.container) private var container
 
     var body: some View {
@@ -26,6 +27,9 @@ struct TenantHomeView: View {
                 howToPaySection(account.landlord)
             }
             requestsSection
+            if !viewModel.envelopes.isEmpty {
+                TenantSignaturesSection(envelopes: viewModel.envelopes, tenantID: viewModel.account?.tenantID) { openEnvelope = $0 }
+            }
             if !viewModel.conditionReports.isEmpty {
                 TenantConditionReportsSection(reports: viewModel.conditionReports) { openReport = $0 }
             }
@@ -41,6 +45,11 @@ struct TenantHomeView: View {
         .navigationTitle("Hi, \(viewModel.firstName)")
         .navigationSubtitle(viewModel.lease.map { "\($0.unitName) · \($0.propertyName)" } ?? "")
         .refreshable { await viewModel.load() }
+        .sheet(item: $openEnvelope, onDismiss: { Task { await viewModel.loadEnvelopes() } }) { detail in
+            NavigationStack {
+                TenantEnvelopeView(envelopeID: detail.envelope.id.description, tenantID: viewModel.account?.tenantID, container: container)
+            }
+        }
         .sheet(item: $openReport, onDismiss: { Task { await viewModel.loadConditionReports() } }) { report in
             NavigationStack {
                 TenantConditionReportView(reportID: report.id.description, container: container)

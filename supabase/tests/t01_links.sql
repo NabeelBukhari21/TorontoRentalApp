@@ -1,24 +1,24 @@
 -- Step 1: partners and public links.
 @as user aaaaaaaa-0000-0000-0000-000000000001
 do $$ begin
-  perform public.issue_public_link('listing', gen_random_uuid());
-  raise exception 'CHECK FAILED: issued a link for a kind with no table yet';
+  perform public.issue_public_link('unknown', gen_random_uuid());
+  raise exception 'CHECK FAILED: issued a link for a kind with no subject check';
 exception when insufficient_privilege then null; end $$;
 
--- Pretend every subject exists, to exercise the rest.
+-- A test-only kind whose every subject exists, to exercise the rest.
 @as admin
-create or replace function public.public_link_subject_in_org(p_kind public_link_kind, p_subject_id uuid, p_org uuid)
+create or replace function public.public_link_subject_unknown(p_subject_id uuid, p_org uuid)
 returns boolean language sql as $$ select true $$;
 
 @as user aaaaaaaa-0000-0000-0000-000000000001
-insert into tests.vars select 'tok', public.issue_public_link('listing', 'cccccccc-0000-0000-0000-000000000001');
+insert into tests.vars select 'tok', public.issue_public_link('unknown', 'cccccccc-0000-0000-0000-000000000001');
 select tests.check((select count(*) from public.public_links) = 1, 'A sees its link');
 select tests.check(length(tests.var('tok')) = 64, 'token is 64 hex');
 select tests.check((select token_hash from public.public_links) <> tests.var('tok'), 'token not stored');
 
 -- A link can't outlive 180 days.
 do $$ begin
-  perform public.issue_public_link('listing', gen_random_uuid(), interval '1 year');
+  perform public.issue_public_link('unknown', gen_random_uuid(), interval '1 year');
   raise exception 'CHECK FAILED: 1-year link';
 exception when invalid_parameter_value then null; end $$;
 
@@ -45,7 +45,7 @@ select tests.check((select count(*) from public.resolve_public_link(tests.var('t
 
 -- Expired links are dead.
 @as user aaaaaaaa-0000-0000-0000-000000000001
-insert into tests.vars select 'tok2', public.issue_public_link('listing', gen_random_uuid(), interval '1 minute');
+insert into tests.vars select 'tok2', public.issue_public_link('unknown', gen_random_uuid(), interval '1 minute');
 @as admin
 update public.public_links set expires_at = now() - interval '1 second' where revoked_at is null;
 @as anon
@@ -64,8 +64,7 @@ insert into public.partner_connections (organization_id, kind, provider, status)
 @as user aaaaaaaa-0000-0000-0000-000000000001
 select tests.check((select count(*) from public.partner_connections) = 0, 'A doesn''t see B''s partner row');
 
--- Put the real subject check back.
+-- Remove the test-only kind.
 @as admin
-create or replace function public.public_link_subject_in_org(p_kind public_link_kind, p_subject_id uuid, p_org uuid)
-returns boolean language plpgsql stable security definer set search_path = public as $$ begin return false; end $$;
+drop function public.public_link_subject_unknown(uuid, uuid);
 select 'step 1 links and partners' as passed;

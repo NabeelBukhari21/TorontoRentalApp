@@ -74,6 +74,9 @@ enum AppRoute: Hashable, Codable {
     case maintenanceDetail(requestID: String)
     case conversation(conversationID: String)
     case documents
+    /// Documents sent for signature.
+    case signatures
+    case envelope(envelopeID: String)
     case notifications
     case profile
     case settings
@@ -94,6 +97,8 @@ enum AppRoute: Hashable, Codable {
         case .maintenanceDetail: "Request"
         case .conversation: "Conversation"
         case .documents: "Documents"
+        case .signatures: "Signatures"
+        case .envelope: "Signature"
         case .notifications: "Notifications"
         case .profile: "Profile"
         case .settings: "Settings"
@@ -114,6 +119,7 @@ enum AppRoute: Hashable, Codable {
         case .maintenanceDetail: DS.Icons.maintenance
         case .conversation: DS.Icons.messages
         case .documents: DS.Icons.documents
+        case .signatures, .envelope: "signature"
         case .notifications: DS.Icons.notifications
         case .profile: DS.Icons.tenant
         case .settings: DS.Icons.settings
