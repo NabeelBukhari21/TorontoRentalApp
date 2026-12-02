@@ -15,7 +15,12 @@ struct SettingsHubView: View {
     @State private var showSignOutDialog = false
     @State private var biometricEnabled = false
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: SettingsHubViewModel(
             profile: container.profile,
             billing: container.billing,

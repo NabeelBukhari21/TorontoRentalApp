@@ -18,7 +18,7 @@ final class SupabaseSearchRepository: SearchRepositoryProtocol {
     private let client: SupabaseClient
     private let cache: RepositoryCache
 
-    init(client: SupabaseClient, cache: RepositoryCache = .shared) {
+    init(client: SupabaseClient, cache: RepositoryCache) {
         self.client = client
         self.cache = cache
     }

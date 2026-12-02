@@ -44,7 +44,12 @@ struct DashboardView: View {
     private static let railTop: CGFloat = 128
     private static let railBottom: CGFloat = railTop + 306
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         let dashboard = DashboardViewModel(
             dashboard: container.dashboard,
             notifications: container.notifications,

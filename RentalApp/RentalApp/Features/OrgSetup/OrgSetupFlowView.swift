@@ -18,8 +18,24 @@ struct OrgSetupFlowView: View {
 
     @State private var viewModel: OrgSetupViewModel
 
+    /// Builds against the app's shared graph.
     init(
-        container: AppContainer = .shared,
+        profile: OnboardingProfile = OnboardingProfile(),
+        ownerName: String = "",
+        showsCompletion: Bool = true,
+        onFinished: @escaping (_ organizationID: String, _ recap: WorkspaceRecap) -> Void
+    ) {
+        self.init(
+            container: .shared,
+            profile: profile,
+            ownerName: ownerName,
+            showsCompletion: showsCompletion,
+            onFinished: onFinished
+        )
+    }
+
+    init(
+        container: AppContainer,
         profile: OnboardingProfile = OnboardingProfile(),
         ownerName: String = "",
         showsCompletion: Bool = true,

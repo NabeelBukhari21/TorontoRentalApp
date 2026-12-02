@@ -47,7 +47,12 @@ struct TenantDetailView: View {
 
     let tenantID: String
 
-    init(tenantID: String, container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init(tenantID: String) {
+        self.init(tenantID: tenantID, container: .shared)
+    }
+
+    init(tenantID: String, container: AppContainer) {
         self.tenantID = tenantID
         _viewModel = State(initialValue: TenantDetailViewModel(
             tenantID: tenantID,

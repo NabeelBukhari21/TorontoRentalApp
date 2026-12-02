@@ -37,7 +37,12 @@ struct PropertyListView: View {
     }
     @State private var viewModel: PropertyListViewModel
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: PropertyListViewModel(
             repository: container.properties,
             notifications: container.notifications

@@ -119,7 +119,7 @@ final class PushService: NSObject, PushServiceProtocol {
     /// Opens whatever a tapped notification points at.
     private let router: AppRouter
 
-    init(sink: PushSink, router: AppRouter = .shared) {
+    init(sink: PushSink, router: AppRouter) {
         self.sink = sink
         self.router = router
         super.init()
@@ -248,8 +248,10 @@ extension PushService: UNUserNotificationCenterDelegate {
             return [.banner, .sound, .list]
         }
 
-        await MainActor.run {
-            if let payload = PushPayload(userInfo: userInfo) {
+        // Parsed here so only the Sendable payload crosses to the main
+        // actor, not the untyped `userInfo` dictionary.
+        if let payload = PushPayload(userInfo: userInfo) {
+            await MainActor.run {
                 sink.didReceiveForeground(payload)
             }
         }

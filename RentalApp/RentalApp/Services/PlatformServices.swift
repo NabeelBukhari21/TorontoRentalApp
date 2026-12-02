@@ -14,7 +14,10 @@ import OSLog
 /// without touching callers.
 final class UserDefaultsPersistenceService: PersistenceServiceProtocol {
 
-    private let defaults: UserDefaults
+    /// `UserDefaults` is documented as thread-safe but not yet marked
+    /// `Sendable` in the SDK. Opting out for this one immutable reference
+    /// keeps the rest of the class under the compiler's checks.
+    nonisolated(unsafe) private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

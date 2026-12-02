@@ -55,7 +55,7 @@ final class InMemoryPropertyRepository: PropertyRepositoryProtocol {
 
     private let cache: RepositoryCache
 
-    init(cache: RepositoryCache = .shared) {
+    init(cache: RepositoryCache) {
         self.cache = cache
     }
 
@@ -444,7 +444,7 @@ final class InMemoryTenantRepository: TenantRepositoryProtocol {
     @ObservationIgnored @WorkspaceLocal(saved: "tenants.freedUnits") private var freedUnits: [String: VacantUnit] = [:]
     @ObservationIgnored @WorkspaceLocal private var addedEvents: [String: [TenantEvent]] = [:]
 
-    init(payments: PaymentRepositoryProtocol, cache: RepositoryCache = .shared) {
+    init(payments: PaymentRepositoryProtocol, cache: RepositoryCache) {
         self.payments = payments
         self.cache = cache
     }
@@ -777,7 +777,7 @@ final class InMemoryDashboardRepository: DashboardRepositoryProtocol {
         payments: PaymentRepositoryProtocol,
         properties: PropertyRepositoryProtocol,
         maintenance: MaintenanceRepositoryProtocol,
-        cache: RepositoryCache = .shared
+        cache: RepositoryCache
     ) {
         self.payments = payments
         self.properties = properties

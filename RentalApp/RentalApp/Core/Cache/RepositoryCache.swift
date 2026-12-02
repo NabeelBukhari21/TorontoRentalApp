@@ -37,7 +37,9 @@ final class RepositoryCache {
 
     /// Default freshness window. Short enough that a demo feels live,
     /// long enough that tab switching doesn't re-hit the source.
-    static let defaultLifetime: TimeInterval = 60
+    /// Nonisolated so it can serve as a default argument: an immutable
+    /// `TimeInterval` is safe to read from anywhere.
+    nonisolated static let defaultLifetime: TimeInterval = 60
 
     init() {}
 

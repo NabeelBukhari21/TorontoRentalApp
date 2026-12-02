@@ -37,7 +37,7 @@ final class InMemoryMaintenanceRepository: MaintenanceRepositoryProtocol {
         logged[ticketID, default: []].insert((LoggedEvent(icon: icon, kind: kind, title: title, detail: detail), .now), at: 0)
     }
 
-    init(cache: RepositoryCache = .shared) {
+    init(cache: RepositoryCache) {
         self.cache = cache
     }
 
@@ -337,7 +337,7 @@ final class InMemoryMessageRepository: MessageRepositoryProtocol {
     @ObservationIgnored @WorkspaceLocal private var started: [Conversation] = []
     private(set) var typingIn: Set<String> = []
 
-    init(cache: RepositoryCache = .shared) {
+    init(cache: RepositoryCache) {
         self.cache = cache
     }
 
@@ -539,7 +539,7 @@ final class InMemoryDocumentRepository: DocumentRepositoryProtocol {
     @ObservationIgnored @WorkspaceLocal private var uploaded: [DocFile] = []
     private(set) var uploads: [DocUpload] = []
 
-    init(cache: RepositoryCache = .shared) {
+    init(cache: RepositoryCache) {
         self.cache = cache
     }
 
@@ -672,7 +672,7 @@ final class InMemoryNotificationRepository: NotificationRepositoryProtocol {
     @ObservationIgnored @WorkspaceLocal private var readIDs: Set<UUID> = []
     @ObservationIgnored @WorkspaceLocal private var dismissedIDs: Set<UUID> = []
 
-    init(cache: RepositoryCache = .shared) {
+    init(cache: RepositoryCache) {
         self.cache = cache
     }
 

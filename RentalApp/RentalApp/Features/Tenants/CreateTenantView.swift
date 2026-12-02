@@ -16,7 +16,12 @@ struct CreateTenantView: View {
     @State private var viewModel: CreateTenantViewModel
     @Environment(\.dismiss) private var dismiss
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: CreateTenantViewModel(repository: container.tenants, sync: container.sync))
     }
 

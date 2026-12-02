@@ -49,8 +49,24 @@ struct AuthFlowView: View {
     @FocusState private var signUpFocus: OnboardingField?
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// Builds against the app's shared graph.
     init(
-        container: AppContainer = .shared,
+        biometricUnlock: BiometricUnlockOption? = nil,
+        onBack: (() -> Void)? = nil,
+        onAuthenticated: @escaping (SignInOutcome) -> Void,
+        onSignedUp: ((SignInOutcome) -> Void)? = nil
+    ) {
+        self.init(
+            container: .shared,
+            biometricUnlock: biometricUnlock,
+            onBack: onBack,
+            onAuthenticated: onAuthenticated,
+            onSignedUp: onSignedUp
+        )
+    }
+
+    init(
+        container: AppContainer,
         biometricUnlock: BiometricUnlockOption? = nil,
         onBack: (() -> Void)? = nil,
         onAuthenticated: @escaping (SignInOutcome) -> Void,

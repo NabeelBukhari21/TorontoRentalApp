@@ -37,7 +37,7 @@ final class NotificationCoordinator: PushSink {
         repository: NotificationRepositoryProtocol,
         push: PushServiceProtocol,
         toasts: ToastCenter,
-        router: AppRouter = .shared
+        router: AppRouter
     ) {
         self.repository = repository
         self.push = push

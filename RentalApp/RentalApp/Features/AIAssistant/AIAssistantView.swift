@@ -19,7 +19,12 @@ struct AIAssistantView: View {
     /// A question brought from elsewhere, asked once on arrival.
     private let question: String?
 
-    init(question: String? = nil, container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init(question: String? = nil) {
+        self.init(question: question, container: .shared)
+    }
+
+    init(question: String?, container: AppContainer) {
         self.question = question
         _viewModel = State(initialValue: AIAssistantViewModel(
             copilot: container.copilot,

@@ -86,7 +86,12 @@ struct UnitDetailView: View {
     @Environment(\.container) private var container
     @Environment(AppRouter.self) private var router
 
-    init(unitID: String, container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init(unitID: String) {
+        self.init(unitID: unitID, container: .shared)
+    }
+
+    init(unitID: String, container: AppContainer) {
         _viewModel = State(initialValue: UnitDetailViewModel(
             unitID: unitID,
             properties: container.properties,

@@ -32,7 +32,7 @@ final class SupabasePropertyRepository: PropertyRepositoryProtocol {
 
     init(
         client: SupabaseClient,
-        cache: RepositoryCache = .shared,
+        cache: RepositoryCache,
         offline: OfflineGate? = nil
     ) {
         self.client = client

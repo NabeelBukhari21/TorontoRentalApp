@@ -96,7 +96,7 @@ final class SyncEngine {
     init(
         client: RealtimeClientProtocol,
         connectivity: ConnectivityMonitor,
-        cache: RepositoryCache = .shared,
+        cache: RepositoryCache,
         outbox: MutationOutbox,
         persistence: PersistenceServiceProtocol,
         resync: @escaping @MainActor (RealtimeTopic, Date?) async -> [RealtimeChange]

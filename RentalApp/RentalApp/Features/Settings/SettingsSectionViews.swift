@@ -69,7 +69,12 @@ struct SettingsProfilePage: View {
     @State private var isConfirmingReset = false
     @Environment(\.toasts) private var toasts
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: ProfileSettingsViewModel(repository: container.profile, auth: container.auth))
     }
 
@@ -159,7 +164,12 @@ struct SettingsOrganizationPage: View {
     @State private var viewModel: ProfileSettingsViewModel
     @State private var portfolio: OrganizationPortfolioViewModel
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: ProfileSettingsViewModel(repository: container.profile))
         _portfolio = State(initialValue: OrganizationPortfolioViewModel(
             properties: container.properties,
@@ -241,7 +251,12 @@ struct SettingsTeamPage: View {
 
     @State private var viewModel: TeamSettingsViewModel
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: TeamSettingsViewModel(repository: container.profile))
     }
 

@@ -14,7 +14,12 @@ struct NotificationsView: View {
     @Environment(AppRouter.self) private var router
     @State private var viewModel: NotificationsViewModel
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: NotificationsViewModel(repository: container.notifications))
     }
 

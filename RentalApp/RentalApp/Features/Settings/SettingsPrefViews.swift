@@ -14,7 +14,12 @@ struct SettingsBillingPage: View {
 
     @State private var viewModel: BillingSettingsViewModel
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: BillingSettingsViewModel(repository: container.billing))
     }
     @State private var usageRevealed = false
@@ -127,7 +132,12 @@ struct SettingsNotificationsPage: View {
 
     @State private var viewModel: PreferencesSettingsViewModel
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: PreferencesSettingsViewModel(repository: container.preferences))
     }
 
@@ -203,7 +213,12 @@ struct SettingsAppearancePage: View {
     @State private var showsPurrGallery = false
     #endif
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: PreferencesSettingsViewModel(repository: container.preferences))
     }
 
@@ -420,7 +435,12 @@ struct SettingsAIPage: View {
 
     @State private var viewModel: PreferencesSettingsViewModel
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: PreferencesSettingsViewModel(repository: container.preferences))
     }
 
@@ -531,7 +551,12 @@ struct SettingsIntegrationsPage: View {
 
     @State private var viewModel: IntegrationsSettingsViewModel
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: IntegrationsSettingsViewModel(repository: container.integrations))
     }
 

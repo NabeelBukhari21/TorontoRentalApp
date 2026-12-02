@@ -25,7 +25,7 @@ final class InMemorySearchRepository: SearchRepositoryProtocol {
     /// recorded in the app clear a tenant here too.
     private let payments: PaymentRepositoryProtocol?
 
-    init(cache: RepositoryCache = .shared, payments: PaymentRepositoryProtocol? = nil) {
+    init(cache: RepositoryCache, payments: PaymentRepositoryProtocol? = nil) {
         self.cache = cache
         self.payments = payments
     }

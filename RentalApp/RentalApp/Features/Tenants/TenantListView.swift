@@ -14,7 +14,12 @@ struct TenantListView: View {
     @Environment(\.container) private var container
     @State private var viewModel: TenantListViewModel
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: TenantListViewModel(repository: container.tenants))
     }
 

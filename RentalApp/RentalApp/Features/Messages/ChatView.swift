@@ -30,11 +30,25 @@ struct ChatView: View {
     @FocusState private var composerFocused: Bool
     @State private var startingRepair: RepairPrefill?
 
+    /// Builds against the app's shared graph.
+    init(
+        conversationID: String,
+        isEmbedded: Bool = false,
+        perspective: ChatPerspective = .staff
+    ) {
+        self.init(
+            conversationID: conversationID,
+            isEmbedded: isEmbedded,
+            perspective: perspective,
+            container: .shared
+        )
+    }
+
     init(
         conversationID: String,
         isEmbedded: Bool = false,
         perspective: ChatPerspective = .staff,
-        container: AppContainer = .shared
+        container: AppContainer
     ) {
         self.conversationID = conversationID
         self.isEmbedded = isEmbedded

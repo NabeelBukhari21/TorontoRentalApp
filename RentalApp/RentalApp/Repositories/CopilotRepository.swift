@@ -14,7 +14,7 @@ final class InMemoryCopilotRepository: CopilotRepositoryProtocol {
 
     private let cache: RepositoryCache
 
-    init(cache: RepositoryCache = .shared) {
+    init(cache: RepositoryCache) {
         self.cache = cache
     }
 

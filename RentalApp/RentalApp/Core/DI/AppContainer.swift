@@ -375,6 +375,7 @@ final class AppContainer {
         let syncEngine = SyncEngine(
             client: SupabaseRealtimeClient(client: client),
             connectivity: connectivity,
+            cache: .shared,
             outbox: outbox,
             persistence: persistence,
             resync: { topic, since in
@@ -385,40 +386,42 @@ final class AppContainer {
         // Notifications: the coordinator is the push service's sink, and the
         // push service is the coordinator's transport. Built in two steps
         // because neither can be constructed with the other already finished.
-        let notificationRepo = SupabaseNotificationRepository(client: client)
+        let notificationRepo = SupabaseNotificationRepository(client: client, cache: .shared)
         let toastCenter = ToastCenter()
         let pushBox = PushServiceBox()
         let coordinator = NotificationCoordinator(
             repository: notificationRepo,
             push: pushBox,
-            toasts: toastCenter
+            toasts: toastCenter,
+            router: .shared
         )
-        pushBox.attach(PushService(sink: coordinator))
+        pushBox.attach(PushService(sink: coordinator, router: .shared))
 
         let payments = InMemoryPaymentRepository()
-        let properties = SupabasePropertyRepository(client: client, offline: offlineGate)
-        let maintenance = InMemoryMaintenanceRepository()
+        let properties = SupabasePropertyRepository(client: client, cache: .shared, offline: offlineGate)
+        let maintenance = InMemoryMaintenanceRepository(cache: .shared)
         return AppContainer(
             // ── Ported to Supabase ──────────────────────────────────
             properties: properties,
 
             // ── Still in-memory; each is one file away ──────────────
-            tenants: InMemoryTenantRepository(payments: payments),
+            tenants: InMemoryTenantRepository(payments: payments, cache: .shared),
             payments: payments,
             tenantPortal: InMemoryTenantPortalRepository(),
             vendorPortal: InMemoryVendorPortalRepository(),
             maintenance: maintenance,
-            messages: InMemoryMessageRepository(),
-            documents: InMemoryDocumentRepository(),
+            messages: InMemoryMessageRepository(cache: .shared),
+            documents: InMemoryDocumentRepository(cache: .shared),
             notifications: notificationRepo,
             dashboard: InMemoryDashboardRepository(
-                payments: payments, properties: properties, maintenance: maintenance
+                payments: payments, properties: properties, maintenance: maintenance,
+                cache: .shared
             ),
             profile: InMemoryProfileRepository(),
             preferences: InMemoryPreferencesRepository(),
             billing: InMemoryBillingRepository(),
             integrations: InMemoryIntegrationsRepository(),
-            copilot: InMemoryCopilotRepository(),
+            copilot: InMemoryCopilotRepository(cache: .shared),
 
             auth: SupabaseAuthService(client: client, store: sessionStore),
             organization: SupabaseOrganizationService(client: client),
@@ -429,7 +432,7 @@ final class AppContainer {
             sync: syncEngine,
             outbox: outbox,
             connectivity: connectivity,
-            search: SupabaseSearchRepository(client: client),
+            search: SupabaseSearchRepository(client: client, cache: .shared),
             recentSearches: RecentSearchStore(persistence: persistence),
             push: pushBox,
             notificationCoordinator: coordinator,
@@ -455,7 +458,7 @@ final class AppContainer {
         let persistence = UserDefaultsPersistenceService()
         let sessionStore = SessionStore(persistence: persistence)
         let inertSync = Self.inertRealtime(persistence: persistence)
-        let notificationsRepo = InMemoryNotificationRepository()
+        let notificationsRepo = InMemoryNotificationRepository(cache: .shared)
 
         // Declared before its first use. The toast centre is shared by the
         // notification coordinator and the conflict centre, so it has to
@@ -470,26 +473,27 @@ final class AppContainer {
         )
 
         let payments = InMemoryPaymentRepository()
-        let properties = InMemoryPropertyRepository()
-        let maintenance = InMemoryMaintenanceRepository()
+        let properties = InMemoryPropertyRepository(cache: .shared)
+        let maintenance = InMemoryMaintenanceRepository(cache: .shared)
         return AppContainer(
             properties: properties,
-            tenants: InMemoryTenantRepository(payments: payments),
+            tenants: InMemoryTenantRepository(payments: payments, cache: .shared),
             payments: payments,
             tenantPortal: InMemoryTenantPortalRepository(),
             vendorPortal: InMemoryVendorPortalRepository(),
             maintenance: maintenance,
-            messages: InMemoryMessageRepository(),
-            documents: InMemoryDocumentRepository(),
+            messages: InMemoryMessageRepository(cache: .shared),
+            documents: InMemoryDocumentRepository(cache: .shared),
             notifications: notificationsRepo,
             dashboard: InMemoryDashboardRepository(
-                payments: payments, properties: properties, maintenance: maintenance
+                payments: payments, properties: properties, maintenance: maintenance,
+                cache: .shared
             ),
             profile: InMemoryProfileRepository(),
             preferences: InMemoryPreferencesRepository(),
             billing: InMemoryBillingRepository(),
             integrations: InMemoryIntegrationsRepository(),
-            copilot: InMemoryCopilotRepository(),
+            copilot: InMemoryCopilotRepository(cache: .shared),
             auth: MockAuthService(store: sessionStore),
             organization: MockOrganizationService(),
             persistence: persistence,
@@ -499,7 +503,7 @@ final class AppContainer {
             sync: inertSync.engine,
             outbox: inertSync.outbox,
             connectivity: inertSync.connectivity,
-            search: InMemorySearchRepository(payments: payments),
+            search: InMemorySearchRepository(cache: .shared, payments: payments),
             recentSearches: RecentSearchStore(persistence: persistence),
             push: mockNotifications.push,
             notificationCoordinator: mockNotifications.coordinator,
@@ -522,6 +526,7 @@ final class AppContainer {
         let engine = SyncEngine(
             client: InertRealtimeClient(),
             connectivity: connectivity,
+            cache: .shared,
             outbox: outbox,
             persistence: persistence,
             resync: { topic, since in await source.changes(for: topic, since: since) }
@@ -555,7 +560,8 @@ final class AppContainer {
         let coordinator = NotificationCoordinator(
             repository: repository,
             push: push,
-            toasts: toasts
+            toasts: toasts,
+            router: .shared
         )
         return (push, coordinator)
     }
@@ -599,7 +605,7 @@ final class AppContainer {
         let persistence = EphemeralPersistenceService()
         let sessionStore = SessionStore(persistence: persistence)
         let inertSync = Self.inertRealtime(persistence: persistence)
-        let notificationsRepo = InMemoryNotificationRepository()
+        let notificationsRepo = InMemoryNotificationRepository(cache: .shared)
 
         // Declared before first use — see the note in `inMemoryGraph()`.
         let sharedToasts = ToastCenter()
@@ -612,26 +618,27 @@ final class AppContainer {
         )
 
         let payments = InMemoryPaymentRepository()
-        let properties = InMemoryPropertyRepository()
-        let maintenance = InMemoryMaintenanceRepository()
+        let properties = InMemoryPropertyRepository(cache: .shared)
+        let maintenance = InMemoryMaintenanceRepository(cache: .shared)
         return AppContainer(
             properties: properties,
-            tenants: InMemoryTenantRepository(payments: payments),
+            tenants: InMemoryTenantRepository(payments: payments, cache: .shared),
             payments: payments,
             tenantPortal: InMemoryTenantPortalRepository(),
             vendorPortal: InMemoryVendorPortalRepository(),
             maintenance: maintenance,
-            messages: InMemoryMessageRepository(),
-            documents: InMemoryDocumentRepository(),
+            messages: InMemoryMessageRepository(cache: .shared),
+            documents: InMemoryDocumentRepository(cache: .shared),
             notifications: notificationsRepo,
             dashboard: InMemoryDashboardRepository(
-                payments: payments, properties: properties, maintenance: maintenance
+                payments: payments, properties: properties, maintenance: maintenance,
+                cache: .shared
             ),
             profile: InMemoryProfileRepository(),
             preferences: InMemoryPreferencesRepository(),
             billing: InMemoryBillingRepository(),
             integrations: InMemoryIntegrationsRepository(),
-            copilot: InMemoryCopilotRepository(),
+            copilot: InMemoryCopilotRepository(cache: .shared),
             auth: MockAuthService(store: sessionStore, latency: .milliseconds(200)),
             organization: MockOrganizationService(),
             persistence: persistence,
@@ -641,7 +648,7 @@ final class AppContainer {
             sync: inertSync.engine,
             outbox: inertSync.outbox,
             connectivity: inertSync.connectivity,
-            search: InMemorySearchRepository(payments: payments),
+            search: InMemorySearchRepository(cache: .shared, payments: payments),
             recentSearches: RecentSearchStore(persistence: persistence),
             push: mockNotifications.push,
             notificationCoordinator: mockNotifications.coordinator,

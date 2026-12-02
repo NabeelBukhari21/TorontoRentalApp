@@ -108,8 +108,6 @@ final class SupabaseRealtimeClient: RealtimeClientProtocol, @unchecked Sendable 
             // REPLICA IDENTITY FULL means the old row is present, so a delete
             // carries enough to know which list to remove it from.
             return make(topic: topic, kind: .delete, record: payload.oldRecord)
-        default:
-            return nil
         }
     }
 

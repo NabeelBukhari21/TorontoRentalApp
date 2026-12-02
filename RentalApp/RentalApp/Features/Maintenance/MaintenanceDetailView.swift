@@ -21,7 +21,12 @@ struct MaintenanceDetailView: View {
     @State private var showsStamp = false
     @Environment(\.feedback) private var feedback
 
-    init(ticketID: String, container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init(ticketID: String) {
+        self.init(ticketID: ticketID, container: .shared)
+    }
+
+    init(ticketID: String, container: AppContainer) {
         self.ticketID = ticketID
         _viewModel = State(initialValue: MaintenanceDetailViewModel(
             ticketID: ticketID,

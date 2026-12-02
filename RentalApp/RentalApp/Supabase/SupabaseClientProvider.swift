@@ -183,7 +183,7 @@ enum SupabaseCoding {
         return f
     }()
 
-    nonisolated(unsafe) private static let dateOnlyFormatter: DateFormatter = {
+    private static let dateOnlyFormatter: DateFormatter = {
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .iso8601)
         f.locale = Locale(identifier: "en_US_POSIX")

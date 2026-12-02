@@ -50,7 +50,12 @@ struct PropertyDetailView: View {
 
     let propertyID: String
 
-    init(propertyID: String, container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init(propertyID: String) {
+        self.init(propertyID: propertyID, container: .shared)
+    }
+
+    init(propertyID: String, container: AppContainer) {
         self.propertyID = propertyID
         _viewModel = State(initialValue: PropertyDetailViewModel(
             propertyID: propertyID,

@@ -231,10 +231,19 @@ struct PropertyFormView: View {
     /// full reload.
     private let onSaved: (Property) -> Void
 
+    /// Builds against the app's shared graph.
     init(
         mode: PropertyFormViewModel.Mode,
         existing: Property? = nil,
-        container: AppContainer = .shared,
+        onSaved: @escaping (Property) -> Void = { _ in }
+    ) {
+        self.init(mode: mode, existing: existing, container: .shared, onSaved: onSaved)
+    }
+
+    init(
+        mode: PropertyFormViewModel.Mode,
+        existing: Property? = nil,
+        container: AppContainer,
         onSaved: @escaping (Property) -> Void = { _ in }
     ) {
         self.onSaved = onSaved

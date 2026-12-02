@@ -17,7 +17,12 @@ struct ConversationListView: View {
 
     @State private var viewModel: ConversationListViewModel
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: ConversationListViewModel(
             repository: container.messages,
             notifications: container.notifications

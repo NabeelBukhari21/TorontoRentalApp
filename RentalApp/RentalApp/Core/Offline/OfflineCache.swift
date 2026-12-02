@@ -123,7 +123,7 @@ actor OfflineCache {
         try? FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: true
         )
-        loadIndex()
+        self.index = Self.loadIndex(in: directory, decoder: decoder)
     }
 
     // MARK: Reads
@@ -253,12 +253,18 @@ actor OfflineCache {
         return directory.appendingPathComponent("\(name).json")
     }
 
-    private func loadIndex() {
-        let url = directory.appendingPathComponent(Self.indexFilename)
+    /// Reads the on-disk index. Static and nonisolated because it runs from
+    /// `init`, before the actor can be entered; it touches only its
+    /// arguments, so there is no actor state to protect.
+    private static func loadIndex(
+        in directory: URL,
+        decoder: JSONDecoder
+    ) -> [String: CacheIndexEntry] {
+        let url = directory.appendingPathComponent(indexFilename)
         guard let data = try? Data(contentsOf: url),
               let decoded = try? decoder.decode([String: CacheIndexEntry].self, from: data)
-        else { return }
-        index = decoded
+        else { return [:] }
+        return decoded
     }
 
     private func saveIndex() {

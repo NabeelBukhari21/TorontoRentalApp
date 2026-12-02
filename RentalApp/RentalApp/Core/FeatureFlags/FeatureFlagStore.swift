@@ -190,7 +190,10 @@ final class FeatureFlagStore {
 
 // MARK: - SwiftUI
 
-private struct FeatureFlagStoreKey: EnvironmentKey {
+/// `@preconcurrency` for the same reason as `AppContainerKey`: the store is
+/// main-actor isolated, and SwiftUI only reads environment defaults on the
+/// main actor, so the conformance is checked at run time instead.
+private struct FeatureFlagStoreKey: @preconcurrency EnvironmentKey {
     // Deliberately no `defaultValue` singleton shared with the app. A
     // preview that silently reads production flags is a preview that
     // lies about what it is showing.

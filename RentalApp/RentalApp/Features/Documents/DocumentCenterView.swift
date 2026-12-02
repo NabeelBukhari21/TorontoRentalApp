@@ -16,7 +16,12 @@ struct DocumentCenterView: View {
     @Environment(\.container) private var container
     @State private var viewModel: DocumentsViewModel
 
-    init(container: AppContainer = .shared) {
+    /// Builds against the app's shared graph.
+    init() {
+        self.init(container: .shared)
+    }
+
+    init(container: AppContainer) {
         _viewModel = State(initialValue: DocumentsViewModel(repository: container.documents))
     }
 
