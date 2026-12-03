@@ -31,6 +31,7 @@ struct TenantPortalView: View {
             maintenance: container.maintenance,
             conditionReports: container.lifecycle.conditionReports,
             signatures: container.lifecycle.signatures,
+            showings: container.lifecycle.showings,
             visitTracker: .shared
         ))
     }

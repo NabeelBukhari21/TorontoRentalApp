@@ -44,7 +44,8 @@ const Purrperty = (() => {
 
   function show(...nodes) {
     const app = document.getElementById("app");
-    app.replaceChildren(h("p", { class: "brand" }, "Purrperty"), ...nodes);
+    // Optional sections arrive as null; replaceChildren would print "null".
+    app.replaceChildren(h("p", { class: "brand" }, "Purrperty"), ...nodes.filter((n) => n != null && n !== false));
   }
 
   function message(title, text) {

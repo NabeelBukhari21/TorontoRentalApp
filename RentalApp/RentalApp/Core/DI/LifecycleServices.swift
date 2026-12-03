@@ -30,6 +30,7 @@ struct LifecycleServices {
     let signatures: SignatureRepositoryProtocol
     let listings: ListingRepositoryProtocol
     let leads: LeadRepositoryProtocol
+    let showings: ShowingRepositoryProtocol
     /// True on the live backend. The demo writes listings from a template:
     /// its offline AI only returns placeholder text.
     let isLive: Bool
@@ -49,6 +50,7 @@ struct LifecycleServices {
     /// The demo backend: seeded data, edits kept per workspace.
     static func inMemory() -> LifecycleServices {
         let listings = InMemoryListingRepository()
+        let leads = InMemoryLeadRepository(listings: listings)
         return LifecycleServices(
             partners: InMemoryPartnerRepository(),
             publicLinks: InMemoryPublicLinkService(),
@@ -57,7 +59,8 @@ struct LifecycleServices {
             conditionReports: InMemoryConditionReportRepository(),
             signatures: InMemorySignatureRepository(),
             listings: listings,
-            leads: InMemoryLeadRepository(listings: listings),
+            leads: leads,
+            showings: InMemoryShowingRepository(listings: listings, leads: leads),
             isLive: false
         )
     }
@@ -78,6 +81,7 @@ struct LifecycleServices {
             signatures: SupabaseSignatureRepository(client: client),
             listings: SupabaseListingRepository(client: client, functionsURL: projectURL.appending(path: "functions/v1")),
             leads: SupabaseLeadRepository(client: client),
+            showings: SupabaseShowingRepository(client: client),
             isLive: true
         )
     }

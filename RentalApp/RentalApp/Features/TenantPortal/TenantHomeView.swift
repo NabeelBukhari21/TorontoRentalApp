@@ -27,6 +27,9 @@ struct TenantHomeView: View {
                 howToPaySection(account.landlord)
             }
             requestsSection
+            if !viewModel.viewings.isEmpty {
+                viewingsSection
+            }
             if !viewModel.envelopes.isEmpty {
                 TenantSignaturesSection(envelopes: viewModel.envelopes, tenantID: viewModel.account?.tenantID) { openEnvelope = $0 }
             }
@@ -125,6 +128,27 @@ struct TenantHomeView: View {
             Button("Report a Problem", systemImage: AppSymbol.add.rawValue, action: onReportProblem)
         } header: {
             Text("Repairs")
+        }
+    }
+
+    // MARK: Viewings
+
+    /// When people are coming to see the home. Times are Toronto time;
+    /// who booked stays private.
+    private var viewingsSection: some View {
+        Section {
+            ForEach(viewModel.viewings) { slot in
+                LabeledContent {
+                    Text(slot.isGroup ? "Open house" : "Viewing")
+                } label: {
+                    Text(slot.startsAt.formatted(PropertyTime.style(.dateTime.weekday(.wide).month(.abbreviated).day())))
+                    Text(PropertyTime.range(slot.startsAt, slot.endsAt))
+                }
+            }
+        } header: {
+            Text("Viewings in your home")
+        } footer: {
+            Text("Since your tenancy is ending, your landlord can show your home between 8 a.m. and 8 p.m. If a time is hard for you, message them.")
         }
     }
 

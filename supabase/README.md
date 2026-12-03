@@ -30,6 +30,7 @@ supabase db push
 | `20261202000100_home_guide.sql` | Home Guide entries and tenant questions (current tenants only) |
 | `20261205000100_listings.sql` | Listings, listing feeds, `listing-photos` bucket, public listing page |
 | `20261206000100_leads.sql` | Leads inbox, lawful pre-screen, inquiries from the listing page, listing phone numbers |
+| `20261207000100_showings.sql` | Viewing times and bookings, RTA s.26(3) checks for occupied homes (Toronto time), booking from the listing page, reminders |
 | `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
 | `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
 
@@ -105,6 +106,7 @@ supabase functions deploy seal-envelope                  # seals a signed docume
 supabase functions deploy signature-reminders --no-verify-jwt   # call on a schedule with x-cron-secret
 supabase functions deploy listing-feed --no-verify-jwt   # rental sites read ?t=<feed token>
 supabase functions deploy telephony-webhook --no-verify-jwt   # Twilio calls and texts; the Twilio signature is checked
+supabase functions deploy showing-reminders --no-verify-jwt   # call on a schedule with x-cron-secret
 ```
 
 Listing phone numbers (Premium) need `TWILIO_AUTH_TOKEN` and
@@ -116,6 +118,10 @@ E-signature reminders need `CRON_SECRET`, `RESEND_API_KEY`,
 `PURRPERTY_EMAIL_FROM` and `PURRPERTY_PAGES_URL`. Without them nothing is
 emailed and nothing is marked as reminded. Schedule it hourly with Supabase
 Cron, sending the `x-cron-secret` header.
+
+Viewing reminders (`showing-reminders`) use the same four secrets and the
+same hourly schedule. Each run emails everyone booked 1 to 24 hours out,
+once, with a link to see or cancel their booking.
 
 `home-guide-answer` reads `PURRPERTY_AI_VENDOR` (`anthropic`, `openai` or
 `gemini`; default `anthropic`). It never sends private guide entries to a

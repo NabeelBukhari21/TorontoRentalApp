@@ -107,6 +107,30 @@ enum OntarioTenancyRules {
         return nil
     }
 
+    /// Why a showing to new renters can't be booked as asked, or nil when it
+    /// can (RTA s.26(3)). A vacant unit can be shown any time. In an
+    /// occupied one, no written notice is needed, but only once the
+    /// tenancy is ending, only between 8 a.m. and 8 p.m. (Toronto time,
+    /// as the server checks), and the tenant must be told beforehand.
+    static func showingProblem(start: Date, end: Date, occupied: Bool, tenancyEnding: Bool) -> String? {
+        guard end > start else { return "The end has to be after the start." }
+        guard end.timeIntervalSince(start) <= 4 * 3600 else { return "A viewing can be up to 4 hours." }
+        guard occupied else { return nil }
+        guard tenancyEnding else {
+            return "Someone lives here. You can show it to new renters only once the tenancy is ending: they gave notice, you served notice, or you agreed in writing (RTA s.26(3))."
+        }
+        let toronto = PropertyTime.calendar
+        let startParts = toronto.dateComponents([.hour, .minute], from: start)
+        let endParts = toronto.dateComponents([.hour, .minute], from: end)
+        let startMinutes = (startParts.hour ?? 0) * 60 + (startParts.minute ?? 0)
+        let endMinutes = (endParts.hour ?? 0) * 60 + (endParts.minute ?? 0)
+        if !toronto.isDate(start, inSameDayAs: end)
+            || startMinutes < entryWindow.lowerBound * 60 || endMinutes > entryWindow.upperBound * 60 {
+            return "In a home someone lives in, showings have to be between 8 a.m. and 8 p.m. (RTA s.26(3))."
+        }
+        return nil
+    }
+
     /// Written notice (Form N1) needed before a rent increase.
     static let increaseNoticeDays = 90
 

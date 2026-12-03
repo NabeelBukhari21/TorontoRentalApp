@@ -26,6 +26,11 @@ enum DeepLink {
         url(host: PropertyNavigation.deepLinkHost, path: [id])
     }
 
+    /// rentos://properties/showings
+    static var showings: URL? {
+        url(host: PropertyNavigation.deepLinkHost, path: [PropertyNavigation.showingsPath])
+    }
+
     /// rentos://tenants/<id>
     static func tenant(_ id: String) -> URL? {
         url(host: TenantNavigation.deepLinkHost, path: [id])

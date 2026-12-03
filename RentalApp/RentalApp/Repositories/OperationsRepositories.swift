@@ -435,7 +435,8 @@ final class InMemoryMessageRepository: MessageRepositoryProtocol {
         try? await Task.sleep(for: .seconds(2.0))
         withAnimation(DS.Motion.smooth) { _ = typingIn.remove(conversationID) }
 
-        let reply = replyText(for: conversationID)
+        let role = (try? await conversation(id: conversationID))?.role ?? .tenant
+        let reply = replyText(for: conversationID, role: role)
         withAnimation(DS.Motion.bouncy) {
             threads[conversationID, default: []].append(
                 ChatMessage(text: reply, isMine: false, time: "Now")
@@ -457,7 +458,8 @@ final class InMemoryMessageRepository: MessageRepositoryProtocol {
         withAnimation(DS.Motion.gentle) { threads[conversationID] = thread }
     }
 
-    private func replyText(for conversationID: String) -> String {
+    /// A canned answer in the voice of whoever is on the other side.
+    private func replyText(for conversationID: String, role: ChatRole) -> String {
         let count = threads[conversationID]?.count ?? 0
         let tenantReplies = [
             "Thanks for the quick update! 🙌", "Perfect, that works for me.",
@@ -467,8 +469,7 @@ final class InMemoryMessageRepository: MessageRepositoryProtocol {
             "On it. I'll confirm the time slot shortly.", "Copy that — I'll bring the parts.",
             "Confirmed. Invoice will follow after the visit.", "Roger. ETA 45 minutes."
         ]
-        let isVendor = conversationID.hashValue % 3 == 0
-        let pool = isVendor ? vendorReplies : tenantReplies
+        let pool = role == .vendor ? vendorReplies : tenantReplies
         return pool[count % pool.count]
     }
 

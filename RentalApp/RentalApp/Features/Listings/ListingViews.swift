@@ -50,7 +50,8 @@ struct ListingListView: View {
         .navigationTitle("Listings")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                NavigationLink(value: AppRoute.showings(listingID: nil)) { Label("Showings", systemImage: "calendar.badge.clock") }
                 NavigationLink(value: AppRoute.leads(listingID: nil)) { Label("Inquiries", systemImage: "tray.full") }
             }
         }
@@ -235,6 +236,9 @@ struct ListingEditorView: View {
                     NavigationLink(value: AppRoute.leads(listingID: binding.wrappedValue.id.description)) {
                         Label("Inquiries", systemImage: "tray.full")
                     }
+                    NavigationLink(value: AppRoute.showings(listingID: binding.wrappedValue.id.description)) {
+                        Label("Showings", systemImage: "calendar.badge.clock")
+                    }
                 } header: {
                     Text("What you need")
                 } footer: {
@@ -346,8 +350,8 @@ struct ListingEditorView: View {
                     Task { await viewModel.setStatus(.live) }
                 }
                 .disabled(!viewModel.canPublish)
-                if !viewModel.canPublish {
-                    Text("Fix the red flags in the wording first.")
+                if let blocker = viewModel.publishBlocker {
+                    Text(blocker)
                         .font(DS.Typography.brand(.caption, weight: .medium))
                         .foregroundStyle(DS.Colors.textSecondary)
                 }

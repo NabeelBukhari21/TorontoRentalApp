@@ -3,7 +3,7 @@
 //  PurrpertyWidgets
 //
 //  Everything the extension provides: the Rent and Repairs widgets, and
-//  the repair-visit Live Activity.
+//  the repair-visit and showing Live Activities.
 //
 
 import WidgetKit
@@ -15,5 +15,6 @@ struct PurrpertyWidgetsBundle: WidgetBundle {
         RentWidget()
         RepairsWidget()
         RepairVisitLiveActivity()
+        ShowingLiveActivity()
     }
 }

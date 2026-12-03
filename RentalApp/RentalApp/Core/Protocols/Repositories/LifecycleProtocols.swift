@@ -330,3 +330,26 @@ protocol LeadRepositoryProtocol: AnyObject {
     /// Someone who called or walked in.
     func addLead(name: String, email: String?, phone: String?, listingID: String?) async throws -> Domain.Lead
 }
+
+// MARK: - Showings
+
+/// Viewing times for listings, and who's coming.
+@MainActor
+protocol ShowingRepositoryProtocol: AnyObject {
+    /// Soonest first; one listing's when given. Includes the past week.
+    func slots(listingID: String?) async throws -> [Domain.ShowingSlot]
+    func bookings(slotIDs: [String]) async throws -> [Domain.ShowingBooking]
+    /// Who lives in the listing's unit now, if anyone.
+    func occupancy(listingID: String) async throws -> ShowingOccupancy?
+    func addSlot(_ slot: NewShowingSlot) async throws -> Domain.ShowingSlot
+    /// Cancels the time and everyone's seat at it.
+    func cancelSlot(id: String) async throws -> Domain.ShowingSlot
+    /// Records that the current tenant was told about these times.
+    func markTenantInformed(slotIDs: [String]) async throws
+    /// Books someone in by hand (a lead who called, a walk-in).
+    func book(slotID: String, leadID: String?, name: String, email: String?, phone: String?) async throws -> Domain.ShowingBooking
+    /// Check-in, no-show, or cancel.
+    func setBookingStatus(_ status: Domain.ShowingBooking.Status, bookingID: String) async throws -> Domain.ShowingBooking
+    /// For a tenant: upcoming times people will view the home they live in.
+    func viewingsInMyHome() async throws -> [Domain.ShowingSlot]
+}

@@ -108,7 +108,17 @@ final class ListingEditorViewModel {
         return rights + terms
     }
 
-    var canPublish: Bool { !issues.contains(where: \.blocksPublishing) && listing.map { $0.title.count >= 3 && $0.rent > 0 } == true }
+    /// Why the listing can't go live yet, first thing to fix first; nil
+    /// when it can.
+    var publishBlocker: String? {
+        guard let listing else { return "The listing is still loading." }
+        if listing.title.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 { return "Add a title first." }
+        if listing.rent <= 0 { return "Add the monthly rent first." }
+        if issues.contains(where: \.blocksPublishing) { return "Fix the red flags in the wording first." }
+        return nil
+    }
+
+    var canPublish: Bool { publishBlocker == nil }
 
     // MARK: Loading
 

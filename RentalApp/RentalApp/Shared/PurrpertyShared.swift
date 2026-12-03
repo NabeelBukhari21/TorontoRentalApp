@@ -10,6 +10,9 @@
 //  • `RepairVisitAttributes` — the Live Activity for a booked repair
 //    visit. ActivityKit matches activities by this type, so the app and
 //    the extension must compile the same definition.
+//  • `ShowingAttributes` — the Live Activity for today's viewing.
+//  • `PropertyTime` — Toronto time, for times that belong to a home
+//    (viewings) rather than to the phone.
 //
 //  Keep this file free of app types: the extension can't see them.
 //
@@ -24,6 +27,46 @@ enum PurrpertyAppGroup {
 
     /// Nil only if the App Group capability is missing from a target.
     static var defaults: UserDefaults? { UserDefaults(suiteName: identifier) }
+}
+
+// MARK: - Property Time
+
+/// Every home Purrperty manages is in Toronto, and Ontario's rules (such as
+/// the 8 a.m. to 8 p.m. showing window) are in Toronto time. A landlord
+/// travelling with their phone should still see and pick a viewing at
+/// "6:00 PM" meaning 6 p.m. at the home.
+enum PropertyTime {
+    static let zone = TimeZone(identifier: "America/Toronto") ?? .current
+
+    static var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        calendar.locale = .current
+        return calendar
+    }
+
+    /// True when the phone's clock reads differently from Toronto's right
+    /// now, so screens can say "Toronto time".
+    static var differsFromDevice: Bool {
+        zone.secondsFromGMT() != TimeZone.current.secondsFromGMT()
+    }
+
+    /// `base` in Toronto time, e.g. `PropertyTime.style(.dateTime.weekday())`.
+    static func style(_ base: Date.FormatStyle) -> Date.FormatStyle {
+        var style = base
+        style.timeZone = zone
+        return style
+    }
+
+    /// "6:00 PM"
+    static func time(_ date: Date) -> String {
+        date.formatted(style(.dateTime.hour().minute()))
+    }
+
+    /// "6:00 PM – 6:30 PM"
+    static func range(_ start: Date, _ end: Date) -> String {
+        "\(time(start)) – \(time(end))"
+    }
 }
 
 // MARK: - Portfolio Snapshot
@@ -116,4 +159,27 @@ struct RepairVisitAttributes: ActivityAttributes {
     let place: String
     /// Who's coming, e.g. "Beacon Electrical".
     let vendor: String?
+}
+
+// MARK: - Showing Live Activity
+
+/// A viewing of a listing, on the Lock Screen and in the Dynamic Island
+/// from a few hours before until it ends. Counts only, no visitor names:
+/// it shows on the Lock Screen.
+struct ShowingAttributes: ActivityAttributes {
+
+    struct ContentState: Codable, Hashable, Sendable {
+        var startsAt: Date
+        var endsAt: Date
+        /// Seats taken.
+        var booked: Int
+        /// People checked in so far.
+        var arrived: Int
+    }
+
+    let slotID: String
+    /// The listing, e.g. "1-bedroom in Harbourfront".
+    let title: String
+    /// "One-on-one" or "Group viewing".
+    let kind: String
 }

@@ -154,3 +154,20 @@ Deno.test("telephony-webhook: closed without config, XML escaped", async () => {
   assert((await telHandle(new Request("http://x", { method: "POST", body: "To=1" }))).status === 503, "not configured");
   assert(escapeXML(`<Say>"&'`) === "&lt;Say&gt;&quot;&amp;&apos;", "escape");
 });
+
+import { reminderText as showingText, whenText, handle as showingHandle } from "../functions/showing-reminders/index.ts";
+
+Deno.test("showing-reminders: locked without the cron secret; Toronto time; cancel link", async () => {
+  const res = await showingHandle(new Request("http://x", { method: "POST" }));
+  assert(res.status === 401, "no secret, no reminders");
+  // 23:00 UTC on Dec 3 is 6 p.m. in Toronto (EST).
+  const when = whenText("2026-12-03T23:00:00Z", "2026-12-03T23:30:00Z");
+  assert(when.startsWith("Thursday, December 3, 6:00"), "Toronto time: " + when);
+  const { subject, text } = showingText({
+    booking_id: "b", organization_id: "o", name: "Kai", email: "kai@example.com",
+    starts_at: "2026-12-03T23:00:00Z", ends_at: "2026-12-03T23:30:00Z", title: "Unit 102",
+    place: "12 Birch Ave, Toronto", visitor_note: null, organization: "Maple Homes",
+  }, "https://pages.example/#abc");
+  assert(subject === "Reminder: your viewing of Unit 102", "subject");
+  assert(text.includes("https://pages.example/#abc") && !text.includes("Note from"), "cancel link, no empty note");
+});

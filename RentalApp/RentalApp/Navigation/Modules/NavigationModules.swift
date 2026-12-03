@@ -38,6 +38,8 @@ enum PropertyNavigation {
             ListingEditorView(listingID: listingID, container: .shared)
         case .leads(let listingID):
             LeadsInboxView(listingID: listingID, container: .shared)
+        case .showings(let listingID):
+            ShowingsView(listingID: listingID, container: .shared)
         case .units:
             NavigationComingSoonView(route: route)
         default:
@@ -45,12 +47,15 @@ enum PropertyNavigation {
         }
     }
 
-    /// properties → list · properties/<id> → detail
+    /// properties → list · properties/showings → every viewing time
+    /// (the showing Live Activity) · properties/<id> → detail
     static func resolve(_ path: [String]) -> (tab: AppTab, stack: [AppRoute])? {
-        path.isEmpty
-            ? (.properties, [])
-            : (.properties, [.propertyDetail(propertyID: path[0])])
+        guard let first = path.first else { return (.properties, []) }
+        if first == showingsPath { return (.properties, [.listings, .showings(listingID: nil)]) }
+        return (.properties, [.propertyDetail(propertyID: first)])
     }
+
+    static let showingsPath = "showings"
 }
 
 // MARK: - Tenant Navigation

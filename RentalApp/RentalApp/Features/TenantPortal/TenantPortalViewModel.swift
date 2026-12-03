@@ -34,6 +34,7 @@ final class TenantPortalViewModel {
     private let maintenance: MaintenanceRepositoryProtocol
     private let conditionReportsRepo: ConditionReportRepositoryProtocol?
     private let signaturesRepo: SignatureRepositoryProtocol?
+    private let showingsRepo: ShowingRepositoryProtocol?
     let visitTracker: RepairVisitTracker
     let session: AuthSession
 
@@ -48,6 +49,9 @@ final class TenantPortalViewModel {
     private(set) var conditionReports: [Domain.Inspection] = []
     /// Documents sent to them to sign (and ones they've signed).
     private(set) var envelopes: [EnvelopeDetail] = []
+    /// Viewings booked in their home while the tenancy is ending
+    /// (RTA s.26(3)), so they know when people are coming. Never who.
+    private(set) var viewings: [Domain.ShowingSlot] = []
 
     init(
         session: AuthSession,
@@ -57,8 +61,10 @@ final class TenantPortalViewModel {
         maintenance: MaintenanceRepositoryProtocol,
         conditionReports: ConditionReportRepositoryProtocol? = nil,
         signatures: SignatureRepositoryProtocol? = nil,
+        showings: ShowingRepositoryProtocol? = nil,
         visitTracker: RepairVisitTracker
     ) {
+        self.showingsRepo = showings
         self.signaturesRepo = signatures
         self.conditionReportsRepo = conditionReports
         self.visitTracker = visitTracker
@@ -89,6 +95,7 @@ final class TenantPortalViewModel {
                 .filter { $0.createdAt.map { $0 >= loadedLease.start } ?? true }
             await loadConditionReports()
             await loadEnvelopes()
+            viewings = (try? await showingsRepo?.viewingsInMyHome()) ?? viewings
             phase = .ready
             for request in requests { await visitTracker.jobChanged(request) }
             await visitTracker.refresh()

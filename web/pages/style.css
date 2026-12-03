@@ -70,3 +70,10 @@ label.check input { width: auto; margin-top: 3px; box-shadow: none; }
 .photo figcaption { font-size: 14px; margin-top: 6px; }
 .small { font-size: 13px; }
 .trap { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+
+/* Viewing times */
+.slots { display: grid; gap: 10px; }
+button.slot { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  background: var(--paper); color: var(--ink); box-shadow: 3px 4px 0 var(--shade); min-height: 0; padding: 10px 14px; }
+button.slot[aria-pressed="true"] { background: var(--gold); color: #2B1712; box-shadow: 3px 4px 0 var(--ink); }
+button.slot[aria-pressed="true"] .muted { color: #2B1712; }
