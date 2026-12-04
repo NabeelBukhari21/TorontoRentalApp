@@ -494,3 +494,21 @@ protocol RentReportingRepositoryProtocol: AnyObject {
     func start(consentVersion: String) async throws
     func stop() async throws
 }
+
+// MARK: - Tenant insurance (step 15)
+
+/// Proof of tenant insurance. The tenant hands it in; the landlord sets the
+/// lease's requirement and accepts or asks again. The server decides who
+/// sees what.
+@MainActor
+protocol InsuranceRepositoryProtocol: AnyObject {
+    // Landlord
+    func compliance() async throws -> [InsuranceComplianceRow]
+    func setRequirement(leaseID: String, required: Bool, minLiability: Decimal?) async throws
+    func review(policyID: String, accept: Bool, note: String?) async throws
+    // Both: a local copy of the proof to preview.
+    func file(for policy: Domain.TenantInsurancePolicy) async throws -> URL
+    // Tenant
+    func myStatus() async throws -> TenantInsuranceStatus?
+    func submit(_ draft: TenantInsuranceDraft) async throws
+}

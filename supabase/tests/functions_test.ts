@@ -489,3 +489,26 @@ Deno.test("rent-reporting: managers connect; cron needs its secret", async () =>
   assert(bad.status === 400, "account id checked");
   Deno.env.delete("CRON_SECRET");
 });
+
+import { handle as insuranceReminders, insuranceText } from "../functions/insurance-reminders/index.ts";
+
+Deno.test("insurance-reminders: plain words, once each, staff told when it lapses", async () => {
+  const due = { policy_id: "p1", kind: "expires_in_7" as const, organization_id: "org-1", lease_id: "lease-1", tenant_id: "t1",
+                tenant_name: "Mei Lin", tenant_email: null, portal_user_id: "user-1", expires_on: "2027-01-10", insurer: "APOLLO" };
+  const week = insuranceText(due);
+  assert(week.title === "Tenant insurance ends in a week" && week.body.includes("January 10") && week.body.startsWith("Hi Mei"), "7 days");
+  assert(insuranceText({ ...due, kind: "expired" }).title === "Tenant insurance has ended", "lapsed");
+
+  Deno.env.set("CRON_SECRET", "cron-test");
+  const refused = await insuranceReminders(new Request("https://x/", { method: "POST" }), { service: fakeDb() });
+  assert(refused.status === 401, "cron secret needed");
+  const inserts: string[] = [];
+  const db = fakeDb({ "rpc:due_insurance_reminders": [{ ...due, kind: "expired" }] }) as unknown as Record<string, unknown>;
+  db.from = (table: string) => ({ insert: (row: Record<string, unknown>) => { inserts.push(`${table}:${row.kind}`); return Promise.resolve({ error: null }); } });
+  const ok = await insuranceReminders(new Request("https://x/", { method: "POST", headers: { "x-cron-secret": "cron-test" } }),
+                                      { service: db as never, today: "2027-01-11" });
+  const calls = (db as unknown as { calls: Array<{ fn: string }> }).calls.map((c) => c.fn);
+  assert(ok.status === 200 && calls.includes("emit_notification") && calls.includes("emit_to_staff"), "tenant and staff told");
+  assert(inserts.length === 1 && inserts[0] === "insurance_reminder_log:expired", "logged once");
+  Deno.env.delete("CRON_SECRET");
+});

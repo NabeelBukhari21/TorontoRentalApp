@@ -18,6 +18,7 @@ struct TenantHomeView: View {
     @State private var openEnvelope: EnvelopeDetail?
     @State private var payOnline: TenantPayOnlineViewModel?
     @State private var rentReporting: TenantRentReportingViewModel?
+    @State private var insurance: TenantInsuranceViewModel?
     @Environment(\.container) private var container
 
     var body: some View {
@@ -29,6 +30,9 @@ struct TenantHomeView: View {
                 }
                 if let rentReporting {
                     TenantRentReportingSection(viewModel: rentReporting)
+                }
+                if let insurance {
+                    TenantInsuranceSection(viewModel: insurance)
                 }
             }
             if let account = viewModel.account {
@@ -59,14 +63,17 @@ struct TenantHomeView: View {
             async let portal: Void = viewModel.load()
             async let online: Void? = payOnline?.load()
             async let reporting: Void? = rentReporting?.load()
-            _ = await (portal, online, reporting)
+            async let insured: Void? = insurance?.load()
+            _ = await (portal, online, reporting, insured)
         }
         .task {
             if payOnline == nil { payOnline = TenantPayOnlineViewModel(container: container) }
             if rentReporting == nil { rentReporting = TenantRentReportingViewModel(container: container) }
+            if insurance == nil { insurance = TenantInsuranceViewModel(container: container) }
             async let online: Void? = payOnline?.load()
             async let reporting: Void? = rentReporting?.load()
-            _ = await (online, reporting)
+            async let insured: Void? = insurance?.load()
+            _ = await (online, reporting, insured)
         }
         .sheet(item: $openEnvelope, onDismiss: { Task { await viewModel.loadEnvelopes() } }) { detail in
             NavigationStack {

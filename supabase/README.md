@@ -37,6 +37,7 @@ supabase db push
 | `20261211000100_pro_accounting.sql` | Premium: capital assets for CCA, loans, bank feeds (connections, accounts, transactions, rules); `current_org_has_premium()` guards writes; staff can't read Flinks login ids |
 | `20261212000100_online_payments.sql` | Online rent (Stripe): payment settings and reminders, payout accounts (one per property on Premium), online payments, AutoPay mandates, reminder log; `tenant_rent_options()` works out what's owed on the server; `record_online_payment()` (server only) marks rent paid once. Also lets server jobs write payments, notifications and activities (their org triggers now trust the service role) |
 | `20261213000100_rent_reporting.sql` | Rent reporting, positive only: tenant opt-in with a versioned consent (`start_rent_reporting`, `stop_rent_reporting`), one queued item per month paid in full by the due date (a late month can't be stored), server-only queue and send functions |
+| `20261214000100_tenant_insurance.sql` | Tenant insurance: a lease can require it (with a minimum liability); tenants hand in proof to their own folder of the private `tenant-insurance` bucket (`submit_tenant_insurance`); managers accept or ask again with a reason; `insurance_compliance` view per current lease; expiry reminders 30 and 7 days before and when it lapses |
 | `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
 | `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
 
@@ -123,6 +124,7 @@ supabase functions deploy stripe-webhook --no-verify-jwt      # Stripe's signed 
 supabase functions deploy rent-autopay --no-verify-jwt        # daily, with x-cron-secret: charges AutoPay on the due date
 supabase functions deploy rent-reminders --no-verify-jwt      # daily, with x-cron-secret: rent reminders
 supabase functions deploy rent-reporting --no-verify-jwt     # managers connect FrontLobby; daily with x-cron-secret: send on-time months
+supabase functions deploy insurance-reminders --no-verify-jwt # daily, with x-cron-secret: insurance ending or ended
 ```
 
 Listing phone numbers (Premium) need `TWILIO_AUTH_TOKEN` and
@@ -207,6 +209,14 @@ in (in their portal, after reading what's shared) or out, only months paid
 in full by the due date are queued and sent (checked in SQL and again in
 the function), and stopping withdraws anything unsent. FrontLobby also asks
 each tenant to verify their identity and confirm on its own page once.
+
+Tenant insurance reminders (`insurance-reminders`) use `CRON_SECRET`, and
+`RESEND_API_KEY` + `PURRPERTY_EMAIL_FROM` for email; schedule it daily. The
+tenant's "Get a quote" button opens APOLLO's Ontario tenant insurance page;
+put a partner referral link in the app target's Info as
+`PURRPERTY_TENANT_INSURANCE_URL` to replace it. A landlord insurance quote
+link shows only when `PURRPERTY_LANDLORD_INSURANCE_URL` is set (no partner
+yet). Any insurer's proof is accepted.
 
 `home-guide-answer` reads `PURRPERTY_AI_VENDOR` (`anthropic`, `openai` or
 `gemini`; default `anthropic`). It never sends private guide entries to a
