@@ -67,6 +67,9 @@ struct MaintenanceDetailView: View {
                         if ticket.photoCount > 0 {
                             photosCard(ticket).dsEntrance(index: 3)
                         }
+                        if let video = ticket.videoURL {
+                            RequestVideoView(url: video).dsEntrance(index: 3)
+                        }
 
                         vendorCard(ticket).dsEntrance(index: 4)
                         commentsCard(ticket).dsEntrance(index: 5)

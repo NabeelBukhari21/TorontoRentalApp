@@ -225,6 +225,8 @@ struct MaintenanceTicket: Identifiable, Sendable {
     var tenantID: String? = nil
     /// When it was reported.
     var createdAt: Date? = nil
+    /// A short video of the problem, when one was added.
+    var videoURL: URL? = nil
 }
 
 // MARK: - Mock Data

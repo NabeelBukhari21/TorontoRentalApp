@@ -14,6 +14,7 @@ struct NewMaintenanceRequestView: View {
 
     @State private var viewModel: NewMaintenanceRequestViewModel
     @State private var pickerItems: [PhotosPickerItem] = []
+    @State private var videoItem: PhotosPickerItem?
     @State private var showsDiscardPrompt = false
     @FocusState private var focus: Field?
 
@@ -29,7 +30,9 @@ struct NewMaintenanceRequestView: View {
             sync: container.sync,
             analytics: container.analytics,
             fixedLocation: fixedLocation,
-            prefill: prefill
+            prefill: prefill,
+            troubleshooter: fixedLocation == nil ? nil
+                : RepairTroubleshooter(guide: container.lifecycle.homeGuide, remote: container.lifecycle.homeGuideRemote)
         ))
     }
 
@@ -45,6 +48,8 @@ struct NewMaintenanceRequestView: View {
                 prioritySection
                 .inkFormRows()
                 photosSection
+                .inkFormRows()
+                videoSection
                 .inkFormRows()
                 accessSection
                 .inkFormRows()
@@ -64,6 +69,27 @@ struct NewMaintenanceRequestView: View {
             .onChange(of: pickerItems) { _, items in
                 guard !items.isEmpty else { return }
                 Task { await attach(items) }
+            }
+            .onChange(of: videoItem) { _, item in
+                guard let item else { return }
+                Task {
+                    await viewModel.attachVideo { try await item.loadTransferable(type: PickedMovie.self)?.url }
+                    videoItem = nil
+                }
+            }
+            .sheet(item: $viewModel.troubleshooting) { tips in
+                NavigationStack {
+                    TryThisFirstView(tips: tips, onFixed: {
+                        viewModel.troubleshooting = nil
+                        toasts.success("Glad that sorted it", mood: .resolved)
+                        dismiss()
+                    }, onSend: {
+                        viewModel.troubleshooting = nil
+                        send()
+                    })
+                }
+                .presentationDetents([.large])
+                .tint(DS.Colors.brand)
             }
             .interactiveDismissDisabled(viewModel.hasChanges)
             .confirmationDialog("Discard this request?", isPresented: $showsDiscardPrompt, titleVisibility: .visible) {
@@ -234,6 +260,42 @@ struct NewMaintenanceRequestView: View {
         }
     }
 
+    // MARK: Video
+
+    private var videoSection: some View {
+        let isPreparing = viewModel.isPreparingVideo
+        let pickTitle = viewModel.draft.video == nil ? "Add a Video" : "Replace Video"
+        return Section {
+            if viewModel.draft.video != nil {
+                HStack {
+                    Label("Video added", systemImage: "video.fill")
+                    if let seconds = viewModel.videoSeconds {
+                        Text(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+                            .foregroundStyle(DS.Colors.textSecondary)
+                    }
+                    Spacer()
+                    Button("Remove video", systemImage: "xmark.circle.fill") { withAnimation { viewModel.removeVideo() } }
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(DS.Colors.textSecondary)
+                }
+            }
+            PhotosPicker(selection: $videoItem, matching: .videos) {
+                HStack {
+                    Label(pickTitle, systemImage: "video.badge.plus")
+                    if isPreparing {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
+            }
+            .disabled(isPreparing)
+        } header: {
+            Text("Video")
+        } footer: {
+            Text("Up to a minute. Good for a leak, a noise or an error code.")
+        }
+    }
+
     // MARK: Access
 
     private var accessSection: some View {
@@ -297,6 +359,13 @@ struct NewMaintenanceRequestView: View {
     private func submit() {
         focus = nil
         Task {
+            if await viewModel.shouldTryFirst() { return }
+            send()
+        }
+    }
+
+    private func send() {
+        Task {
             if let ticket = await viewModel.submit() {
                 toasts.success("Request added: \(ticket.title)", mood: .requestSubmitted)
                 dismiss()
@@ -350,4 +419,20 @@ private struct AttachedPhoto: View, Equatable {
 
 #Preview("New request") {
     NewMaintenanceRequestView(container: .preview)
+}
+
+// MARK: - Picked video
+
+/// A video from Photos, copied to a temporary file the form owns.
+struct PickedMovie: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(contentType: .movie) { SentTransferredFile($0.url) } importing: { received in
+            let ext = received.file.pathExtension.isEmpty ? "mov" : received.file.pathExtension
+            let copy = FileManager.default.temporaryDirectory.appending(path: "request-\(UUID().uuidString).\(ext)")
+            try FileManager.default.copyItem(at: received.file, to: copy)
+            return PickedMovie(url: copy)
+        }
+    }
 }

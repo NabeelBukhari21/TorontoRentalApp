@@ -12,6 +12,7 @@
 
 import SwiftUI
 import Observation
+import AVFoundation
 
 /// A unit the request is fixed to, when the person reporting it lives
 /// there — a tenant reports for their own home and nowhere else.
@@ -33,6 +34,7 @@ final class NewMaintenanceRequestViewModel {
     private let properties: PropertyRepositoryProtocol
     private let sync: SyncEngine
     private let analytics: AnalyticsService
+    private let troubleshooter: RepairTroubleshooter?
 
     // MARK: State
 
@@ -43,6 +45,13 @@ final class NewMaintenanceRequestViewModel {
     private(set) var isLoadingUnits = false
     private(set) var isPreparingPhotos = false
     private(set) var isSubmitting = false
+    private(set) var isPreparingVideo = false
+    /// Video length in seconds, for the row.
+    private(set) var videoSeconds: Double?
+    /// "Try this first", shown once before a tenant's request is sent.
+    var troubleshooting: RepairTroubleshooting?
+    private(set) var isCheckingFirst = false
+    private var hasTroubleshot = false
     var errorMessage: String?
     /// Set when a tenant is reporting: the location can't be changed.
     let fixedLocation: RequestLocation?
@@ -53,8 +62,10 @@ final class NewMaintenanceRequestViewModel {
         sync: SyncEngine,
         analytics: AnalyticsService,
         fixedLocation: RequestLocation? = nil,
-        prefill: RepairPrefill? = nil
+        prefill: RepairPrefill? = nil,
+        troubleshooter: RepairTroubleshooter? = nil
     ) {
+        self.troubleshooter = troubleshooter
         self.maintenance = maintenance
         self.properties = properties
         self.sync = sync
@@ -86,7 +97,7 @@ final class NewMaintenanceRequestViewModel {
     var canSubmit: Bool {
         draft.propertyID != nil
             && draft.title.trimmingCharacters(in: .whitespacesAndNewlines).count >= 3
-            && !isSubmitting && !isPreparingPhotos
+            && !isSubmitting && !isPreparingPhotos && !isPreparingVideo && !isCheckingFirst
     }
 
     /// Something worth confirming before it's thrown away.
@@ -157,6 +168,54 @@ final class NewMaintenanceRequestViewModel {
     func removePhoto(at index: Int) {
         guard draft.photos.indices.contains(index) else { return }
         draft.photos.remove(at: index)
+    }
+
+    // MARK: Video
+
+    /// Attaches one short video, if it's short and small enough.
+    func attachVideo(_ load: () async throws -> URL?) async {
+        isPreparingVideo = true
+        defer { isPreparingVideo = false }
+        errorMessage = nil
+        do {
+            guard let url = try await load() else { return }
+            let seconds = try await AVURLAsset(url: url).load(.duration).seconds
+            let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            guard seconds <= MaintenanceRequestDraft.maxVideoSeconds + 0.5 else {
+                errorMessage = "Keep the video under a minute."
+                try? FileManager.default.removeItem(at: url)
+                return
+            }
+            guard bytes <= MaintenanceRequestDraft.maxVideoBytes else {
+                errorMessage = "That video is too big. Try a shorter one."
+                try? FileManager.default.removeItem(at: url)
+                return
+            }
+            removeVideo()
+            draft.video = url
+            videoSeconds = seconds
+        } catch {
+            errorMessage = "That video couldn't be added."
+        }
+    }
+
+    func removeVideo() {
+        if let url = draft.video { try? FileManager.default.removeItem(at: url) }
+        draft.video = nil
+        videoSeconds = nil
+    }
+
+    // MARK: Try this first
+
+    /// For a tenant's first tap on Send: true when there's something worth
+    /// trying first (shown in `troubleshooting`); false means send now.
+    func shouldTryFirst() async -> Bool {
+        guard isTenantReporting, !hasTroubleshot, let troubleshooter else { return false }
+        hasTroubleshot = true
+        isCheckingFirst = true
+        defer { isCheckingFirst = false }
+        troubleshooting = await troubleshooter.suggestions(for: draft)
+        return troubleshooting != nil
     }
 
     // MARK: Submit

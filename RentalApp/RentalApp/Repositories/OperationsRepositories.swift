@@ -123,11 +123,23 @@ final class InMemoryMaintenanceRepository: MaintenanceRepositoryProtocol {
             access: draft.access,
             photoData: draft.photos,
             unitID: draft.unitID,
-            createdAt: .now
+            createdAt: .now,
+            videoURL: try Self.keepVideo(draft.video)
         )
         created.insert((ticket, .now), at: 0)
         cache.invalidate(prefix: Self.namespace)
         return ticket
+    }
+
+    /// Moves the picked video somewhere it lasts (the demo's own folder).
+    private static func keepVideo(_ url: URL?) throws -> URL? {
+        guard let url else { return nil }
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
+        let folder = base.appending(path: "MockMaintenanceMedia", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let kept = folder.appending(path: "\(UUID().uuidString).\(url.pathExtension.isEmpty ? "mov" : url.pathExtension)")
+        try FileManager.default.moveItem(at: url, to: kept)
+        return kept
     }
 
     /// The same rules the `maintenance_requests` CHECK constraints enforce.

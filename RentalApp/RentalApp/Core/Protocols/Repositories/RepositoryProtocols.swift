@@ -479,9 +479,13 @@ struct MaintenanceRequestDraft: Sendable, Equatable {
     var priority: TicketPriority = .medium
     /// JPEG data, already downscaled for upload.
     var photos: [Data] = []
+    /// One short video (a local file), when the problem moves or makes a noise.
+    var video: URL?
     var access = TicketAccess(permissionToEnter: false, window: .anytime)
 
     static let maxPhotos = 6
+    static let maxVideoSeconds: Double = 60
+    static let maxVideoBytes = 50_000_000
 }
 
 @MainActor

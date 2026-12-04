@@ -79,6 +79,14 @@ struct VendorJobDetailView: View {
             }
             .inkFormRows()
 
+            if let video = job.videoURL {
+                Section("Video") {
+                    RequestVideoView(url: video)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                }
+                .inkFormRows()
+            }
+
             locationSection(job)
             .inkFormRows()
 
