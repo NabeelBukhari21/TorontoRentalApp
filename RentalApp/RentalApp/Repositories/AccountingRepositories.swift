@@ -109,6 +109,31 @@ final class InMemoryAccountingRepository: AccountingRepositoryProtocol {
         return url
     }
 
+    // MARK: Bank feed (demo)
+
+    /// An expense from a sorted bank transaction; returns its id.
+    func addBankExpense(amount: Decimal, on day: Date, vendor: String, category: ExpenseCategory, propertyID: String?) -> String {
+        let expense = Domain.Expense(
+            id: .init(), organizationID: FakeBackend.shared.organization.id,
+            propertyID: propertyID.map { .init(stringLiteral: $0) }, category: category, vendor: String(vendor.prefix(120)),
+            description: "From your bank feed", amount: amount, salesTax: nil, spentOn: day, receiptPath: nil,
+            source: .bank, maintenanceRequestID: nil, createdAt: .now, updatedAt: .now, deletedAt: nil)
+        saved.append(expense)
+        return expense.id.description
+    }
+
+    func updateBankExpense(id: String, category: ExpenseCategory, propertyID: String?) {
+        guard let index = saved.firstIndex(where: { $0.id.description == id }) else { return }
+        saved[index].category = category
+        saved[index].propertyID = propertyID.map { .init(stringLiteral: $0) }
+        saved[index].deletedAt = nil
+    }
+
+    func removeBankExpense(id: String) {
+        guard let index = saved.firstIndex(where: { $0.id.description == id }) else { return }
+        saved[index].deletedAt = .now
+    }
+
     // MARK: Repairs flow in
 
     private func repairExpenses() -> [Domain.Expense] {

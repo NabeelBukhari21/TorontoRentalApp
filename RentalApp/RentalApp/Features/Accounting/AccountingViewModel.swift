@@ -20,22 +20,28 @@ final class AccountingViewModel {
     private(set) var state: LoadState<Bool> = .idle
     private(set) var income: [IncomeEntry] = []
     private(set) var expenses: [Domain.Expense] = []
+    private(set) var loans: [Domain.Loan] = []
+    private(set) var assets: [Domain.CapitalAsset] = []
     private(set) var properties: [(id: String, name: String)] = []
     var errorMessage: String?
     var previewURL: URL?
 
     private let repository: AccountingRepositoryProtocol
+    let pro: ProAccountingRepositoryProtocol
     private let propertyRepository: PropertyRepositoryProtocol
     let premium: PremiumGate
 
     init(container: AppContainer) {
         repository = container.lifecycle.accounting
+        pro = container.lifecycle.proAccounting
         propertyRepository = container.properties
         premium = container.premium
         year = Calendar.current.component(.year, from: .now)
     }
 
-    var report: AccountingReport { AccountingReport(year: year, scope: scope, income: income, expenses: expenses) }
+    var report: AccountingReport {
+        AccountingReport(year: year, scope: scope, income: income, expenses: expenses, loans: loans, assets: assets)
+    }
 
     /// This year and the six before it.
     var years: [Int] {
@@ -64,11 +70,25 @@ final class AccountingViewModel {
             self.income = income
             self.expenses = expenses
             properties = ((try? await propertiesRead.items) ?? []).map { ($0.id, $0.name) }
+            await loadPro()
             state = .loaded(true)
         } catch is CancellationError {
         } catch {
             if state.value == nil { state = .failed(error as? AppError ?? .unknown) }
         }
+    }
+
+    /// Loans and assets (Premium); a plan without them just has none.
+    func loadPro() async {
+        async let loansRead = pro.loans()
+        async let assetsRead = pro.assets()
+        loans = (try? await loansRead) ?? loans
+        assets = (try? await assetsRead) ?? assets
+    }
+
+    /// After the bank feed sorts things into expenses.
+    func reloadExpenses() async {
+        if let fresh = try? await repository.expenses(year: year) { expenses = fresh }
     }
 
     // MARK: Expenses

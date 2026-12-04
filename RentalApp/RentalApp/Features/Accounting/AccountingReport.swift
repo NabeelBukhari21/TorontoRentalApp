@@ -47,20 +47,30 @@ struct AccountingReport: Sendable {
     let scope: PropertyScope
     let income: [IncomeEntry]
     let expenses: [Domain.Expense]
+    /// Premium: loans and capital assets in scope.
+    let loans: [Domain.Loan]
+    let assets: [Domain.CapitalAsset]
 
-    init(year: Int, scope: PropertyScope, income: [IncomeEntry], expenses: [Domain.Expense]) {
+    init(year: Int, scope: PropertyScope, income: [IncomeEntry], expenses: [Domain.Expense],
+         loans: [Domain.Loan] = [], assets: [Domain.CapitalAsset] = []) {
         self.year = year
         self.scope = scope
         switch scope {
         case .all:
             self.income = income
             self.expenses = expenses
+            self.loans = loans
+            self.assets = assets
         case .property(let id, _):
             self.income = income.filter { $0.propertyID == id }
             self.expenses = expenses.filter { $0.propertyID?.description == id }
+            self.loans = loans.filter { $0.propertyID?.description == id }
+            self.assets = assets.filter { $0.propertyID?.description == id }
         case .shared:
             self.income = []
             self.expenses = expenses.filter { $0.propertyID == nil }
+            self.loans = loans.filter { $0.propertyID == nil }
+            self.assets = assets.filter { $0.propertyID == nil }
         }
     }
 
@@ -80,13 +90,24 @@ struct AccountingReport: Sendable {
     /// Current expenses only; capital is kept apart.
     var currentExpenses: [Domain.Expense] { expenses.filter { $0.category != .capital } }
 
+    /// Interest on loans for the year (the rental share), on line 8710.
+    /// Principal isn't deductible.
+    var loanInterest: Decimal { loans.reduce(0) { $0 + LoanSchedule.deductibleInterest($1, year: year) } }
+
     var expenseLines: [ExpenseLine] {
-        let grouped = Dictionary(grouping: currentExpenses) { $0.category == .unknown ? .other : $0.category }
-        return grouped.map { ExpenseLine(category: $0.key, total: $0.value.reduce(0) { $0 + $1.amount }) }
+        var totals = Dictionary(grouping: currentExpenses) { $0.category == .unknown ? .other : $0.category }
+            .mapValues { $0.reduce(Decimal(0)) { $0 + $1.amount } }
+        if loanInterest > 0 { totals[.interestBank, default: 0] += loanInterest }
+        return totals.map { ExpenseLine(category: $0.key, total: $0.value) }
             .sorted { ($0.category.t776Line ?? "") < ($1.category.t776Line ?? "") }
     }
 
-    var totalExpenses: Decimal { currentExpenses.reduce(0) { $0 + $1.amount } }
+    var totalExpenses: Decimal { currentExpenses.reduce(0) { $0 + $1.amount } + loanInterest }
+
+    /// Capital cost allowance for the year, limited so it can't make a loss.
+    var cca: CCASummary { CCASummary(year: year, assets: assets, netBeforeCCA: netBeforeAdjustments) }
+    /// After CCA: what's left once the allowed CCA is claimed.
+    var netAfterCCA: Decimal { netBeforeAdjustments - cca.allowed }
     /// Line 9369, net income (loss) before adjustments.
     var netBeforeAdjustments: Decimal { grossIncome - totalExpenses }
     /// Improvements: claimed over years as CCA (step 12), not deducted now.
@@ -106,6 +127,11 @@ struct AccountingReport: Sendable {
         }
         for expense in currentExpenses {
             months[calendar.component(.month, from: expense.spentOn) - 1].expenses += expense.amount
+        }
+        for loan in loans {
+            for (month, interest) in LoanSchedule.deductibleInterestByMonth(loan, year: year) {
+                months[month - 1].expenses += interest
+            }
         }
         return months
     }

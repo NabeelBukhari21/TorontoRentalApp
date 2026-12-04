@@ -417,3 +417,36 @@ protocol AccountingRepositoryProtocol: AnyObject {
     /// A local copy of the receipt, to view.
     func receiptURL(_ expense: Domain.Expense) async throws -> URL
 }
+
+// MARK: - Pro accounting (Premium)
+
+/// Capital assets for CCA, loans, and bank feeds. The server refuses writes
+/// without Premium.
+@MainActor
+protocol ProAccountingRepositoryProtocol: AnyObject {
+    func assets() async throws -> [Domain.CapitalAsset]
+    func save(_ asset: Domain.CapitalAsset) async throws -> Domain.CapitalAsset
+    func deleteAsset(id: String) async throws
+
+    func loans() async throws -> [Domain.Loan]
+    func save(_ loan: Domain.Loan) async throws -> Domain.Loan
+    func deleteLoan(id: String) async throws
+
+    func bankConnections() async throws -> [Domain.BankConnection]
+    func bankAccounts() async throws -> [Domain.BankAccount]
+    /// Newest first.
+    func bankTransactions() async throws -> [Domain.BankTransaction]
+    func bankRules() async throws -> [Domain.BankRule]
+    func save(_ rule: Domain.BankRule) async throws -> Domain.BankRule
+    func deleteRule(id: String) async throws
+    /// Makes it an expense, ignores it, or puts it back in the inbox.
+    func sort(_ transaction: Domain.BankTransaction, as status: Domain.BankTransaction.Status,
+              category: ExpenseCategory?, propertyID: String?) async throws
+    /// Flinks' page to choose a bank and sign in. Nil on the demo, which
+    /// links a sample bank straight away.
+    func connectURL() async throws -> URL?
+    /// After the bank sign-in: pulls accounts and a year of transactions.
+    func link(loginID: String?, institution: String?) async throws
+    func sync(connectionID: String) async throws
+    func disconnect(connectionID: String) async throws
+}

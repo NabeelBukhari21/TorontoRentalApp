@@ -303,3 +303,62 @@ Deno.test("document-check: Premium decided by the server, nothing sent without a
   const none = await documentCheck(new Request("https://x/", { method: "POST", body }), { caller, service: db, checker: null });
   assert(none.status === 503 && !db.calls.some((c) => c.fn === "record_document_check"), "no provider: nothing recorded or sent");
 });
+
+import { Flinks, flinksConfig, parseAccounts } from "../functions/_shared/flinks.ts";
+import { handle as bankFeed } from "../functions/bank-feed/index.ts";
+
+Deno.test("flinks: authorize, then poll a pending GetAccountsDetail, keeping only what we store", async () => {
+  const config = flinksConfig((n) => ({
+    FLINKS_INSTANCE: "toolbox", FLINKS_CUSTOMER_ID: "cust", FLINKS_SECRET_KEY: "secret", FLINKS_API_KEY: "api",
+    FLINKS_REDIRECT_URL: "https://example.test/bank", FLINKS_DEMO: "true",
+  } as Record<string, string>)[n]);
+  assert(config !== null, "config read");
+  const calls: Array<{ url: string; headers: Record<string, string> }> = [];
+  let polls = 0;
+  const fakeFetch = ((url: string, init?: RequestInit) => {
+    calls.push({ url, headers: (init?.headers ?? {}) as Record<string, string> });
+    if (url.endsWith("/GenerateAuthorizeToken")) return Promise.resolve(Response.json({ Token: "tok" }));
+    if (url.endsWith("/Authorize")) return Promise.resolve(Response.json({ RequestId: "req-1", HttpStatusCode: 200 }));
+    if (url.endsWith("/GetAccountsDetail")) return Promise.resolve(Response.json({ FlinksCode: "OPERATION_PENDING" }, { status: 202 }));
+    polls++;
+    return Promise.resolve(Response.json({
+      Institution: "FlinksCapital",
+      Accounts: [{ Id: "a1", Title: "Chequing", AccountNumber: "1111222233334444", Currency: "CAD", Balance: { Current: 1234.567 },
+        Holder: { Name: "Should not be kept" },
+        Transactions: [{ Id: "t1", Date: "2026-11-03", Description: "TORONTO HYDRO", Debit: 142.1, Credit: null },
+                       { Id: "t2", Date: "not a date", Description: "bad", Debit: 1 }] }],
+    }));
+  }) as typeof fetch;
+  const flinks = new Flinks(config!, fakeFetch, () => Promise.resolve());
+  const url = new URL(await flinks.connectUrl("tag1"));
+  assert(url.host === "toolbox-iframe.private.fin.ag" && url.searchParams.get("authorizeToken") === "tok", "connect page");
+  assert(url.searchParams.get("redirectUrl") === "https://example.test/bank" && url.searchParams.get("demo") === "true", "redirect and demo");
+  const result = await flinks.accounts("11111111-2222-3333-4444-555555555555");
+  assert(polls === 1, "polled while pending");
+  const account = result.accounts[0];
+  assert(account.lastFour === "4444" && account.balance === 1234.57, "only the last four digits kept");
+  assert(account.transactions.length === 1 && account.transactions[0].debit === 142.1, "malformed transaction dropped");
+  assert(!JSON.stringify(result).includes("Should not be kept"), "holder details never stored");
+  assert(calls.find((c) => c.url.endsWith("/GetAccountsDetail"))?.headers["x-api-key"] === "api", "data calls use x-api-key");
+  assert(calls.find((c) => c.url.endsWith("/Authorize"))?.headers["flinks-auth-key"] === "tok", "authorize uses the token");
+  assert(parseAccounts("nonsense").length === 0, "junk ignored");
+  assert(flinksConfig(() => undefined) === null, "no secrets, no Flinks");
+});
+
+Deno.test("bank-feed: managers on Premium only, decided before any bank call", async () => {
+  let called = 0;
+  const flinks = { connectUrl: () => { called++; return Promise.resolve("https://x"); } } as unknown as Flinks;
+  const caller = (premium: boolean, manager: boolean) => ({
+    rpc: (fn: string) => Promise.resolve({ data: fn === "current_org_has_premium" ? premium : fn === "can_manage_portfolio" ? manager : "org-1" }),
+  }) as never;
+  const body = JSON.stringify({ action: "connect" });
+  const notPremium = await bankFeed(new Request("https://x/", { method: "POST", body }), { caller: caller(false, true), flinks });
+  assert(notPremium.status === 402 && called === 0, "not Premium: refused");
+  const notManager = await bankFeed(new Request("https://x/", { method: "POST", body }), { caller: caller(true, false), flinks });
+  assert(notManager.status === 403 && called === 0, "not a manager: refused");
+  const ok = await bankFeed(new Request("https://x/", { method: "POST", body }), { caller: caller(true, true), flinks });
+  assert(ok.status === 200 && called === 1, "allowed");
+  const badLogin = await bankFeed(new Request("https://x/", { method: "POST", body: JSON.stringify({ action: "link", login_id: "x" }) }),
+                                  { caller: caller(true, true), flinks });
+  assert(badLogin.status === 400, "login id must be a uuid");
+});

@@ -34,6 +34,7 @@ supabase db push
 | `20261208000100_applications.sql` | Applications: each adult's own part and consent, lawful questions only, files in a private bucket, decisions with lawful reasons, apply from the listing page or invite a lead |
 | `20261209000100_screening.sql` | Screening through the provider (consent and payment on its page), signed and de-duplicated results, report PDFs in a private bucket, the Premium document check, `org_has_premium()` |
 | `20261210000100_accounting.sql` | Expenses on T776 lines (repairs flow in by trigger, capital kept apart), income as earned (`accounting_income` view), private receipts bucket |
+| `20261211000100_pro_accounting.sql` | Premium: capital assets for CCA, loans, bank feeds (connections, accounts, transactions, rules); `current_org_has_premium()` guards writes; staff can't read Flinks login ids |
 | `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
 | `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
 
@@ -113,6 +114,7 @@ supabase functions deploy showing-reminders --no-verify-jwt   # call on a schedu
 supabase functions deploy screening-request                  # staff ask for screening; opens the provider's case
 supabase functions deploy screening-webhook --no-verify-jwt   # the provider's signed updates (X-Signature)
 supabase functions deploy document-check                     # Premium; refused unless org_has_premium()
+supabase functions deploy bank-feed                          # Premium; Flinks connect, link, sync, disconnect
 ```
 
 Listing phone numbers (Premium) need `TWILIO_AUTH_TOKEN` and
@@ -145,6 +147,20 @@ and the app says screening isn't connected.
 
 The document check has no provider by default (`DOCUMENT_CHECK_PROVIDER`
 unset): add an adapter in `_shared/screening.ts` for the one chosen.
+
+Bank feeds (Flinks) need `FLINKS_INSTANCE` (`toolbox` for the sandbox),
+`FLINKS_CUSTOMER_ID`, `FLINKS_SECRET_KEY` (only for
+`GenerateAuthorizeToken`), `FLINKS_API_KEY` (the `x-api-key` for data
+calls), `FLINKS_REDIRECT_URL` (an https address Flinks has whitelisted; the
+app catches the redirect, so the page itself is never shown) and
+`FLINKS_DEMO=true` for Flinks Capital, the test bank. The calls follow
+docs.flinks.com: `GenerateAuthorizeToken` → `Authorize` (cached) →
+`GetAccountsDetail`, polling `GetAccountsDetailAsync` while it answers 202,
+and `DeleteCard` on disconnect. Check the token field name in
+`GenerateAuthorizeToken`'s answer against the account's API reference (it
+isn't shown in the public docs; `_shared/flinks.ts` accepts the likely
+names). Syncing is on demand; nightly refresh and Flinks webhooks (set up
+through a Flinks support ticket) can be added later.
 
 `home-guide-answer` reads `PURRPERTY_AI_VENDOR` (`anthropic`, `openai` or
 `gemini`; default `anthropic`). It never sends private guide entries to a

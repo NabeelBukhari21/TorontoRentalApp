@@ -84,6 +84,7 @@ struct AccountingView: View {
                 summary(report)
                 chart(report)
                 t776Card
+                ProToolsSection(viewModel: viewModel)
                 linesCard(report)
                 expensesList(report)
                 exports
@@ -382,11 +383,17 @@ struct T776SummaryView: View {
 
             Section {
                 line("9369", "Net income (loss) before adjustments", report.netBeforeAdjustments, bold: true)
+                if !report.assets.isEmpty {
+                    line("9936", "Total CCA claim for the year (up to)", report.cca.allowed)
+                    line("", "Net income (loss) after CCA", report.netAfterCCA, bold: true)
+                }
                 if report.capitalSpent > 0 {
                     line("", "Spent on improvements (capital)", report.capitalSpent)
                 }
             } footer: {
-                Text("Improvements go into capital cost allowance (line 9936), worked out over years. Co-owners each report their share. Not tax advice: an accountant can confirm anything unusual.")
+                Text(report.assets.isEmpty
+                     ? "Improvements go into capital cost allowance (line 9936), worked out over years. Co-owners each report their share. Not tax advice: an accountant can confirm anything unusual."
+                     : "CCA is the most you can claim, capped so it doesn't create a rental loss; claiming less is allowed. Co-owners each report their share. Not tax advice: an accountant confirms the claim.")
             }
             .inkFormRows()
 

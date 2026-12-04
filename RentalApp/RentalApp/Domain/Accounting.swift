@@ -38,12 +38,13 @@ extension Domain {
         var deletedAt: Date?
 
         enum Source: String, FallbackDecodable {
-            case manual, receipt, repair, unknown
+            case manual, receipt, repair, bank, unknown
             var title: String {
                 switch self {
                 case .manual: "Added by you"
                 case .receipt: "Scanned receipt"
                 case .repair: "From a repair"
+                case .bank: "From your bank feed"
                 case .unknown: "Unknown"
                 }
             }
