@@ -99,7 +99,7 @@ struct OpenRentIntent: AppIntent {
 struct RecordPaymentIntent: AppIntent {
 
     static let title: LocalizedStringResource = "Record Rent Payment"
-    static let description = IntentDescription("Records rent you've received from a tenant. Purrperty doesn't move money.")
+    static let description = IntentDescription("Records rent you've received from a tenant. It doesn't charge them.")
 
     @Parameter(title: "Tenant", requestValueDialog: "Who paid?")
     var tenant: OwingTenantEntity

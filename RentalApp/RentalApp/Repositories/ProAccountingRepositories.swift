@@ -204,8 +204,8 @@ final class InMemoryProAccountingRepository: ProAccountingRepositoryProtocol {
                                      availableOn: day(2015, 3, 1), openingUCC: 812_400, openingYear: 2024, disposedOn: nil, proceeds: nil,
                                      expenseID: nil, createdAt: .now, updatedAt: .now, deletedAt: nil))
         }
+        // Rent deposits stay in the inbox: they're matched to the rent roll.
         rules = [
-            .init(id: .init(), matchText: "E-TRANSFER", action: .ignored, category: nil, propertyID: nil, priority: 10),
             .init(id: .init(), matchText: "TORONTO HYDRO", action: .expense, category: .utilities, propertyID: homes.first?.id, priority: 20),
         ]
     }

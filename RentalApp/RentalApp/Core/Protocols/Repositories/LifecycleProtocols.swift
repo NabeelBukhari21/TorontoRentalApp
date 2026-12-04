@@ -450,3 +450,31 @@ protocol ProAccountingRepositoryProtocol: AnyObject {
     func sync(connectionID: String) async throws
     func disconnect(connectionID: String) async throws
 }
+
+// MARK: - Online rent payments
+
+/// Rent paid online through Stripe. Payments themselves are written only by
+/// the server's Stripe webhook; nothing here records one.
+@MainActor
+protocol OnlinePaymentRepositoryProtocol: AnyObject {
+    // Landlord
+    func settings() async throws -> Domain.RentPaymentSettings
+    func save(_ settings: Domain.RentPaymentSettings) async throws
+    func payoutAccounts() async throws -> [Domain.PayoutAccount]
+    /// Stripe's onboarding page for the company, or (Premium) one property.
+    /// Nil on the demo, which marks the account ready.
+    func onboardingURL(propertyID: String?) async throws -> URL?
+    func refreshPayoutAccounts() async throws
+    /// Newest first.
+    func recentPayments() async throws -> [Domain.OnlinePayment]
+
+    // Tenant
+    func rentOptions() async throws -> TenantRentOptions?
+    /// Stripe's checkout for what's owed. Nil on the demo.
+    func payURL() async throws -> URL?
+    func autopayURL() async throws -> URL?
+    func cancelAutopay(id: String) async throws
+    func myPayments() async throws -> [Domain.OnlinePayment]
+    /// The demo's stand-in for Stripe: pays or turns on AutoPay at once.
+    func demoPay(method: Domain.OnlinePayment.Method, autopay: Bool) async throws
+}

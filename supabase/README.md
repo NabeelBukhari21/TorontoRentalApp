@@ -35,6 +35,7 @@ supabase db push
 | `20261209000100_screening.sql` | Screening through the provider (consent and payment on its page), signed and de-duplicated results, report PDFs in a private bucket, the Premium document check, `org_has_premium()` |
 | `20261210000100_accounting.sql` | Expenses on T776 lines (repairs flow in by trigger, capital kept apart), income as earned (`accounting_income` view), private receipts bucket |
 | `20261211000100_pro_accounting.sql` | Premium: capital assets for CCA, loans, bank feeds (connections, accounts, transactions, rules); `current_org_has_premium()` guards writes; staff can't read Flinks login ids |
+| `20261212000100_online_payments.sql` | Online rent (Stripe): payment settings and reminders, payout accounts (one per property on Premium), online payments, AutoPay mandates, reminder log; `tenant_rent_options()` works out what's owed on the server; `record_online_payment()` (server only) marks rent paid once. Also lets server jobs write payments, notifications and activities (their org triggers now trust the service role) |
 | `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
 | `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
 
@@ -115,6 +116,11 @@ supabase functions deploy screening-request                  # staff ask for scr
 supabase functions deploy screening-webhook --no-verify-jwt   # the provider's signed updates (X-Signature)
 supabase functions deploy document-check                     # Premium; refused unless org_has_premium()
 supabase functions deploy bank-feed                          # Premium; Flinks connect, link, sync, disconnect
+supabase functions deploy stripe-connect                     # managers connect a Stripe account (Premium: one per property)
+supabase functions deploy rent-checkout                      # tenants pay a month's rent or set up AutoPay
+supabase functions deploy stripe-webhook --no-verify-jwt      # Stripe's signed events (Stripe-Signature)
+supabase functions deploy rent-autopay --no-verify-jwt        # daily, with x-cron-secret: charges AutoPay on the due date
+supabase functions deploy rent-reminders --no-verify-jwt      # daily, with x-cron-secret: rent reminders
 ```
 
 Listing phone numbers (Premium) need `TWILIO_AUTH_TOKEN` and
@@ -161,6 +167,31 @@ and `DeleteCard` on disconnect. Check the token field name in
 isn't shown in the public docs; `_shared/flinks.ts` accepts the likely
 names). Syncing is on demand; nightly refresh and Flinks webhooks (set up
 through a Flinks support ticket) can be added later.
+
+Online rent (Stripe) needs `STRIPE_SECRET_KEY` (`sk_test_…` to start),
+`STRIPE_WEBHOOK_SECRET` and `STRIPE_CONNECT_WEBHOOK_SECRET`,
+`PURRPERTY_PAGES_URL` (Stripe sends people back there; the pages show
+"paid", "AutoPay is on" and so on), and optionally
+`PURRPERTY_PLATFORM_FEE_BPS` (Purrperty's fee in basis points, taken from
+the landlord's payout; 0 on Premium, never more than 10%). In the Stripe
+Dashboard, turn on Connect and Canadian pre-authorized debits (ACSS), then
+add two webhook endpoints pointing at `stripe-webhook`: one for the
+platform account (`checkout.session.completed`,
+`checkout.session.async_payment_succeeded`/`_failed`,
+`payment_intent.succeeded`/`payment_failed`) and one for connected accounts
+(`account.updated`). Landlords connect Express accounts; Stripe now
+suggests its Accounts v2 API for new platforms, and `createAccount` in
+`_shared/stripe.ts` is the one place to change. Charges are destination
+charges, so rent goes to the landlord's account and Purrperty never holds
+it.
+
+**Tenants never pay a fee.** The amount is worked out on the server from
+the lease, and nothing is added to it. Paying online is optional;
+e-Transfer always stays. The Landlord and Tenant Board's guide says a
+landlord can't require card or automatic payments, and the RTA (s.134)
+limits extra charges. AutoPay for PAD uses the mandate saved at set-up.
+Reminders (`rent-reminders`) use the push, email (Resend) and SMS (Twilio)
+secrets already listed; each reminder is sent once and logged.
 
 `home-guide-answer` reads `PURRPERTY_AI_VENDOR` (`anthropic`, `openai` or
 `gemini`; default `anthropic`). It never sends private guide entries to a

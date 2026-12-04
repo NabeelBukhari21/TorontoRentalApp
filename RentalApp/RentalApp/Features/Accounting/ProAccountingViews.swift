@@ -38,7 +38,7 @@ struct ProToolsSection: View {
                 switch sheet {
                 case .cca: CCAView(viewModel: viewModel)
                 case .loans: LoansView(viewModel: viewModel)
-                case .bank: BankFeedView(repository: viewModel.pro, properties: viewModel.properties)
+                case .bank: BankFeedView(repository: viewModel.pro, payments: viewModel.payments, properties: viewModel.properties)
                 }
             }
         }

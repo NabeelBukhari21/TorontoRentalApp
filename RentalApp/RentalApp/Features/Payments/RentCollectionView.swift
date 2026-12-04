@@ -23,6 +23,7 @@ struct RentCollectionView: View {
     @State private var viewModel: RentCollectionViewModel
     @State private var recordTarget: RentRollRow?
     @State private var reminderTarget: RentRollRow?
+    @State private var isShowingOnlineSetup = false
 
     @Environment(\.container) private var container
     @Environment(\.toasts) private var toasts
@@ -65,6 +66,9 @@ struct RentCollectionView: View {
         .toolbar { toolbar }
         .refreshable { await viewModel.load() }
         .task { await viewModel.load() }
+        .sheet(isPresented: $isShowingOnlineSetup, onDismiss: { Task { await viewModel.load() } }) {
+            NavigationStack { OnlinePaymentsSetupView(container: container) }
+        }
         .sheet(item: $recordTarget) { row in
             RecordPaymentView(tenantID: row.tenantID, month: row.oldestOwingMonth ?? viewModel.roll.month, container: container) {
                 Task { await viewModel.load() }
@@ -121,7 +125,7 @@ struct RentCollectionView: View {
                              hint: "Ontario doesn't allow late fees on rent. A returned payment can cost a tenant up to $20, and unpaid rent starts with an N4 notice.")
                         stat("Owing", "\(roll.owingCount)", hot: roll.owingCount > 0)
                     }
-                    Text("Purrperty records rent you've received; it doesn't move money.")
+                    Text("Record rent you get by e-Transfer, cash or cheque here; online payments record themselves.")
                         .font(DS.Typography.brand(.caption))
                         .foregroundStyle(DS.Colors.textSecondary)
                 }
@@ -236,6 +240,9 @@ struct RentCollectionView: View {
     private var toolbar: some ToolbarContent {
         @Bindable var viewModel = viewModel
 
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Online payments", systemImage: "creditcard") { isShowingOnlineSetup = true }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             Menu("Month", systemImage: AppSymbol.calendar.rawValue) {
                 Picker("Month", selection: $viewModel.month) {

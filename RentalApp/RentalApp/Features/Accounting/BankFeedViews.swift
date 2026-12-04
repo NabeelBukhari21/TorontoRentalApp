@@ -26,8 +26,39 @@ final class BankFeedViewModel {
     var connectPage: ConnectPage?
     var errorMessage: String?
     let repository: ProAccountingRepositoryProtocol
+    private let payments: PaymentRepositoryProtocol?
 
-    init(repository: ProAccountingRepositoryProtocol) { self.repository = repository }
+    init(repository: ProAccountingRepositoryProtocol, payments: PaymentRepositoryProtocol? = nil) {
+        self.repository = repository
+        self.payments = payments
+    }
+
+    // MARK: e-Transfers
+
+    /// Tenants this deposit could be rent from (see ETransferMatcher).
+    func rentMatches(for transaction: Domain.BankTransaction) async -> [RentRollRow] {
+        guard !transaction.isMoneyOut, let payments else { return [] }
+        let rows = (try? await payments.rentRoll(for: transaction.postedOn, forceRefresh: false).rows) ?? []
+        return ETransferMatcher.candidates(for: transaction, in: rows)
+    }
+
+    /// Records it on the rent roll as an e-Transfer, and sets the bank line
+    /// aside so it isn't counted twice.
+    func recordRent(_ transaction: Domain.BankTransaction, from row: RentRollRow) async -> Bool {
+        guard let payments, let credit = transaction.credit else { return false }
+        var ok = false
+        await work {
+            try await payments.record(PaymentDraft(
+                tenantID: row.tenantID, month: row.oldestOwingMonth ?? row.dueOn.startOfMonth,
+                amount: NSDecimalNumber(decimal: credit).intValue, method: .eTransfer,
+                receivedOn: transaction.postedOn, reference: String(transaction.description.prefix(80)),
+                note: "Matched from the bank feed"))
+            try await repository.sort(transaction, as: .ignored, category: nil, propertyID: nil)
+            await load()
+            ok = true
+        }
+        return ok
+    }
 
     var inbox: [Domain.BankTransaction] { transactions.filter { $0.status == .new } }
     var sorted: [Domain.BankTransaction] { transactions.filter { $0.status != .new }.prefix(40).map { $0 } }
@@ -110,8 +141,8 @@ struct BankFeedView: View {
     @State private var confirmDisconnect: Domain.BankConnection?
     @Environment(\.dismiss) private var dismiss
 
-    init(repository: ProAccountingRepositoryProtocol, properties: [(id: String, name: String)]) {
-        _viewModel = State(initialValue: BankFeedViewModel(repository: repository))
+    init(repository: ProAccountingRepositoryProtocol, payments: PaymentRepositoryProtocol? = nil, properties: [(id: String, name: String)]) {
+        _viewModel = State(initialValue: BankFeedViewModel(repository: repository, payments: payments))
         self.properties = properties
     }
 
@@ -260,6 +291,7 @@ struct SortTransactionView: View {
     @State private var propertyID: String?
     @State private var makeRule = false
     @State private var ruleText: String
+    @State private var rentMatches: [RentRollRow] = []
     @Environment(\.dismiss) private var dismiss
 
     init(transaction: Domain.BankTransaction, properties: [(id: String, name: String)], viewModel: BankFeedViewModel) {
@@ -278,6 +310,23 @@ struct SortTransactionView: View {
                 LabeledContent("Date", value: transaction.postedOn.formatted(date: .abbreviated, time: .omitted))
             }
             .inkFormRows()
+
+            if !rentMatches.isEmpty, transaction.status == .new {
+                Section {
+                    ForEach(rentMatches) { row in
+                        Button {
+                            Task { if await viewModel.recordRent(transaction, from: row) { dismiss() } }
+                        } label: {
+                            Label("Rent from \(row.tenantName) · \(row.unitName)", systemImage: "arrow.left.arrow.right.circle")
+                        }
+                    }
+                } header: {
+                    Text("Looks like rent")
+                } footer: {
+                    Text("Records it on the rent roll as an e-Transfer for the oldest month owing, and sets this line aside so it isn't counted twice.")
+                }
+                .inkFormRows()
+            }
 
             if transaction.isMoneyOut {
                 Section {
@@ -322,6 +371,7 @@ struct SortTransactionView: View {
         .inkList()
         .navigationTitle("Sort")
         .navigationBarTitleDisplayMode(.inline)
+        .task { rentMatches = await viewModel.rentMatches(for: transaction) }
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
     }
 
@@ -389,5 +439,29 @@ struct FlinksConnectView: UIViewRepresentable {
                   (event["step"] as? String)?.uppercased() == "REDIRECT", let link = event["url"] as? String else { return }
             _ = handle(URL(string: link))
         }
+    }
+}
+
+// MARK: - e-Transfer matching
+
+/// Which tenants a deposit could be rent from: the amount is what they owe
+/// (this month or in all), and their name or unit number is in the
+/// description. With no name match, an amount that only one tenant owes.
+/// A suggestion: the landlord confirms it.
+enum ETransferMatcher {
+    static func candidates(for transaction: Domain.BankTransaction, in rows: [RentRollRow]) -> [RentRollRow] {
+        guard let credit = transaction.credit, credit > 0 else { return [] }
+        let amount = NSDecimalNumber(decimal: credit).intValue
+        let text = transaction.description.uppercased()
+        let owing = rows.filter { row in
+            row.isOwing && (row.outstanding == amount || row.totalOwing == amount || row.amountDue == amount)
+        }
+        let named = owing.filter { row in
+            let words = row.tenantName.uppercased().split(separator: " ").filter { $0.count >= 3 }
+            let unit = row.unitName.uppercased().replacingOccurrences(of: "UNIT ", with: "")
+            return words.contains { text.contains($0) } || (!unit.isEmpty && text.contains("UNIT \(unit)"))
+        }
+        if !named.isEmpty { return named }
+        return owing.count == 1 ? owing : []
     }
 }

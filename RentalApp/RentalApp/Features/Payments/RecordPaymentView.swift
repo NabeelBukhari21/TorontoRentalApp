@@ -134,7 +134,7 @@ struct RecordPaymentView: View {
                 TextField("Note", text: $viewModel.draft.note, prompt: Text("Note (optional)"), axis: .vertical)
                     .lineLimit(1...4)
             } footer: {
-                Text("This records money you've already received. Purrperty doesn't move money.")
+                Text("This records money you've already received. It doesn't charge the tenant.")
             }
             .inkFormRows()
 

@@ -28,12 +28,15 @@ final class AccountingViewModel {
 
     private let repository: AccountingRepositoryProtocol
     let pro: ProAccountingRepositoryProtocol
+    /// For matching e-Transfers in the bank feed to the rent roll.
+    let payments: PaymentRepositoryProtocol
     private let propertyRepository: PropertyRepositoryProtocol
     let premium: PremiumGate
 
     init(container: AppContainer) {
         repository = container.lifecycle.accounting
         pro = container.lifecycle.proAccounting
+        payments = container.payments
         propertyRepository = container.properties
         premium = container.premium
         year = Calendar.current.component(.year, from: .now)

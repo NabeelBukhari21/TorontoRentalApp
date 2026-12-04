@@ -62,7 +62,18 @@ const Purrperty = (() => {
     show(h("div", { class: "panel" }, h("h1", null, title), h("p", { class: "muted" }, text)));
   }
 
+  /** Where Stripe sends people back: a plain note, then back to the app. */
+  const returns = {
+    "rent=paid": ["Thanks!", "Your payment is on its way. A bank debit takes a few business days; the app shows it once it's done. You can close this page."],
+    "rent=autopay-on": ["AutoPay is on", "Rent will be paid on its due date each month. You can turn it off any time in the app."],
+    "rent=cancelled": ["Nothing was charged", "You can pay any time from the app, or by e-Transfer as usual."],
+    "stripe=done": ["All set", "Your payout details are with Stripe. Head back to Purrperty to finish."],
+    "stripe=refresh": ["That link expired", "Go back to Purrperty and start payout setup again."],
+  };
+
   async function start() {
+    const back = Object.keys(returns).find((k) => location.search.replace(/^\?/, "").split("&").includes(k));
+    if (back && !location.hash) return message(...returns[back]);
     const t = token();
     if (!t) return message("Link not found", "This link looks incomplete. Ask whoever sent it for a new one.");
     try {

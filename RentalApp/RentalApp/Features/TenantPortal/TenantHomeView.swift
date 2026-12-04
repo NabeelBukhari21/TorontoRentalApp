@@ -16,12 +16,16 @@ struct TenantHomeView: View {
 
     @State private var openReport: Domain.Inspection?
     @State private var openEnvelope: EnvelopeDetail?
+    @State private var payOnline: TenantPayOnlineViewModel?
     @Environment(\.container) private var container
 
     var body: some View {
         List {
             if let ledger = viewModel.ledger {
                 rentSection(ledger)
+                if let payOnline {
+                    TenantPayOnlineSection(viewModel: payOnline) { Task { await viewModel.load() } }
+                }
             }
             if let account = viewModel.account {
                 howToPaySection(account.landlord)
@@ -47,7 +51,15 @@ struct TenantHomeView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Hi, \(viewModel.firstName)")
         .navigationSubtitle(viewModel.lease.map { "\($0.unitName) · \($0.propertyName)" } ?? "")
-        .refreshable { await viewModel.load() }
+        .refreshable {
+            async let portal: Void = viewModel.load()
+            async let online: Void? = payOnline?.load()
+            _ = await (portal, online)
+        }
+        .task {
+            if payOnline == nil { payOnline = TenantPayOnlineViewModel(container: container) }
+            await payOnline?.load()
+        }
         .sheet(item: $openEnvelope, onDismiss: { Task { await viewModel.loadEnvelopes() } }) { detail in
             NavigationStack {
                 TenantEnvelopeView(envelopeID: detail.envelope.id.description, tenantID: viewModel.account?.tenantID, container: container)

@@ -362,3 +362,80 @@ Deno.test("bank-feed: managers on Premium only, decided before any bank call", a
                                   { caller: caller(true, true), flinks });
   assert(badLogin.status === 400, "login id must be a uuid");
 });
+
+import { cents, formEncode, platformFeeCents, Stripe } from "../functions/_shared/stripe.ts";
+import { handle as stripeWebhook } from "../functions/stripe-webhook/index.ts";
+import { handle as rentCheckout } from "../functions/rent-checkout/index.ts";
+import { reminderText as rentReminderText } from "../functions/rent-reminders/index.ts";
+
+Deno.test("stripe: form encoding, cents, and the platform fee never on Premium", () => {
+  const body = decodeURIComponent(formEncode({ a: 1, b: { c: "x", d: [1, 2] }, e: [{ f: "g" }], skip: undefined }));
+  assert(body === "a=1&b[c]=x&b[d][0]=1&b[d][1]=2&e[0][f]=g", "Stripe's bracket encoding");
+  assert(cents("2190.10") === 219010 && cents(0.1 + 0.2) === 30, "exact cents");
+  assert(platformFeeCents(219000, true, 50) === 0, "Premium: no platform fee");
+  assert(platformFeeCents(219000, false, 50) === 1095, "0.5% otherwise");
+  assert(platformFeeCents(219000, false, 0) === 0, "no fee unless configured");
+});
+
+Deno.test("stripe-webhook: signed events only; a paid checkout records the payment", async () => {
+  const body = JSON.stringify({ type: "checkout.session.completed", data: { object: {
+    id: "cs_1", mode: "payment", payment_status: "paid", payment_intent: "pi_1", metadata: { purpose: "rent" } } } });
+  const t = 1_800_000_000;
+  const { _test: w } = await import("../functions/_shared/webhook.ts");
+  const sig = await w.hmacSha256Hex("whsec_test", `${t}.${body}`);
+  const db = fakeDb();
+  const stripe = new Stripe("sk_test_x", ((_: string) => Promise.resolve(Response.json({ id: "pi_1", status: "succeeded", payment_method: { type: "card" } }))) as typeof fetch);
+  const unsigned = await stripeWebhook(new Request("https://x/", { method: "POST", body }), { service: db, stripe, secrets: ["whsec_test"], now: t });
+  assert(unsigned.status === 401 && db.calls.length === 0, "unsigned: nothing recorded");
+  const old = await stripeWebhook(new Request("https://x/", { method: "POST", body, headers: { "stripe-signature": `t=${t},v1=${sig}` } }),
+                                  { service: db, stripe, secrets: ["whsec_test"], now: t + 3600 });
+  assert(old.status === 401, "replayed an hour later: refused");
+  const ok = await stripeWebhook(new Request("https://x/", { method: "POST", body, headers: { "stripe-signature": `t=${t},v1=${sig}` } }),
+                                 { service: db, stripe, secrets: ["whsec_other", "whsec_test"], now: t + 10 });
+  assert(ok.status === 200, "signed by the Connect or platform secret");
+  const call = db.calls.find((c) => c.fn === "record_online_payment");
+  assert(call?.args.p_status === "succeeded" && call?.args.p_method === "card" && call?.args.p_checkout_session_id === "cs_1", "recorded");
+});
+
+Deno.test("rent-checkout: the amount comes from the server, never the phone", async () => {
+  const stripeCalls: string[] = [];
+  const stripe = new Stripe("sk_test_x", ((url: string, init?: RequestInit) => {
+    stripeCalls.push(`${url} ${init?.body ?? ""}`);
+    return Promise.resolve(Response.json(url.includes("checkout/sessions") ? { id: "cs_9", url: "https://checkout.stripe.com/c/x" } : { id: "cus_9" }));
+  }) as typeof fetch);
+  const caller = { rpc: (fn: string) => Promise.resolve({ data: fn === "current_tenant_id" ? "tenant-1" : {
+    lease_id: "lease-1", owing: 2190, accepts_online: true, allow_card: true, allow_pad: true, allow_autopay: true, autopay: null } }) } as never;
+  const service = {
+    from: (table: string) => {
+      const q = {
+        select: () => q, eq: () => q, in: () => q, limit: () => q, update: () => q, insert: () => Promise.resolve({ error: null }),
+        single: () => Promise.resolve({ data: table === "leases" ? { id: "lease-1", organization_id: "org-1", property_id: "prop-1" }
+                                              : { id: "tenant-1", full_name: "Mei Lin", email: "mei@example.com" } }),
+        maybeSingle: () => Promise.resolve({ data: { stripe_customer_id: "cus_9" } }),
+        then: (resolve: (v: unknown) => void) => resolve({ data: table === "payout_accounts"
+          ? [{ stripe_account_id: "acct_1", property_id: null, charges_enabled: true }] : [] }),
+      };
+      return q;
+    },
+    rpc: () => Promise.resolve({ data: true }),
+  } as never;
+  const res = await rentCheckout(new Request("https://x/", { method: "POST", body: JSON.stringify({ action: "pay", amount: 1 }) }),
+                                 { caller, service, stripe, pagesUrl: "https://pages.example.test" });
+  assert(res.status === 200, "checkout made");
+  const session = decodeURIComponent(stripeCalls.find((c) => c.includes("checkout/sessions")) ?? "");
+  assert(session.includes("unit_amount]=219000"), "charged what's owed, not what the phone sent");
+  assert(session.includes("[transfer_data][destination]=acct_1"), "money goes to the landlord's account");
+  assert(!session.includes("application_fee_amount"), "Premium: no platform fee");
+  assert(session.includes("payment_schedule]=sporadic") && session.includes("transaction_type]=personal"), "PAD mandate set");
+});
+
+Deno.test("rent-reminders: friendly, factual, never a fee", () => {
+  const base = { lease_id: "l", organization_id: "o", tenant_id: "t", portal_user_id: null, tenant_name: "Mei Lin", email: null,
+                 phone: null, rent_month: "2026-12-01", due_on: "2026-12-01", owing: 2190, channels: ["push"], autopay: false };
+  for (const offset of [3, 0, -2]) {
+    const { body } = rentReminderText({ ...base, offset_days: offset });
+    assert(!/late|fee|penalt|evict/i.test(body), "no late fee, penalty or threat: " + body);
+    assert(body.includes("$2,190.00"), "says how much");
+  }
+  assert(rentReminderText({ ...base, offset_days: 3, autopay: true }).body.includes("AutoPay will pay"), "AutoPay tenants are told it's handled");
+});
