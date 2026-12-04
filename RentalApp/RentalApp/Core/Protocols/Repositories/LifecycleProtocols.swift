@@ -401,3 +401,19 @@ protocol ScreeningRepositoryProtocol: AnyObject {
     /// Asks the document-check company whether a file looks edited (Premium).
     func checkDocument(_ document: Domain.ApplicationDocument) async throws -> Domain.ApplicationDocument
 }
+
+// MARK: - Accounting
+
+/// Income as earned and expenses, for the profit and loss and the T776.
+@MainActor
+protocol AccountingRepositoryProtocol: AnyObject {
+    /// Rent and other charges earned in `year`, dated by when they were due.
+    func income(year: Int) async throws -> [IncomeEntry]
+    /// Expenses dated in `year`, newest first.
+    func expenses(year: Int) async throws -> [Domain.Expense]
+    /// Adds or updates one. A repair's cost follows the repair.
+    func save(_ draft: ExpenseDraft) async throws -> Domain.Expense
+    func delete(expenseID: String) async throws
+    /// A local copy of the receipt, to view.
+    func receiptURL(_ expense: Domain.Expense) async throws -> URL
+}

@@ -265,6 +265,7 @@ struct PropertyListView: View {
                 Divider()
                 Button("All Tenants", systemImage: AppSymbol.tenants.rawValue) { router.push(.tenants) }
                 Button("Listings", systemImage: "megaphone") { router.push(.listings) }
+                Button("Money and taxes", systemImage: "chart.bar.doc.horizontal") { router.push(.accounting) }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(DS.Typography.brandFixed(18, weight: .bold))

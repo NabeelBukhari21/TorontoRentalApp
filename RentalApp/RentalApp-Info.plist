@@ -18,6 +18,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Purrperty uses the camera to scan receipts and documents. The text is read on your phone.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Fredoka.ttf</string>

@@ -209,7 +209,7 @@ final class AppContainer {
         self.conflicts = conflicts
         self.toasts = toasts
         self.workspace = workspace
-        self.lifecycle = lifecycle ?? .inMemory()
+        self.lifecycle = lifecycle ?? .inMemory(payments: payments)
         self.widgetSnapshots = WidgetSnapshotPublisher(payments: payments, maintenance: maintenance, sync: sync)
 
         // MARK: Release infrastructure

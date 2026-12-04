@@ -42,7 +42,7 @@ struct RouteDestinationView: View {
             AIAssistantView()
         case .askCopilot(let question):
             AIAssistantView(question: question)
-        case .propertyDetail, .units, .unitDetail, .homeGuide, .conditionReport, .listings, .listing, .leads, .showings, .applications, .application:
+        case .propertyDetail, .units, .unitDetail, .homeGuide, .conditionReport, .listings, .listing, .leads, .showings, .applications, .application, .accounting:
             PropertyNavigation.destination(for: route)
         case .tenants, .tenantDetail:
             TenantNavigation.destination(for: route)

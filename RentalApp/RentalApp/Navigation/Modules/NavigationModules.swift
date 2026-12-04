@@ -40,6 +40,8 @@ enum PropertyNavigation {
             LeadsInboxView(listingID: listingID, container: .shared)
         case .showings(let listingID):
             ShowingsView(listingID: listingID, container: .shared)
+        case .accounting:
+            AccountingView(container: .shared)
         case .applications(let listingID):
             ApplicationsView(listingID: listingID, container: .shared)
         case .application(let applicationID):
@@ -56,10 +58,12 @@ enum PropertyNavigation {
     static func resolve(_ path: [String]) -> (tab: AppTab, stack: [AppRoute])? {
         guard let first = path.first else { return (.properties, []) }
         if first == showingsPath { return (.properties, [.listings, .showings(listingID: nil)]) }
+        if first == accountingPath { return (.properties, [.accounting]) }
         return (.properties, [.propertyDetail(propertyID: first)])
     }
 
     static let showingsPath = "showings"
+    static let accountingPath = "accounting"
 }
 
 // MARK: - Tenant Navigation
