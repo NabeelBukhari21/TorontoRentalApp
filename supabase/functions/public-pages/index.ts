@@ -55,14 +55,37 @@ async function signingFiles(db: SupabaseClient, page: Record<string, unknown>) {
   return out;
 }
 
+/**
+ * Applications: SQL reserves a place for a file and returns its path; this
+ * makes a one-time upload URL for exactly that path (valid 2 hours), so the
+ * browser sends the file straight to storage. Removing a file deletes it.
+ */
+export async function applicationFiles(db: SupabaseClient, action: string, result: Record<string, unknown>) {
+  const bucket = db.storage.from("applications");
+  if (action === "upload" && typeof result.path === "string") {
+    const { data, error } = await bucket.createSignedUploadUrl(result.path);
+    if (error || !data) return { ok: false };
+    return { ok: true, document_id: result.document_id, upload_url: data.signedUrl };
+  }
+  if (action === "remove_document" && typeof result.removed_path === "string") {
+    await bucket.remove([result.removed_path]);
+    return { ok: true };
+  }
+  return result;
+}
+
 /** Kinds with a page. Later steps add theirs. */
 export const PAGES: Partial<Record<Kind, PageKind>> = {
   listing: {
-    actions: ["inquire", "book"],
+    actions: ["inquire", "book", "apply"],
     decorate: (db, page) => signListingPhotos(db, page, 3600),
   },
   showing: {
     actions: ["cancel"],
+  },
+  application: {
+    actions: ["save", "add_person", "submit", "withdraw", "upload", "confirm_upload", "remove_document"],
+    after: applicationFiles,
   },
   signing: {
     actions: ["sign", "decline"],

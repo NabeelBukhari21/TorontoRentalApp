@@ -53,6 +53,7 @@ struct ListingListView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 NavigationLink(value: AppRoute.showings(listingID: nil)) { Label("Showings", systemImage: "calendar.badge.clock") }
                 NavigationLink(value: AppRoute.leads(listingID: nil)) { Label("Inquiries", systemImage: "tray.full") }
+                NavigationLink(value: AppRoute.applications(listingID: nil)) { Label("Applications", systemImage: "doc.text.magnifyingglass") }
             }
         }
         .task { await viewModel.load() }
@@ -239,12 +240,17 @@ struct ListingEditorView: View {
                     NavigationLink(value: AppRoute.showings(listingID: binding.wrappedValue.id.description)) {
                         Label("Showings", systemImage: "calendar.badge.clock")
                     }
+                    NavigationLink(value: AppRoute.applications(listingID: binding.wrappedValue.id.description)) {
+                        Label("Applications", systemImage: "doc.text.magnifyingglass")
+                    }
                 } header: {
                     Text("What you need")
                 } footer: {
                     Text("Shown next to each inquiry's answers. The occupancy limit comes from fire and building codes, not a preference about families.")
                 }
                 .inkFormRows()
+
+                ApplicationSettingsSection(listing: binding) { viewModel.edited() }
 
                 Section {
                     Toggle("Include in the listing feed", isOn: binding.inFeed)

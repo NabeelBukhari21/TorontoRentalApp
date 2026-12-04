@@ -65,6 +65,20 @@ final class SupabasePublicLinkService: PublicLinkServiceProtocol {
     }
 
     /// The pages URL from Info.plist, if it's a valid https address.
+    /// A page address for a token the server issued. The token goes after
+    /// "#": browsers never send that part to a server, so it stays out of
+    /// logs and Referer headers. Without a pages address the link isn't
+    /// live and says so.
+    static func link(token: String, kind: Domain.PublicLink.Kind, subjectID: UUID,
+                     expiresAt: Date?, pagesURL: URL?) -> SharedLink {
+        guard let pagesURL, var parts = URLComponents(url: pagesURL, resolvingAgainstBaseURL: false) else {
+            return SharedLink(url: InMemoryPublicLinkService.previewURL(kind, subjectID),
+                              kind: kind, expiresAt: expiresAt, isLive: false)
+        }
+        parts.fragment = token
+        return SharedLink(url: parts.url ?? pagesURL, kind: kind, expiresAt: expiresAt, isLive: parts.url != nil)
+    }
+
     static func configuredPagesURL(_ bundle: Bundle = .main) -> URL? {
         guard let raw = bundle.object(forInfoDictionaryKey: "PURRPERTY_PAGES_URL") as? String,
               let url = URL(string: raw.trimmingCharacters(in: .whitespaces)),
@@ -90,15 +104,8 @@ final class SupabasePublicLinkService: PublicLinkServiceProtocol {
                 ))
                 .execute()
                 .value
-            let expires = ttl.map { Date.now.addingTimeInterval($0) }
-            // The token goes after "#": browsers never send that part to a
-            // server, so it stays out of logs and Referer headers.
-            guard let pagesURL, var parts = URLComponents(url: pagesURL, resolvingAgainstBaseURL: false) else {
-                return SharedLink(url: InMemoryPublicLinkService.previewURL(kind, subjectID),
-                                  kind: kind, expiresAt: expires, isLive: false)
-            }
-            parts.fragment = token
-            return SharedLink(url: parts.url ?? pagesURL, kind: kind, expiresAt: expires, isLive: parts.url != nil)
+            return Self.link(token: token, kind: kind, subjectID: subjectID,
+                             expiresAt: ttl.map { Date.now.addingTimeInterval($0) }, pagesURL: pagesURL)
         } catch {
             throw SupabaseErrorMapper.map(error)
         }

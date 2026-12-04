@@ -163,6 +163,26 @@ struct EnvelopeDetailView: View {
 
 // MARK: - Share sheet
 
+extension Domain.PublicLink.Kind {
+    /// What the person receiving the link can do with it.
+    var shareMessage: String {
+        switch self {
+        case .listing: "Send this link to anyone looking. It opens the listing on any phone or computer."
+        case .application: "Send this link to them. It opens their own application, which they can fill in and send on any phone or computer."
+        default: "Send this link to them. It opens the document and lets them sign on any phone or computer."
+        }
+    }
+
+    /// Said honestly on the demo backend, where links can't open for others.
+    var notLiveMessage: String {
+        switch self {
+        case .application: "Application links start working once Purrperty is connected to its server. Until then, the demo shows sample applications."
+        case .listing: "Listing links start working once Purrperty is connected to its server."
+        default: "Signing links start working once Purrperty is connected to its server. Until then, people sign in the app."
+        }
+    }
+}
+
 /// A link for someone without the app. On the demo backend it isn't live,
 /// and says so instead of pretending.
 struct ShareLinkSheet: View {
@@ -173,7 +193,7 @@ struct ShareLinkSheet: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: DS.Spacing.lg) {
                 if link.isLive {
-                    MascotGuide(mood: .inviteFriends, message: "Send this link to them. It opens the document and lets them sign on any phone or computer.", mascotSize: 80)
+                    MascotGuide(mood: .inviteFriends, message: link.kind.shareMessage, mascotSize: 80)
                     Text(link.url.absoluteString)
                         .font(.caption.monospaced())
                         .textSelection(.enabled)
@@ -194,7 +214,7 @@ struct ShareLinkSheet: View {
                             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(DS.Ink.line, lineWidth: 2.5))
                     }
                 } else {
-                    MascotGuide(mood: .comingSoon, message: "Signing links start working once Purrperty is connected to its server. Until then, people sign in the app.", mascotSize: 80)
+                    MascotGuide(mood: .comingSoon, message: link.kind.notLiveMessage, mascotSize: 80)
                 }
                 Spacer()
             }

@@ -89,6 +89,9 @@ final class SupabaseListingRepository: ListingRepositoryProtocol {
         let needs_move_in_by: String?
         let allows_smoking: Bool
         let max_occupants: Int?
+        let accepts_applications: Bool
+        let application_questions: [Domain.ApplicationQuestion]
+        let wants_references: Int
     }
 
     func save(_ listing: Domain.Listing) async throws -> Domain.Listing {
@@ -99,7 +102,9 @@ final class SupabaseListingRepository: ListingRepositoryProtocol {
             features: listing.features, utilities_included: listing.utilitiesIncluded, parking: listing.parking,
             pets_note: listing.petsNote, show_unit_number: listing.showUnitNumber, photos: listing.photos,
             in_feed: listing.inFeed, needs_move_in_by: listing.needsMoveInBy.map(SupabaseCoding.dateOnlyString),
-            allows_smoking: listing.allowsSmoking ?? false, max_occupants: listing.maxOccupants)
+            allows_smoking: listing.allowsSmoking ?? false, max_occupants: listing.maxOccupants,
+            accepts_applications: listing.takesApplications, application_questions: listing.questions,
+            wants_references: listing.referencesWanted)
         do {
             return try await client.from(Domain.Listing.tableName).update(patch)
                 .eq("id", value: listing.id.description).select().single().execute().value

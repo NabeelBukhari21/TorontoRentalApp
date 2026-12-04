@@ -36,6 +36,7 @@ Purrperty.register("listing", (page, { act }) => {
     page.parking ? h("div", { class: "panel" }, h("div", { class: "banner" }, "Parking"), h("p", null, page.parking)) : null,
     page.pets_note ? h("div", { class: "panel" }, h("div", { class: "banner" }, "Pets"), h("p", null, page.pets_note)) : null,
     bookingForm(),
+    applyForm(),
     inquiryForm(),
     h("p", { class: "muted small" }, `Listed by ${page.landlord}. In Ontario, everyone has the right to equal treatment in housing under the Human Rights Code.`),
   );
@@ -58,7 +59,7 @@ Purrperty.register("listing", (page, { act }) => {
       });
       return b;
     });
-    const field = (label, input) => h("div", null, h("label", null, label), input);
+    const field = (label, input) => Purrperty.field(label, input);
     const name = h("input", { type: "text", autocomplete: "name", maxlength: 120 });
     const email = h("input", { type: "email", autocomplete: "email", maxlength: 200 });
     const phone = h("input", { type: "tel", autocomplete: "tel", maxlength: 20 });
@@ -98,11 +99,48 @@ Purrperty.register("listing", (page, { act }) => {
       error, send);
   }
 
+  // ── Apply ────────────────────────────────────────────────────────────────
+  // Starts an application and opens it. The full form is on its own page,
+  // with a private link they can come back to.
+  function applyForm() {
+    if (!page.accepts_applications) return null;
+    const field = (label, input) => Purrperty.field(label, input);
+    const name = h("input", { type: "text", autocomplete: "name", maxlength: 120 });
+    const email = h("input", { type: "email", autocomplete: "email", maxlength: 200 });
+    const phone = h("input", { type: "tel", autocomplete: "tel", maxlength: 20 });
+    const honeypot = h("input", { type: "text", name: "website", tabindex: "-1", autocomplete: "off", class: "trap", "aria-hidden": "true" });
+    const consent = h("input", { type: "checkbox" });
+    const error = h("p", { class: "error", role: "alert" });
+    const start = h("button", { type: "button" }, "Start my application");
+    start.addEventListener("click", async () => {
+      error.textContent = "";
+      start.disabled = true;
+      try {
+        const { result } = await act("apply", {
+          name: name.value.trim(), email: email.value.trim(), phone: phone.value.trim(),
+          website: honeypot.value, consent: consent.checked,
+        });
+        if (!result || !result.token) return message("Thanks!", "We'll be in touch.");
+        // Their own page, with a link to keep.
+        location.hash = result.token;
+      } catch (e) {
+        error.textContent = e.message || "That didn't start. Try again.";
+        start.disabled = false;
+      }
+    });
+    return h("div", { class: "panel ink" },
+      h("div", { class: "banner" }, "Apply"),
+      h("p", { class: "muted small" }, "The next page is your application, with its own private link: bookmark it to come back. Everyone gets the same questions."),
+      field("Your name", name), field("Email", email), field("Phone (optional)", phone), honeypot,
+      h("label", { class: "check" }, consent, "I agree to share my application with the landlord."),
+      error, start);
+  }
+
   // ── Ask about this home ──────────────────────────────────────────────────
   // The same questions for everyone. Nothing about age, family, origin,
   // religion, disability or where income comes from.
   function inquiryForm() {
-    const field = (label, input) => h("div", null, h("label", null, label), input);
+    const field = (label, input) => Purrperty.field(label, input);
     const name = h("input", { type: "text", autocomplete: "name", maxlength: 120 });
     const email = h("input", { type: "email", autocomplete: "email", maxlength: 200 });
     const phone = h("input", { type: "tel", autocomplete: "tel", maxlength: 20 });

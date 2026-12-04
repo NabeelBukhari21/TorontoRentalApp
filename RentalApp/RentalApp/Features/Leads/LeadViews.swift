@@ -30,11 +30,24 @@ final class LeadsInboxViewModel {
 
     private let repository: LeadRepositoryProtocol
     private let listingRepository: ListingRepositoryProtocol
+    private let applications: ApplicationRepositoryProtocol
 
     init(listingID: String?, container: AppContainer) {
         self.listingID = listingID
         self.repository = container.lifecycle.leads
         self.listingRepository = container.lifecycle.listings
+        self.applications = container.lifecycle.applications
+    }
+
+    /// Starts their application, pre-filled from their answers, and
+    /// returns the link to send them.
+    func invite(_ lead: Domain.Lead) async -> SharedLink? {
+        do {
+            return try await applications.invite(leadID: lead.id.description).link
+        } catch {
+            errorMessage = (error as? AppError)?.errorDescription ?? "The invitation didn't go through."
+            return nil
+        }
     }
 
     var shown: [Domain.Lead] {
@@ -206,6 +219,8 @@ struct LeadDetailView: View {
 
     @State private var status: Domain.Lead.Status
     @State private var note = ""
+    @State private var invitation: SharedLink?
+    @State private var isInviting = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -244,28 +259,28 @@ struct LeadDetailView: View {
             let fit = LeadFit(lead: lead, listing: listing)
             if !fit.lines.isEmpty {
                 Section {
-                    ForEach(fit.lines) { line in
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack {
-                                Text(line.question).font(DS.Typography.brand(.subheadline, weight: .semibold))
-                                Spacer()
-                                Text(line.answer).font(DS.Typography.brand(.subheadline, weight: .bold))
-                                switch line.mark {
-                                case .fits: Image(systemName: "checkmark.circle.fill").foregroundStyle(DS.Colors.success)
-                                case .differs: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(DS.Colors.accentGoldInk)
-                                case .unknown: EmptyView()
-                                }
-                            }
-                            if let note = line.note {
-                                Text(note).font(DS.Typography.brand(.caption, weight: .medium)).foregroundStyle(DS.Colors.textSecondary)
-                            }
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
+                    ForEach(fit.lines) { FitLineRow(line: $0) }
                 } header: {
                     Text("Their answers")
                 } footer: {
                     Text("Everyone gets the same questions. Purrperty shows answers next to what you said the home needs; it never scores or ranks people. Decide on the same terms for everyone.")
+                }
+                .inkFormRows()
+            }
+
+            if listing?.status == .live || listing?.status == .paused {
+                Section {
+                    Button(lead.status == .applied ? "Send their application link again" : "Invite to apply",
+                           systemImage: "doc.text.fill") {
+                        isInviting = true
+                        Task {
+                            invitation = await viewModel.invite(lead)
+                            isInviting = false
+                        }
+                    }
+                    .disabled(isInviting || (lead.email == nil && lead.phone == nil))
+                } footer: {
+                    Text("Their application opens filled in with what they've told you. Everyone gets the same form.")
                 }
                 .inkFormRows()
             }
@@ -281,6 +296,7 @@ struct LeadDetailView: View {
             .inkFormRows()
         }
         .inkList()
+        .sheet(item: $invitation) { ShareLinkSheet(link: $0) }
         .navigationTitle("Inquiry")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

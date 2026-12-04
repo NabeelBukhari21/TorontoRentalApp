@@ -48,6 +48,16 @@ const Purrperty = (() => {
     app.replaceChildren(h("p", { class: "brand" }, "Purrperty"), ...nodes.filter((n) => n != null && n !== false));
   }
 
+  let fieldCount = 0;
+  /** A label tied to its input (screen readers read it), with an optional hint. */
+  function field(label, input, hint) {
+    const id = input.id || `f${++fieldCount}`;
+    input.id = id;
+    const note = hint ? h("p", { class: "muted small", id: `${id}-hint` }, hint) : null;
+    if (note) input.setAttribute("aria-describedby", note.id);
+    return h("div", null, h("label", { for: id }, label), input, note);
+  }
+
   function message(title, text) {
     show(h("div", { class: "panel" }, h("h1", null, title), h("p", { class: "muted" }, text)));
   }
@@ -65,5 +75,5 @@ const Purrperty = (() => {
     }
   }
 
-  return { h, show, message, start, register: (kind, fn) => { renderers[kind] = fn; } };
+  return { h, field, show, message, start, register: (kind, fn) => { renderers[kind] = fn; } };
 })();

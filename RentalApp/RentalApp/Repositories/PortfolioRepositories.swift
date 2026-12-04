@@ -497,7 +497,8 @@ final class InMemoryTenantRepository: TenantRepositoryProtocol {
 
     // MARK: Writes
 
-    func create(_ draft: TenantDraft) async throws {
+    @discardableResult
+    func create(_ draft: TenantDraft) async throws -> String {
         try await SimulatedLatency.wait(.write)
         guard try await vacantUnits().contains(where: { $0.id == draft.unitID }) else {
             throw AppError.validation("\(draft.unit) isn't vacant any more. Choose another unit.")
@@ -548,6 +549,7 @@ final class InMemoryTenantRepository: TenantRepositoryProtocol {
             isRentControlExempt: Projections.isRentControlExempt(propertyID: propertyID)
         )
         cache.invalidate(prefix: Self.namespace)
+        return id
     }
 
     // MARK: Leasing

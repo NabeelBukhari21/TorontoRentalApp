@@ -42,6 +42,12 @@ extension Domain {
         var allowsSmoking: Bool?
         /// From fire and building code occupancy limits, not a preference.
         var maxOccupants: Int?
+        // Applications (step 9). Optional so listings saved before still
+        // load; read them through takesApplications, questions and
+        // referencesWanted.
+        var acceptsApplications: Bool?
+        var applicationQuestions: [ApplicationQuestion]?
+        var wantsReferences: Int?
         let createdAt: Date
         var updatedAt: Date
         var deletedAt: Date?
@@ -91,6 +97,9 @@ extension Domain {
             case needsMoveInBy = "needs_move_in_by"
             case allowsSmoking = "allows_smoking"
             case maxOccupants = "max_occupants"
+            case acceptsApplications = "accepts_applications"
+            case applicationQuestions = "application_questions"
+            case wantsReferences = "wants_references"
             case createdAt = "created_at"
             case updatedAt = "updated_at"
             case deletedAt = "deleted_at"

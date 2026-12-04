@@ -220,14 +220,26 @@ final class CreateTenantViewModel {
     }
     private(set) var isSaving = false
     private(set) var isSaved = false
+    private(set) var savedTenantID: String?
     private(set) var saveError: AppError?
+    private var prefill: TenantPrefill?
 
     /// Tells the tenant list, the property and Home that a unit filled.
     private let sync: SyncEngine?
 
-    init(repository: TenantRepositoryProtocol, sync: SyncEngine? = nil) {
+    init(repository: TenantRepositoryProtocol, sync: SyncEngine? = nil, prefill: TenantPrefill? = nil) {
         self.repository = repository
         self.sync = sync
+        self.prefill = prefill
+        if let prefill {
+            name = prefill.name
+            email = prefill.email
+            phone = prefill.phone
+            if let start = prefill.leaseStart {
+                leaseStart = start
+                leaseEnd = Calendar.current.date(byAdding: DateComponents(year: 1, day: -1), to: start) ?? start
+            }
+        }
     }
 
     var emailLooksValid: Bool {
@@ -247,6 +259,12 @@ final class CreateTenantViewModel {
 
     func load() async {
         vacantUnits = (try? await repository.vacantUnits()) ?? []
+        // The unit they applied for, if it's free; then the agreed rent.
+        if let prefill, unit == nil, let match = vacantUnits.first(where: { $0.id == prefill.unitID }) {
+            property = match.propertyName
+            unit = match
+        }
+        if let rent = prefill?.rent { self.rent = "\(rent)" }
     }
 
     func save() async {
@@ -263,7 +281,7 @@ final class CreateTenantViewModel {
         )
 
         do {
-            try await repository.create(draft)
+            savedTenantID = try await repository.create(draft)
             withAnimation(DS.Motion.bouncy) { isSaved = true }
             await sync?.publishLocalChange(.tenants)
             await sync?.publishLocalChange(.units)

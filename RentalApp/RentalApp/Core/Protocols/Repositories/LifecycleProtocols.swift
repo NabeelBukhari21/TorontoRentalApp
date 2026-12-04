@@ -353,3 +353,33 @@ protocol ShowingRepositoryProtocol: AnyObject {
     /// For a tenant: upcoming times people will view the home they live in.
     func viewingsInMyHome() async throws -> [Domain.ShowingSlot]
 }
+
+// MARK: - Applications
+
+/// Rental applications: filled in by applicants on their links, reviewed and
+/// decided here. Staff never change what an applicant wrote.
+@MainActor
+protocol ApplicationRepositoryProtocol: AnyObject {
+    /// Newest first, with everyone on each; one listing's when given.
+    func applications(listingID: String?) async throws -> [ApplicationDetail]
+    func application(id: String) async throws -> ApplicationDetail
+    /// Starts an application for a lead, pre-filled from their answers, or
+    /// reopens the one in progress, and returns the link to send them.
+    func invite(leadID: String) async throws -> ApplicationInvite
+    /// Approves, declines (with a lawful reason) or reopens a decision.
+    func decide(_ status: Domain.Application.Status, reason: Domain.Application.DeclineReason?,
+                note: String?, applicationID: String) async throws -> Domain.Application
+    /// The landlord's private note. Never shown to the applicant.
+    func setStaffNote(_ note: String?, applicationID: String) async throws -> Domain.Application
+    /// A local copy of one file, to view in the app.
+    func documentURL(_ document: Domain.ApplicationDocument) async throws -> URL
+    /// Deletes every file on an application once it's decided (privacy).
+    func deleteDocuments(applicationID: String) async throws
+}
+
+/// What inviting someone to apply returns.
+struct ApplicationInvite: Hashable, Sendable {
+    let applicationID: String
+    let personID: String
+    let link: SharedLink
+}

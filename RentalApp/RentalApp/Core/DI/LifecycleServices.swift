@@ -31,6 +31,7 @@ struct LifecycleServices {
     let listings: ListingRepositoryProtocol
     let leads: LeadRepositoryProtocol
     let showings: ShowingRepositoryProtocol
+    let applications: ApplicationRepositoryProtocol
     /// True on the live backend. The demo writes listings from a template:
     /// its offline AI only returns placeholder text.
     let isLive: Bool
@@ -51,9 +52,10 @@ struct LifecycleServices {
     static func inMemory() -> LifecycleServices {
         let listings = InMemoryListingRepository()
         let leads = InMemoryLeadRepository(listings: listings)
+        let publicLinks = InMemoryPublicLinkService()
         return LifecycleServices(
             partners: InMemoryPartnerRepository(),
-            publicLinks: InMemoryPublicLinkService(),
+            publicLinks: publicLinks,
             homeGuide: InMemoryHomeGuideRepository(),
             homeGuideRemote: nil,
             conditionReports: InMemoryConditionReportRepository(),
@@ -61,6 +63,7 @@ struct LifecycleServices {
             listings: listings,
             leads: leads,
             showings: InMemoryShowingRepository(listings: listings, leads: leads),
+            applications: InMemoryApplicationRepository(listings: listings, leads: leads, links: publicLinks),
             isLive: false
         )
     }
@@ -69,12 +72,10 @@ struct LifecycleServices {
     /// `projectURL`: the Supabase project URL (the client keeps its own
     /// private), for addresses served by Edge Functions.
     static func supabase(client: SupabaseClient, projectURL: URL) -> LifecycleServices {
-        LifecycleServices(
+        let pagesURL = SupabasePublicLinkService.configuredPagesURL()
+        return LifecycleServices(
             partners: SupabasePartnerRepository(client: client),
-            publicLinks: SupabasePublicLinkService(
-                client: client,
-                pagesURL: SupabasePublicLinkService.configuredPagesURL()
-            ),
+            publicLinks: SupabasePublicLinkService(client: client, pagesURL: pagesURL),
             homeGuide: SupabaseHomeGuideRepository(client: client),
             homeGuideRemote: SupabaseHomeGuideAnswerer(client: client),
             conditionReports: SupabaseConditionReportRepository(client: client),
@@ -82,6 +83,7 @@ struct LifecycleServices {
             listings: SupabaseListingRepository(client: client, functionsURL: projectURL.appending(path: "functions/v1")),
             leads: SupabaseLeadRepository(client: client),
             showings: SupabaseShowingRepository(client: client),
+            applications: SupabaseApplicationRepository(client: client, pagesURL: pagesURL),
             isLive: true
         )
     }

@@ -40,6 +40,10 @@ enum PropertyNavigation {
             LeadsInboxView(listingID: listingID, container: .shared)
         case .showings(let listingID):
             ShowingsView(listingID: listingID, container: .shared)
+        case .applications(let listingID):
+            ApplicationsView(listingID: listingID, container: .shared)
+        case .application(let applicationID):
+            ApplicationDetailView(applicationID: applicationID, container: .shared)
         case .units:
             NavigationComingSoonView(route: route)
         default:

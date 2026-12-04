@@ -19,6 +19,9 @@ import OSLog
 final class LeaseBuilderViewModel {
 
     let tenantID: String
+    /// Others who sign as tenants, e.g. co-applicants on an approved
+    /// application. Editable in the form like any name.
+    let coTenantNames: [String]
     var lease: StandardLease?
     private(set) var leaseID: String?
     private(set) var tenantEmail = ""
@@ -32,8 +35,9 @@ final class LeaseBuilderViewModel {
     private let properties: PropertyRepositoryProtocol
     private let session: AuthSession?
 
-    init(tenantID: String, container: AppContainer) {
+    init(tenantID: String, coTenantNames: [String] = [], container: AppContainer) {
         self.tenantID = tenantID
+        self.coTenantNames = coTenantNames
         self.tenants = container.tenants
         self.properties = container.properties
         self.session = container.auth.currentSession
@@ -55,7 +59,7 @@ final class LeaseBuilderViewModel {
             unit.unit = summary.unitName.replacingOccurrences(of: "Unit ", with: "").replacingOccurrences(of: "Suite ", with: "")
             lease = StandardLease(
                 landlordName: organization,
-                tenants: [Self.person(tenant.name)],
+                tenants: [Self.person(tenant.name)] + coTenantNames.map(Self.person),
                 unitAddress: unit,
                 noticeAddress: StandardLease.Address(),
                 noticeEmails: [session?.email, tenant.email].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "),
@@ -157,8 +161,8 @@ struct LeaseBuilderView: View {
     @Environment(\.dismiss) private var dismiss
     let onSent: () -> Void
 
-    init(tenantID: String, container: AppContainer, onSent: @escaping () -> Void = {}) {
-        _viewModel = State(initialValue: LeaseBuilderViewModel(tenantID: tenantID, container: container))
+    init(tenantID: String, coTenantNames: [String] = [], container: AppContainer, onSent: @escaping () -> Void = {}) {
+        _viewModel = State(initialValue: LeaseBuilderViewModel(tenantID: tenantID, coTenantNames: coTenantNames, container: container))
         self.onSent = onSent
     }
 

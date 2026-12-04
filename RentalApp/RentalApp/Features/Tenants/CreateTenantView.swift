@@ -15,14 +15,22 @@ struct CreateTenantView: View {
 
     @State private var viewModel: CreateTenantViewModel
     @Environment(\.dismiss) private var dismiss
+    /// Called with the new tenant's id when they tap Done.
+    private let onSaved: ((String) -> Void)?
+    private let doneTitle: String
 
     /// Builds against the app's shared graph.
     init() {
         self.init(container: .shared)
     }
 
-    init(container: AppContainer) {
-        _viewModel = State(initialValue: CreateTenantViewModel(repository: container.tenants, sync: container.sync))
+    /// `prefill` starts the form from what's known (an approved application);
+    /// `onSaved` lets the caller carry on, e.g. into the lease builder.
+    init(container: AppContainer, prefill: TenantPrefill? = nil, doneTitle: String = "Done",
+         onSaved: ((String) -> Void)? = nil) {
+        _viewModel = State(initialValue: CreateTenantViewModel(repository: container.tenants, sync: container.sync, prefill: prefill))
+        self.onSaved = onSaved
+        self.doneTitle = doneTitle
     }
 
     var body: some View {
@@ -185,7 +193,8 @@ struct CreateTenantView: View {
                     .foregroundStyle(DS.Colors.textSecondary)
             }
 
-            DSButton(title: "Done", variant: .primary, size: .large, isFullWidth: true) {
+            DSButton(title: doneTitle, variant: .primary, size: .large, isFullWidth: true) {
+                if let id = viewModel.savedTenantID { onSaved?(id) }
                 dismiss()
             }
             .padding(.horizontal, DS.Spacing.xl)

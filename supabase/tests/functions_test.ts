@@ -171,3 +171,29 @@ Deno.test("showing-reminders: locked without the cron secret; Toronto time; canc
   assert(subject === "Reminder: your viewing of Unit 102", "subject");
   assert(text.includes("https://pages.example/#abc") && !text.includes("Note from"), "cancel link, no empty note");
 });
+
+import { applicationFiles, PAGES } from "../functions/public-pages/index.ts";
+
+Deno.test("public-pages: application uploads get a URL for exactly the reserved path", async () => {
+  const calls: string[] = [];
+  const db = {
+    storage: {
+      from: (bucket: string) => ({
+        createSignedUploadUrl: (path: string) => {
+          calls.push(`sign ${bucket}/${path}`);
+          return Promise.resolve({ data: { signedUrl: `https://x.supabase.co/upload/${path}?token=t` }, error: null });
+        },
+        remove: (paths: string[]) => { calls.push(`remove ${bucket}/${paths.join(",")}`); return Promise.resolve({ error: null }); },
+      }),
+    },
+  } as unknown as Parameters<typeof applicationFiles>[0];
+  const up = await applicationFiles(db, "upload", { document_id: "d1", path: "org/app/d1.pdf" });
+  assert(up.upload_url === "https://x.supabase.co/upload/org/app/d1.pdf?token=t", "signed URL returned");
+  assert(!("path" in up), "storage path not sent to the browser");
+  assert(calls[0] === "sign applications/org/app/d1.pdf", "private applications bucket");
+  await applicationFiles(db, "remove_document", { removed_path: "org/app/d1.pdf" });
+  assert(calls[1] === "remove applications/org/app/d1.pdf", "removed file deleted");
+  const other = await applicationFiles(db, "save", { ok: true });
+  assert(other.ok === true && calls.length === 2, "other actions pass through");
+  assert(PAGES.listing?.actions.includes("apply") === true, "listing page can start an application");
+});

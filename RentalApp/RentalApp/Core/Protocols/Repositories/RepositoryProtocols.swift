@@ -301,6 +301,18 @@ struct PropertyPortfolioSummary: Sendable, Equatable, Codable {
 
 // MARK: - Tenants
 
+/// What's already known about a new tenant, e.g. from an approved
+/// application. The form starts from it; everything stays editable.
+struct TenantPrefill: Sendable, Equatable {
+    var name: String
+    var email: String
+    var phone: String
+    /// The unit they applied for, chosen if it's vacant.
+    var unitID: String?
+    var rent: Int?
+    var leaseStart: Date?
+}
+
 struct TenantDraft: Sendable {
     var name: String
     var email: String
@@ -355,7 +367,9 @@ protocol TenantRepositoryProtocol: AnyObject {
     func documents(forTenantID id: String) async throws -> [PropertyDocRow]
     func maintenanceHistory(forTenantID id: String) async throws -> [PropertyRequestRow]
 
-    func create(_ draft: TenantDraft) async throws
+    /// Adds the tenant and their lease. Returns the tenant's id.
+    @discardableResult
+    func create(_ draft: TenantDraft) async throws -> String
 
     // MARK: Leasing
 

@@ -31,6 +31,7 @@ supabase db push
 | `20261205000100_listings.sql` | Listings, listing feeds, `listing-photos` bucket, public listing page |
 | `20261206000100_leads.sql` | Leads inbox, lawful pre-screen, inquiries from the listing page, listing phone numbers |
 | `20261207000100_showings.sql` | Viewing times and bookings, RTA s.26(3) checks for occupied homes (Toronto time), booking from the listing page, reminders |
+| `20261208000100_applications.sql` | Applications: each adult's own part and consent, lawful questions only, files in a private bucket, decisions with lawful reasons, apply from the listing page or invite a lead |
 | `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
 | `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
 
