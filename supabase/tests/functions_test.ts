@@ -439,3 +439,53 @@ Deno.test("rent-reminders: friendly, factual, never a fee", () => {
   }
   assert(rentReminderText({ ...base, offset_days: 3, autopay: true }).body.includes("AutoPay will pay"), "AutoPay tenants are told it's handled");
 });
+
+import { FrontLobby, frontLobbyBody, positiveOnly, type RentReport } from "../functions/_shared/rent_reporting.ts";
+import { handle as rentReporting, run as runRentReporting } from "../functions/rent-reporting/index.ts";
+
+const onTime: RentReport = {
+  id: "item-1", provider: "frontlobby", landlord_account: "fl_1", provider_reference: null,
+  tenant_name: "Mei Lin", tenant_email: "mei@example.com", unit_label: "301", address_line1: "1 King St W",
+  address_city: "Toronto", address_province: "ON", address_postal_code: "M5H 1A1",
+  rent_month: "2026-10-01", amount: "2190.00", due_on: "2026-10-01", paid_on: "2026-09-29",
+};
+
+Deno.test("rent reporting: positive only, checked again before anything is sent", async () => {
+  assert(positiveOnly(onTime), "paid before the due date");
+  assert(positiveOnly({ ...onTime, paid_on: "2026-10-01" }), "paid on the due date");
+  assert(!positiveOnly({ ...onTime, paid_on: "2026-10-02" }), "late: never");
+  assert(!positiveOnly({ ...onTime, amount: 0 }), "nothing paid: never");
+  const body = frontLobbyBody(onTime) as { payment: { status: string; amount: string; period: string } };
+  assert(body.payment.status === "paid_on_time" && body.payment.amount === "2190.00" && body.payment.period === "2026-10", "body");
+
+  const sentTo: string[] = [];
+  const fl = new FrontLobby("https://api.frontlobby.test", "key", ((url: string, init?: RequestInit) => {
+    sentTo.push(`${url} ${(init?.headers as Record<string, string>)["Idempotency-Key"]}`);
+    return Promise.resolve(Response.json({ id: "fl_rec_1" }));
+  }) as typeof fetch);
+  const db = fakeDb({ "rpc:queue_rent_reports": 2, "rpc:rent_reports_to_send": [onTime, { ...onTime, id: "item-late", paid_on: "2026-10-09" }] });
+  const result = await runRentReporting(db, () => fl);
+  assert(result.sent === 1 && result.skipped === 1, "the late row is skipped even if it got through");
+  assert(sentTo.length === 1 && sentTo[0] === "https://api.frontlobby.test/rent-payments item-1", "one request, idempotent by item");
+  const mark = db.calls.find((c) => c.fn === "mark_rent_report");
+  assert(mark?.args.p_id === "item-1" && mark?.args.p_sent === true && mark?.args.p_reference === "fl_rec_1", "marked sent");
+});
+
+Deno.test("rent-reporting: managers connect; cron needs its secret", async () => {
+  Deno.env.set("CRON_SECRET", "cron-test");
+  const noCron = await rentReporting(new Request("https://x/", { method: "POST", headers: { "x-cron-secret": "wrong" }, body: "{}" }),
+                                     { service: fakeDb(), reporter: () => null });
+  assert(noCron.status === 401, "wrong cron secret refused");
+  const tenant = { rpc: (fn: string) => Promise.resolve({ data: fn === "current_org_id" ? null : false }) } as never;
+  const refused = await rentReporting(new Request("https://x/", { method: "POST", body: JSON.stringify({ action: "connect", account: "fl_1" }) }),
+                                      { caller: tenant, service: fakeDb(), reporter: () => null });
+  assert(refused.status === 403, "a tenant can't connect it");
+  const manager = { rpc: (fn: string) => Promise.resolve({ data: fn === "current_org_id" ? "org-1" : true }) } as never;
+  const notReady = await rentReporting(new Request("https://x/", { method: "POST", body: JSON.stringify({ action: "connect", account: "fl_1" }) }),
+                                       { caller: manager, service: fakeDb(), reporter: () => null });
+  assert(notReady.status === 503, "without FrontLobby's secrets: not available");
+  const bad = await rentReporting(new Request("https://x/", { method: "POST", body: JSON.stringify({ action: "connect", account: "a b;" }) }),
+                                  { caller: manager, service: fakeDb(), reporter: () => null });
+  assert(bad.status === 400, "account id checked");
+  Deno.env.delete("CRON_SECRET");
+});

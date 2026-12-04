@@ -36,6 +36,7 @@ supabase db push
 | `20261210000100_accounting.sql` | Expenses on T776 lines (repairs flow in by trigger, capital kept apart), income as earned (`accounting_income` view), private receipts bucket |
 | `20261211000100_pro_accounting.sql` | Premium: capital assets for CCA, loans, bank feeds (connections, accounts, transactions, rules); `current_org_has_premium()` guards writes; staff can't read Flinks login ids |
 | `20261212000100_online_payments.sql` | Online rent (Stripe): payment settings and reminders, payout accounts (one per property on Premium), online payments, AutoPay mandates, reminder log; `tenant_rent_options()` works out what's owed on the server; `record_online_payment()` (server only) marks rent paid once. Also lets server jobs write payments, notifications and activities (their org triggers now trust the service role) |
+| `20261213000100_rent_reporting.sql` | Rent reporting, positive only: tenant opt-in with a versioned consent (`start_rent_reporting`, `stop_rent_reporting`), one queued item per month paid in full by the due date (a late month can't be stored), server-only queue and send functions |
 | `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
 | `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
 
@@ -121,6 +122,7 @@ supabase functions deploy rent-checkout                      # tenants pay a mon
 supabase functions deploy stripe-webhook --no-verify-jwt      # Stripe's signed events (Stripe-Signature)
 supabase functions deploy rent-autopay --no-verify-jwt        # daily, with x-cron-secret: charges AutoPay on the due date
 supabase functions deploy rent-reminders --no-verify-jwt      # daily, with x-cron-secret: rent reminders
+supabase functions deploy rent-reporting --no-verify-jwt     # managers connect FrontLobby; daily with x-cron-secret: send on-time months
 ```
 
 Listing phone numbers (Premium) need `TWILIO_AUTH_TOKEN` and
@@ -192,6 +194,19 @@ landlord can't require card or automatic payments, and the RTA (s.134)
 limits extra charges. AutoPay for PAD uses the mandate saved at set-up.
 Reminders (`rent-reminders`) use the push, email (Resend) and SMS (Twilio)
 secrets already listed; each reminder is sent once and logged.
+
+Rent reporting (default FrontLobby, which reports to Equifax, TransUnion
+and Landlord Credit Bureau) needs `FRONTLOBBY_API_BASE`,
+`FRONTLOBBY_API_KEY` and `CRON_SECRET`; schedule `rent-reporting` daily
+with the `x-cron-secret` header. FrontLobby has no public API reference:
+integrations are set up with FrontLobby, which gives the address, the key
+and the fields. The request is kept in one function, `frontLobbyBody` in
+`_shared/rent_reporting.ts`; match it to their spec before switching it on.
+Purrperty's rules hold whatever the provider does: only the tenant can opt
+in (in their portal, after reading what's shared) or out, only months paid
+in full by the due date are queued and sent (checked in SQL and again in
+the function), and stopping withdraws anything unsent. FrontLobby also asks
+each tenant to verify their identity and confirm on its own page once.
 
 `home-guide-answer` reads `PURRPERTY_AI_VENDOR` (`anthropic`, `openai` or
 `gemini`; default `anthropic`). It never sends private guide entries to a

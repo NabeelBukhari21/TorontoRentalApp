@@ -24,6 +24,7 @@ struct RentCollectionView: View {
     @State private var recordTarget: RentRollRow?
     @State private var reminderTarget: RentRollRow?
     @State private var isShowingOnlineSetup = false
+    @State private var isShowingRentReporting = false
 
     @Environment(\.container) private var container
     @Environment(\.toasts) private var toasts
@@ -68,6 +69,9 @@ struct RentCollectionView: View {
         .task { await viewModel.load() }
         .sheet(isPresented: $isShowingOnlineSetup, onDismiss: { Task { await viewModel.load() } }) {
             NavigationStack { OnlinePaymentsSetupView(container: container) }
+        }
+        .sheet(isPresented: $isShowingRentReporting) {
+            NavigationStack { RentReportingSetupView(container: container) }
         }
         .sheet(item: $recordTarget) { row in
             RecordPaymentView(tenantID: row.tenantID, month: row.oldestOwingMonth ?? viewModel.roll.month, container: container) {
@@ -241,7 +245,10 @@ struct RentCollectionView: View {
         @Bindable var viewModel = viewModel
 
         ToolbarItem(placement: .topBarTrailing) {
-            Button("Online payments", systemImage: "creditcard") { isShowingOnlineSetup = true }
+            Menu("Rent tools", systemImage: "creditcard") {
+                Button("Online payments", systemImage: "creditcard") { isShowingOnlineSetup = true }
+                Button("Rent reporting", systemImage: "chart.line.uptrend.xyaxis") { isShowingRentReporting = true }
+            }
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu("Month", systemImage: AppSymbol.calendar.rawValue) {

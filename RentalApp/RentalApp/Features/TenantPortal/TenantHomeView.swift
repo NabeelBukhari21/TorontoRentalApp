@@ -17,6 +17,7 @@ struct TenantHomeView: View {
     @State private var openReport: Domain.Inspection?
     @State private var openEnvelope: EnvelopeDetail?
     @State private var payOnline: TenantPayOnlineViewModel?
+    @State private var rentReporting: TenantRentReportingViewModel?
     @Environment(\.container) private var container
 
     var body: some View {
@@ -25,6 +26,9 @@ struct TenantHomeView: View {
                 rentSection(ledger)
                 if let payOnline {
                     TenantPayOnlineSection(viewModel: payOnline) { Task { await viewModel.load() } }
+                }
+                if let rentReporting {
+                    TenantRentReportingSection(viewModel: rentReporting)
                 }
             }
             if let account = viewModel.account {
@@ -54,11 +58,15 @@ struct TenantHomeView: View {
         .refreshable {
             async let portal: Void = viewModel.load()
             async let online: Void? = payOnline?.load()
-            _ = await (portal, online)
+            async let reporting: Void? = rentReporting?.load()
+            _ = await (portal, online, reporting)
         }
         .task {
             if payOnline == nil { payOnline = TenantPayOnlineViewModel(container: container) }
-            await payOnline?.load()
+            if rentReporting == nil { rentReporting = TenantRentReportingViewModel(container: container) }
+            async let online: Void? = payOnline?.load()
+            async let reporting: Void? = rentReporting?.load()
+            _ = await (online, reporting)
         }
         .sheet(item: $openEnvelope, onDismiss: { Task { await viewModel.loadEnvelopes() } }) { detail in
             NavigationStack {

@@ -478,3 +478,19 @@ protocol OnlinePaymentRepositoryProtocol: AnyObject {
     /// The demo's stand-in for Stripe: pays or turns on AutoPay at once.
     func demoPay(method: Domain.OnlinePayment.Method, autopay: Bool) async throws
 }
+
+// MARK: - Rent reporting (step 14)
+
+/// Positive-only rent reporting. Only the tenant can turn it on or off;
+/// the landlord only offers it. The server decides what's sent.
+@MainActor
+protocol RentReportingRepositoryProtocol: AnyObject {
+    // Landlord
+    func overview() async throws -> RentReportingOverview
+    func connect(account: String) async throws
+    func disconnect() async throws
+    // Tenant
+    func myStatus() async throws -> TenantRentReporting?
+    func start(consentVersion: String) async throws
+    func stop() async throws
+}

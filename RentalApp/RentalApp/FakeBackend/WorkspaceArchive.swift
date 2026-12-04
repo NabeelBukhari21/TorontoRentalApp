@@ -38,7 +38,9 @@ final class WorkspaceArchive {
 
     func value<Value: Decodable>(_ key: String, in workspace: String, as type: Value.Type = Value.self) -> Value? {
         let id = "\(workspace)|\(key)"
-        if let cached = decoded[id] as? Value { return cached }
+        // Unwrap the entry first: for an optional `Value`, a missing entry
+        // cast with `as?` would read as a cached nil.
+        if let entry = decoded[id], let cached = entry as? Value { return cached }
         guard let data = file(workspace)[key], let value = try? JSONDecoder().decode(Value.self, from: data) else { return nil }
         decoded[id] = value
         return value

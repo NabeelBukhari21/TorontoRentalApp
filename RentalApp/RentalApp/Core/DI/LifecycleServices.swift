@@ -36,6 +36,7 @@ struct LifecycleServices {
     let accounting: AccountingRepositoryProtocol
     let proAccounting: ProAccountingRepositoryProtocol
     let onlinePayments: OnlinePaymentRepositoryProtocol
+    let rentReporting: RentReportingRepositoryProtocol
     /// True on the live backend. The demo writes listings from a template:
     /// its offline AI only returns placeholder text.
     let isLive: Bool
@@ -75,6 +76,7 @@ struct LifecycleServices {
             accounting: accounting,
             proAccounting: InMemoryProAccountingRepository(accounting: accounting),
             onlinePayments: InMemoryOnlinePaymentRepository(payments: payments),
+            rentReporting: InMemoryRentReportingRepository(),
             isLive: false
         )
     }
@@ -99,6 +101,7 @@ struct LifecycleServices {
             accounting: SupabaseAccountingRepository(client: client),
             proAccounting: SupabaseProAccountingRepository(client: client),
             onlinePayments: SupabaseOnlinePaymentRepository(client: client),
+            rentReporting: SupabaseRentReportingRepository(client: client),
             isLive: true
         )
     }
