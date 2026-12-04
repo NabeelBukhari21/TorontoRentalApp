@@ -197,3 +197,109 @@ Deno.test("public-pages: application uploads get a URL for exactly the reserved 
   assert(other.ok === true && calls.length === 2, "other actions pass through");
   assert(PAGES.listing?.actions.includes("apply") === true, "listing page can start an application");
 });
+
+import { Certn, certnOutcome, NotConfigured, splitName } from "../functions/_shared/screening.ts";
+import { handle as screeningWebhook } from "../functions/screening-webhook/index.ts";
+import { handle as screeningRequest } from "../functions/screening-request/index.ts";
+import { handle as documentCheck } from "../functions/document-check/index.ts";
+
+async function hexHmac(secret: string, body: string) {
+  const { _test: t } = await import("../functions/_shared/webhook.ts");
+  return await t.hmacSha256Hex(secret, body);
+}
+
+/** A stand-in database that records RPCs and answers a few selects. */
+function fakeDb(rows: Record<string, unknown> = {}) {
+  const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+  const uploads: string[] = [];
+  const chain = (table: string) => {
+    const q = {
+      select: () => q, eq: () => q,
+      maybeSingle: () => Promise.resolve({ data: rows[table] ?? null, error: null }),
+      single: () => Promise.resolve({ data: rows[table] ?? null, error: null }),
+    };
+    return q;
+  };
+  const db = {
+    calls, uploads,
+    from: chain,
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      calls.push({ fn, args });
+      return Promise.resolve({ data: rows[`rpc:${fn}`] ?? null, error: null });
+    },
+    storage: { from: () => ({ upload: (path: string) => { uploads.push(path); return Promise.resolve({ error: null }); } }) },
+  };
+  return db as unknown as import("jsr:@supabase/supabase-js@2").SupabaseClient & { calls: typeof calls; uploads: string[] };
+}
+
+Deno.test("screening: Certn webhook is verified, de-duplicated by event id, and results stored", async () => {
+  const fetches: string[] = [];
+  const fakeFetch = ((url: string) => {
+    fetches.push(url);
+    if (url.endsWith("/report/")) {
+      return Promise.resolve(new Response(new Uint8Array([37, 80, 68, 70]), { headers: { "content-type": "application/pdf" } }));
+    }
+    return Promise.resolve(Response.json({ checks: [{ type: "EQUIFAX_CREDIT", score: 712, result: "CLEAR" }, { type: "OTHER" }] }));
+  }) as typeof fetch;
+  const certn = new Certn({ base: "https://api.example.test", key: "k", webhookSecret: "s3cret",
+                            checkTypes: { credit: "EQUIFAX_CREDIT" } }, fakeFetch);
+  const db = fakeDb({ screening_requests: { id: "req1", organization_id: "org1" } });
+
+  const challenge = await screeningWebhook(new Request("https://x/screening-webhook?challenge=abc123"), { provider: certn, service: db });
+  assert(await challenge.text() === "abc123" && challenge.headers.get("content-type") === "text/plain", "challenge echoed as text");
+  const evil = await screeningWebhook(new Request("https://x/?challenge=<script>"), { provider: certn, service: db });
+  assert(evil.status === 400, "odd challenge refused");
+
+  const body = JSON.stringify({ event_id: "ev1", event_type: "CASE_REPORT_READY", object_type: "CASE", object_id: "case-9", case_status: "COMPLETE" });
+  const unsigned = await screeningWebhook(new Request("https://x/", { method: "POST", body }), { provider: certn, service: db });
+  assert(unsigned.status === 401 && db.calls.length === 0, "unsigned webhook does nothing");
+  const forged = await screeningWebhook(new Request("https://x/", { method: "POST", body, headers: { "x-signature": await hexHmac("wrong", body) } }),
+                                        { provider: certn, service: db });
+  assert(forged.status === 401, "wrong key refused");
+
+  const ok = await screeningWebhook(new Request("https://x/", { method: "POST", body, headers: { "x-signature": await hexHmac("s3cret", body) } }),
+                                    { provider: certn, service: db });
+  assert(ok.status === 200, "signed webhook accepted");
+  const call = db.calls.find((c) => c.fn === "record_screening_event");
+  assert(call?.args.p_status === "complete" && call?.args.p_event_id === "ev1", "event recorded once with its id");
+  const results = call?.args.p_results as Array<Record<string, unknown>>;
+  assert(results.length === 1 && results[0].check === "credit" && results[0].score === 712 && results[0].outcome === "clear", "results mapped, unknown checks dropped");
+  assert(db.uploads[0] === "org1/req1.pdf", "report stored privately under the org");
+  assert(fetches.every((u) => u.startsWith("https://api.example.test/api/public/cases/case-9/")), "only the configured provider called");
+});
+
+Deno.test("screening: Certn outcomes, names, and refusing to run unconfigured", async () => {
+  assert(certnOutcome("CLEAR") === "clear" && certnOutcome("consider") === "records_found" && certnOutcome(undefined) === "review", "outcomes");
+  assert(splitName("Ana María López").first === "Ana María" && splitName("Ana María López").last === "López", "names split");
+  let refused = false;
+  try {
+    await new Certn({}).openCase({ reference: "r", email: "a@b.co", firstName: "A", lastName: "B", checks: ["credit"], applicantPays: true });
+  } catch (e) { refused = e instanceof NotConfigured; }
+  assert(refused, "no keys, no call");
+  assert(await new Certn({}).verify(new Request("https://x/", { method: "POST", body: "{}", headers: { "x-signature": "" } }), "{}") === false,
+         "no webhook secret, nothing verifies");
+});
+
+Deno.test("screening-request: the database decides before any provider call", async () => {
+  let opened = 0;
+  const provider = { id: "certn", openCase: () => { opened++; return Promise.resolve({ externalId: "c1", inviteUrl: "https://certn.test/i" }); } } as never;
+  const refusing = { rpc: () => Promise.resolve({ data: null, error: { code: "P0001", message: "Ask for screening once the application is complete" } }) } as never;
+  const res = await screeningRequest(new Request("https://x/", { method: "POST", body: JSON.stringify({ person_id: crypto.randomUUID(), checks: ["credit"] }) }),
+                                     { caller: refusing, service: fakeDb(), provider: () => provider });
+  assert(res.status === 422 && opened === 0, "refused requests never reach the provider");
+  const bad = await screeningRequest(new Request("https://x/", { method: "POST", body: JSON.stringify({ person_id: crypto.randomUUID(), checks: ["age"] }) }),
+                                     { caller: refusing, service: fakeDb(), provider: () => provider });
+  assert(bad.status === 400, "unknown checks dropped, nothing left");
+  const noSession = await screeningRequest(new Request("https://x/", { method: "POST", body: "{}" }), { caller: null });
+  assert(noSession.status === 401, "sign-in required");
+});
+
+Deno.test("document-check: Premium decided by the server, nothing sent without a provider", async () => {
+  const caller = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { id: "d", organization_id: "o", path: "p", content_type: "application/pdf" } }) }) }) }) } as never;
+  const body = JSON.stringify({ document_id: crypto.randomUUID() });
+  const starter = await documentCheck(new Request("https://x/", { method: "POST", body }), { caller, service: fakeDb({ "rpc:org_has_premium": false }), checker: null });
+  assert(starter.status === 402, "not Premium on the server: refused");
+  const db = fakeDb({ "rpc:org_has_premium": true });
+  const none = await documentCheck(new Request("https://x/", { method: "POST", body }), { caller, service: db, checker: null });
+  assert(none.status === 503 && !db.calls.some((c) => c.fn === "record_document_check"), "no provider: nothing recorded or sent");
+});

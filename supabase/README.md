@@ -32,6 +32,7 @@ supabase db push
 | `20261206000100_leads.sql` | Leads inbox, lawful pre-screen, inquiries from the listing page, listing phone numbers |
 | `20261207000100_showings.sql` | Viewing times and bookings, RTA s.26(3) checks for occupied homes (Toronto time), booking from the listing page, reminders |
 | `20261208000100_applications.sql` | Applications: each adult's own part and consent, lawful questions only, files in a private bucket, decisions with lawful reasons, apply from the listing page or invite a lead |
+| `20261209000100_screening.sql` | Screening through the provider (consent and payment on its page), signed and de-duplicated results, report PDFs in a private bucket, the Premium document check, `org_has_premium()` |
 | `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
 | `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
 
@@ -108,6 +109,9 @@ supabase functions deploy signature-reminders --no-verify-jwt   # call on a sche
 supabase functions deploy listing-feed --no-verify-jwt   # rental sites read ?t=<feed token>
 supabase functions deploy telephony-webhook --no-verify-jwt   # Twilio calls and texts; the Twilio signature is checked
 supabase functions deploy showing-reminders --no-verify-jwt   # call on a schedule with x-cron-secret
+supabase functions deploy screening-request                  # staff ask for screening; opens the provider's case
+supabase functions deploy screening-webhook --no-verify-jwt   # the provider's signed updates (X-Signature)
+supabase functions deploy document-check                     # Premium; refused unless org_has_premium()
 ```
 
 Listing phone numbers (Premium) need `TWILIO_AUTH_TOKEN` and
@@ -123,6 +127,23 @@ Cron, sending the `x-cron-secret` header.
 Viewing reminders (`showing-reminders`) use the same four secrets and the
 same hourly schedule. Each run emails everyone booked 1 to 24 hours out,
 once, with a link to see or cancel their booking.
+
+Screening (default Certn) needs `CERTN_API_BASE`, `CERTN_API_KEY`,
+`CERTN_WEBHOOK_SECRET` and `CERTN_CHECK_TYPES` (JSON mapping `credit`,
+`criminal` and `tenant_records` to Certn's check names for the account).
+In Certn's Client Portal, point the webhook at `screening-webhook`; Certn
+checks it with a `challenge` request first, which the function answers.
+The webhook follows Certn's published reference (an `X-Signature` HMAC of
+the body, `event_id`, `case_status`). Before switching screening on, check
+the case and report calls in `_shared/screening.ts` (paths under
+`/api/public/cases/`, the request fields, and where the invite link and
+results come back) against the API reference that comes with the Certn
+account: Certn's public pages don't describe them, so they're read
+defensively but not confirmed. Until the secrets are set, nothing is sent
+and the app says screening isn't connected.
+
+The document check has no provider by default (`DOCUMENT_CHECK_PROVIDER`
+unset): add an adapter in `_shared/screening.ts` for the one chosen.
 
 `home-guide-answer` reads `PURRPERTY_AI_VENDOR` (`anthropic`, `openai` or
 `gemini`; default `anthropic`). It never sends private guide entries to a

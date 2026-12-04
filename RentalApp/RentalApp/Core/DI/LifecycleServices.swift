@@ -32,6 +32,7 @@ struct LifecycleServices {
     let leads: LeadRepositoryProtocol
     let showings: ShowingRepositoryProtocol
     let applications: ApplicationRepositoryProtocol
+    let screening: ScreeningRepositoryProtocol
     /// True on the live backend. The demo writes listings from a template:
     /// its offline AI only returns placeholder text.
     let isLive: Bool
@@ -53,6 +54,7 @@ struct LifecycleServices {
         let listings = InMemoryListingRepository()
         let leads = InMemoryLeadRepository(listings: listings)
         let publicLinks = InMemoryPublicLinkService()
+        let applications = InMemoryApplicationRepository(listings: listings, leads: leads, links: publicLinks)
         return LifecycleServices(
             partners: InMemoryPartnerRepository(),
             publicLinks: publicLinks,
@@ -63,7 +65,8 @@ struct LifecycleServices {
             listings: listings,
             leads: leads,
             showings: InMemoryShowingRepository(listings: listings, leads: leads),
-            applications: InMemoryApplicationRepository(listings: listings, leads: leads, links: publicLinks),
+            applications: applications,
+            screening: InMemoryScreeningRepository(applications: applications),
             isLive: false
         )
     }
@@ -84,6 +87,7 @@ struct LifecycleServices {
             leads: SupabaseLeadRepository(client: client),
             showings: SupabaseShowingRepository(client: client),
             applications: SupabaseApplicationRepository(client: client, pagesURL: pagesURL),
+            screening: SupabaseScreeningRepository(client: client),
             isLive: true
         )
     }

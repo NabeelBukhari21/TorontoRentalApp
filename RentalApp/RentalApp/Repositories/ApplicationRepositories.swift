@@ -128,6 +128,12 @@ final class InMemoryApplicationRepository: ApplicationRepositoryProtocol {
         documents.removeAll { $0.applicationID.description == applicationID }
     }
 
+    /// For the demo screening repository: a file's check result.
+    func replaceDocument(_ document: Domain.ApplicationDocument) {
+        guard let index = documents.firstIndex(where: { $0.id == document.id }) else { return }
+        documents[index] = document
+    }
+
     // MARK: Helpers
 
     private func detail(_ application: Domain.Application) -> ApplicationDetail {

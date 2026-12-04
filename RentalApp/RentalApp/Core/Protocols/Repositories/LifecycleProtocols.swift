@@ -383,3 +383,21 @@ struct ApplicationInvite: Hashable, Sendable {
     let personID: String
     let link: SharedLink
 }
+
+// MARK: - Screening
+
+/// Credit, criminal-record and tenant-record checks through the screening
+/// company, and the Premium check for edited documents.
+@MainActor
+protocol ScreeningRepositoryProtocol: AnyObject {
+    /// Every request on one application, oldest first.
+    func screenings(applicationID: String) async throws -> [Domain.ScreeningRequest]
+    /// Asks the company to screen one person. They're emailed to consent.
+    func request(personID: String, checks: [Domain.ScreeningRequest.Check],
+                 payer: Domain.ScreeningRequest.Payer) async throws -> Domain.ScreeningRequest
+    func cancel(requestID: String) async throws
+    /// A local copy of the company's report, to read in the app.
+    func reportURL(_ request: Domain.ScreeningRequest) async throws -> URL
+    /// Asks the document-check company whether a file looks edited (Premium).
+    func checkDocument(_ document: Domain.ApplicationDocument) async throws -> Domain.ApplicationDocument
+}

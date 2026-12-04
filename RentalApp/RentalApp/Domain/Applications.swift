@@ -115,7 +115,7 @@ extension Domain {
                 case .couldNotVerify: "The landlord couldn't confirm some of the information on the application."
                 case .references: "The landlord couldn't get the references they needed."
                 case .rentalHistory: "The landlord decided not to go ahead after checking rental history."
-                case .screeningResult: "The landlord decided not to go ahead after a screening report you agreed to."
+                case .screeningResult: "The landlord decided not to go ahead after a screening report you agreed to. You can ask the screening company for a copy and to correct anything wrong in it."
                 case .unknown: "The landlord decided not to go ahead with this application."
                 }
             }
@@ -245,6 +245,30 @@ extension Domain {
         var path: String
         var uploadedAt: Date?
         let createdAt: Date
+        // The Premium check for edits (step 10). Optional so files saved
+        // before still load.
+        var checkStatus: CheckStatus?
+        var checkNote: String?
+        var checkedAt: Date?
+
+        /// A flag for a person to look at, never a decision.
+        enum CheckStatus: String, FallbackDecodable {
+            case notChecked = "not_checked"
+            case checking
+            case looksOK = "looks_ok"
+            case possibleEdit = "possible_edit"
+            case unreadable, unknown
+
+            var title: String {
+                switch self {
+                case .notChecked, .unknown: "Not checked"
+                case .checking: "Checking…"
+                case .looksOK: "No signs of editing"
+                case .possibleEdit: "Possible editing: look closely"
+                case .unreadable: "Couldn't be read"
+                }
+            }
+        }
 
         enum Kind: String, FallbackDecodable, CaseIterable {
             case proofOfIncome = "proof_of_income"
@@ -272,6 +296,9 @@ extension Domain {
             case sizeBytes = "size_bytes"
             case uploadedAt = "uploaded_at"
             case createdAt = "created_at"
+            case checkStatus = "check_status"
+            case checkNote = "check_note"
+            case checkedAt = "checked_at"
         }
     }
 

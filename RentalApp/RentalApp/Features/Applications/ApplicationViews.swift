@@ -149,6 +149,7 @@ struct ApplicationDetailView: View {
     @State private var isConfirmingDelete = false
     @State private var isAddingTenant = false
     @State private var leaseTenant: LeaseTenant?
+    @State private var screeningFor: Domain.ApplicationPerson?
     private let container: AppContainer
 
     /// Identifies the tenant whose lease opens next.
@@ -180,6 +181,16 @@ struct ApplicationDetailView: View {
         .sheet(item: $viewModel.shared) { ShareLinkSheet(link: $0) }
         .sheet(isPresented: $isDeclining) {
             NavigationStack { DeclineApplicationView(viewModel: viewModel) }
+        }
+        .sheet(item: $screeningFor) { person in
+            NavigationStack { ScreeningRequestView(person: person, viewModel: viewModel) }
+        }
+        // While a check is under way, look for news every few seconds.
+        .task(id: viewModel.hasOpenScreening) {
+            while viewModel.hasOpenScreening && !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(4))
+                await viewModel.loadScreenings()
+            }
         }
         .sheet(isPresented: $isAddingTenant) {
             CreateTenantView(container: container, prefill: viewModel.tenantPrefill, doneTitle: "Write the lease") { id in
@@ -249,7 +260,9 @@ struct ApplicationDetailView: View {
                 PersonSection(person: person, documents: detail.documents(for: person),
                               canResend: application.status == .inProgress && !person.isDone,
                               open: { document in Task { await viewModel.open(document) } },
-                              resend: { Task { await viewModel.resendLink(to: person) } })
+                              resend: { Task { await viewModel.resendLink(to: person) } },
+                              viewModel: viewModel)
+                ScreeningSection(person: person, viewModel: viewModel) { screeningFor = person }
             }
 
             Section {
@@ -378,6 +391,7 @@ private struct PersonSection: View {
     let canResend: Bool
     let open: (Domain.ApplicationDocument) -> Void
     let resend: () -> Void
+    let viewModel: ApplicationDetailViewModel
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -414,14 +428,21 @@ private struct PersonSection: View {
                           [reference.contact])
             }
             ForEach(documents) { document in
-                Button { open(document) } label: {
-                    Label {
-                        VStack(alignment: .leading) {
-                            Text(document.fileName).font(DS.Typography.brand(.subheadline, weight: .semibold))
-                            Text(document.kind.title).font(DS.Typography.brand(.caption, weight: .medium))
-                                .foregroundStyle(DS.Colors.textSecondary)
-                        }
-                    } icon: { Image(systemName: "doc.text.fill") }
+                VStack(alignment: .leading, spacing: 6) {
+                    Button { open(document) } label: {
+                        Label {
+                            VStack(alignment: .leading) {
+                                Text(document.fileName).font(DS.Typography.brand(.subheadline, weight: .semibold))
+                                Text(document.kind.title).font(DS.Typography.brand(.caption, weight: .medium))
+                                    .foregroundStyle(DS.Colors.textSecondary)
+                            }
+                        } icon: { Image(systemName: "doc.text.fill") }
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(DS.Colors.brandInk)
+                    DocumentCheckRow(document: document, isChecking: viewModel.checkingDocuments.contains(document.id)) {
+                        viewModel.check(document)
+                    }
                 }
             }
             if let consent = person.consentAt {
@@ -461,7 +482,7 @@ struct DeclineApplicationView: View {
         Form {
             Section {
                 Picker("Reason", selection: $reason) {
-                    ForEach(Domain.Application.DeclineReason.pickable) { Text($0.title).tag($0) }
+                    ForEach(viewModel.declineReasons) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()

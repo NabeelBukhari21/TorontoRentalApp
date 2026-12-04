@@ -71,16 +71,24 @@ final class ApplicationDetailViewModel {
     var shared: SharedLink?
     var previewURL: URL?
     private(set) var isWorking = false
+    /// Screening asked for on this application, oldest first.
+    private(set) var screenings: [Domain.ScreeningRequest] = []
+    /// Files being checked for edits right now.
+    private(set) var checkingDocuments: Set<Domain.ApplicationDocument.ID> = []
 
     private let repository: ApplicationRepositoryProtocol
     private let listingRepository: ListingRepositoryProtocol
     private let links: PublicLinkServiceProtocol
+    private let screening: ScreeningRepositoryProtocol
+    let premium: PremiumGate
 
     init(applicationID: String, container: AppContainer) {
         self.applicationID = applicationID
         repository = container.lifecycle.applications
         listingRepository = container.lifecycle.listings
         links = container.lifecycle.publicLinks
+        screening = container.lifecycle.screening
+        premium = container.premium
     }
 
     var detail: ApplicationDetail? { state.value }
@@ -93,6 +101,7 @@ final class ApplicationDetailViewModel {
             listing = try await listingRepository.listings().first { $0.id == detail.application.listingID }
             staffNote = detail.application.staffNote ?? ""
             state = .loaded(detail)
+            await loadScreenings()
             await loadOthers()
         } catch is CancellationError {
         } catch {
@@ -104,6 +113,82 @@ final class ApplicationDetailViewModel {
         guard let detail else { return }
         let same = (try? await repository.applications(listingID: detail.application.listingID.description)) ?? []
         others = same.filter { $0.id != detail.id && [.inProgress, .submitted].contains($0.application.status) }
+    }
+
+    // MARK: Screening
+
+    func loadScreenings() async {
+        if let found = try? await screening.screenings(applicationID: applicationID) { screenings = found }
+    }
+
+    var hasOpenScreening: Bool { screenings.contains { $0.status.isOpen } }
+
+    func screenings(for person: Domain.ApplicationPerson) -> [Domain.ScreeningRequest] {
+        screenings.filter { $0.personID == person.id && $0.status != .cancelled }
+    }
+
+    /// Screening is for complete applications, once per person at a time.
+    func canRequestScreening(for person: Domain.ApplicationPerson) -> Bool {
+        guard let status = detail?.application.status, [.submitted, .approved].contains(status) else { return false }
+        return person.isDone && person.email != nil && !screenings(for: person).contains { $0.status.isOpen }
+    }
+
+    /// A finished report is the only time "screening report" is a fair
+    /// reason to decline.
+    var declineReasons: [Domain.Application.DeclineReason] {
+        Domain.Application.DeclineReason.pickable + (screenings.contains { $0.status == .complete } ? [.screeningResult] : [])
+    }
+
+    func requestScreening(for person: Domain.ApplicationPerson, checks: [Domain.ScreeningRequest.Check],
+                          payer: Domain.ScreeningRequest.Payer) async -> Bool {
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            screenings.append(try await screening.request(personID: person.id.description, checks: checks, payer: payer))
+            return true
+        } catch {
+            errorMessage = message(error)
+            return false
+        }
+    }
+
+    func cancel(_ request: Domain.ScreeningRequest) async {
+        do {
+            try await screening.cancel(requestID: request.id.description)
+            await loadScreenings()
+        } catch {
+            errorMessage = message(error)
+        }
+    }
+
+    func openReport(_ request: Domain.ScreeningRequest) async {
+        do {
+            previewURL = try await screening.reportURL(request)
+        } catch {
+            errorMessage = message(error)
+        }
+    }
+
+    /// Premium: asks the document-check company about one file.
+    func check(_ document: Domain.ApplicationDocument) {
+        premium.require(.fraudChecks) {
+            Task { await runCheck(document) }
+        }
+    }
+
+    private func runCheck(_ document: Domain.ApplicationDocument) async {
+        guard var detail else { return }
+        checkingDocuments.insert(document.id)
+        defer { checkingDocuments.remove(document.id) }
+        do {
+            let checked = try await screening.checkDocument(document)
+            if let index = detail.documents.firstIndex(where: { $0.id == checked.id }) {
+                detail.documents[index] = checked
+                state = .loaded(detail)
+            }
+        } catch {
+            errorMessage = message(error)
+        }
     }
 
     // MARK: Deciding

@@ -28,6 +28,30 @@ Purrperty.register("application", (page, { act }) => {
       h("span", null, `${p.name}${p.is_me ? " (you)" : ""} · ${roleName(p.role)}`),
       h("span", { class: p.done ? "chip gold" : "chip" }, p.done ? "Sent" : "Not sent yet"))));
 
+  // ── Screening the landlord asked for ────────────────────────────────────
+  // Consent (and payment, when the applicant pays) happens on the screening
+  // company's own page. Results never come here: the company gives the
+  // applicant their own copy.
+  const agency = (id) => ({ certn: "Certn" }[id] || "the screening company");
+  const checkName = (c) => ({ credit: "credit report", criminal: "criminal record check", tenant_records: "tenant records check" }[c] || c);
+  const screening = () => {
+    const open = (page.screenings || []).filter((s) => s.status !== "complete");
+    const done = (page.screenings || []).filter((s) => s.status === "complete");
+    if (!open.length && !done.length) return null;
+    return h("div", { class: "panel ink" },
+      h("div", { class: "banner" }, "Screening"),
+      ...open.map((s) => h("div", null,
+        h("p", null, `${landlord} asked for a ${s.checks.map(checkName).join(" and ")} through ${agency(s.provider)}.`),
+        h("p", { class: "muted small" }, s.payer === "applicant"
+          ? `${agency(s.provider)} asks for your consent and the fee on their own page. Nothing is checked until you agree.`
+          : `${landlord} pays for it. ${agency(s.provider)} asks for your consent on their own page; nothing is checked until you agree.`),
+        s.invite_url ? h("a", { class: "button", href: s.invite_url, rel: "noopener noreferrer", target: "_blank" },
+          s.status === "action_needed" ? `Finish with ${agency(s.provider)}` : `Go to ${agency(s.provider)}`)
+          : h("p", { class: "muted small" }, `${agency(s.provider)} will email you.`))),
+      ...done.map((s) => h("p", { class: "muted small" },
+        `Your ${s.checks.map(checkName).join(" and ")} is done. ${agency(s.provider)} can give you your own copy.`)));
+  };
+
   // ── Outcomes ─────────────────────────────────────────────────────────────
   const outcome = {
     approved: ["Approved", `Good news: ${landlord} approved your application. They'll be in touch about the lease.`],
@@ -37,12 +61,14 @@ Purrperty.register("application", (page, { act }) => {
   if (page.status === "declined") {
     return show(header, h("div", { class: "panel" }, h("h2", null, "Not this time"),
       h("p", null, declineText(page.decline_reason)),
+      page.decline_reason === "screening_result" ? h("p", null,
+        `This decision was based in part on a report from ${agency(page.screening_agency)}. You can ask them for a copy of your report and to correct anything wrong in it (Ontario Consumer Reporting Act).`) : null,
       h("p", { class: "muted small" }, "In Ontario, everyone has the right to equal treatment in housing under the Human Rights Code.")));
   }
-  if (outcome) return show(header, h("div", { class: "panel" }, h("h2", null, outcome[0]), h("p", null, outcome[1])), people());
+  if (outcome) return show(header, h("div", { class: "panel" }, h("h2", null, outcome[0]), h("p", null, outcome[1])), screening(), people());
   if (me.submitted_at) {
     return show(header, h("div", { class: "panel" }, h("h2", null, "Your part is sent"),
-      h("p", null, "Thanks! The application goes to the landlord once everyone on it has sent their part.")), people());
+      h("p", null, "Thanks! The application goes to the landlord once everyone on it has sent their part.")), screening(), people());
   }
 
   // ── The form ─────────────────────────────────────────────────────────────
