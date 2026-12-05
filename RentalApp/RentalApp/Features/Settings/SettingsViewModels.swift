@@ -122,26 +122,6 @@ final class ProfileSettingsViewModel {
 
 // MARK: - Team
 
-@MainActor
-@Observable
-final class TeamSettingsViewModel {
-
-    private let repo: ProfileRepositoryProtocol
-
-    var inviteEmail = ""
-
-    init(repository: ProfileRepositoryProtocol) {
-        self.repo = repository
-    }
-
-    var members: [TeamMember] { repo.members }
-
-    func sendInvite() {
-        repo.invite(email: inviteEmail)
-        inviteEmail = ""
-    }
-}
-
 // MARK: - Billing
 
 @MainActor

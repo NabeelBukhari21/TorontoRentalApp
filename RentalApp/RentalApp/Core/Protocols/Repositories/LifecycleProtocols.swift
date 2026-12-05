@@ -533,3 +533,20 @@ protocol VendorWorkRepositoryProtocol: AnyObject {
     /// Links the signed-in account to the vendor the code was made for.
     func claim(code: String) async throws
 }
+
+// MARK: - Team (step 17)
+
+/// The team, their property access, seats and the activity log. Owners
+/// and admins change things; the server enforces scopes with RLS.
+@MainActor
+protocol TeamRepositoryProtocol: AnyObject {
+    func members() async throws -> [TeamMemberAccess]
+    func seats() async throws -> SeatUsage
+    /// Fails when the plan's seats are full.
+    func invite(email: String, role: Domain.User.Role) async throws
+    /// Empty means every property.
+    func setAccess(memberID: String, propertyIDs: [String]) async throws
+    func activity(limit: Int) async throws -> [ActivityEntry]
+    /// A one-time link for a guest inspector (Premium).
+    func guestInspectionLink(reportID: String) async throws -> SharedLink
+}

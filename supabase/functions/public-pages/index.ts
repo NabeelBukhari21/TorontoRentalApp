@@ -83,6 +83,9 @@ export const PAGES: Partial<Record<Kind, PageKind>> = {
   showing: {
     actions: ["cancel"],
   },
+  inspection: {
+    actions: ["submit"],
+  },
   application: {
     actions: ["save", "add_person", "submit", "withdraw", "upload", "confirm_upload", "remove_document"],
     after: applicationFiles,

@@ -93,6 +93,9 @@ struct ConditionReportView: View {
                 if !viewModel.isLocked {
                     addRoomButton
                     summaryField
+                    if report.staffSignedAt == nil && report.tenantSignedAt == nil {
+                        GuestInspectorCard(reportID: viewModel.reportID)
+                    }
                 }
                 signOff(report)
                 fileButton

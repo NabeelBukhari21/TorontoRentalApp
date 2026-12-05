@@ -39,6 +39,9 @@ struct LifecycleServices {
     let rentReporting: RentReportingRepositoryProtocol
     let insurance: InsuranceRepositoryProtocol
     let vendorWork: VendorWorkRepositoryProtocol
+    /// The live team repository; nil on the demo, where the container
+    /// builds one from the profile and the plan.
+    let makeTeam: (@MainActor (PublicLinkServiceProtocol) -> TeamRepositoryProtocol)?
     /// True on the live backend. The demo writes listings from a template:
     /// its offline AI only returns placeholder text.
     let isLive: Bool
@@ -81,6 +84,7 @@ struct LifecycleServices {
             rentReporting: InMemoryRentReportingRepository(),
             insurance: InMemoryInsuranceRepository(),
             vendorWork: InMemoryVendorWorkRepository(accounting: accounting),
+            makeTeam: nil,
             isLive: false
         )
     }
@@ -108,6 +112,7 @@ struct LifecycleServices {
             rentReporting: SupabaseRentReportingRepository(client: client),
             insurance: SupabaseInsuranceRepository(client: client),
             vendorWork: SupabaseVendorWorkRepository(client: client),
+            makeTeam: { SupabaseTeamRepository(client: client, publicLinks: $0) },
             isLive: true
         )
     }

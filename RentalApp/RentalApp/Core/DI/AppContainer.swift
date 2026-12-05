@@ -35,6 +35,10 @@ final class AppContainer {
     let notifications: NotificationRepositoryProtocol
     let dashboard: DashboardRepositoryProtocol
     let profile: ProfileRepositoryProtocol
+    /// The team: members, property access, seats, the activity log.
+    lazy var team: TeamRepositoryProtocol = lifecycle.makeTeam?(lifecycle.publicLinks)
+        ?? InMemoryTeamRepository(profile: profile, publicLinks: lifecycle.publicLinks,
+                                  isPremium: { [premium] in premium.allows(.teamMembers) })
     let preferences: PreferencesRepositoryProtocol
     let feedback: FeedbackPlayer
     let weather: WeatherServiceProtocol
