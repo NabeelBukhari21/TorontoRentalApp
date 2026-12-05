@@ -25,6 +25,11 @@ struct TenantHomeView: View {
         List {
             if let ledger = viewModel.ledger {
                 rentSection(ledger)
+                TenantRewardsSection(
+                    rewards: TenantRewardsCalculator.rewards(
+                        from: ledger,
+                        insuranceCovered: [.ok, .expiring].contains(insurance?.status?.state ?? .missing)),
+                    tenantID: ledger.tenantID)
                 if let payOnline {
                     TenantPayOnlineSection(viewModel: payOnline) { Task { await viewModel.load() } }
                 }
