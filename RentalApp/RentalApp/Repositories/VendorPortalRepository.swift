@@ -49,7 +49,7 @@ final class InMemoryVendorPortalRepository: VendorPortalRepositoryProtocol {
     private static let demoVendorEmail = "vendor@rentos.ca"
 
     /// The vendor with the most open jobs, preferring one with a thread.
-    private static func demoVendor(in backend: FakeBackend) -> Domain.Vendor? {
+    static func demoVendor(in backend: FakeBackend) -> Domain.Vendor? {
         func openJobs(_ vendor: Domain.Vendor) -> Int {
             backend.requests.filter { $0.assignedVendorID == vendor.id && $0.status.isOpen }.count
         }

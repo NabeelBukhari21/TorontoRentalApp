@@ -72,6 +72,7 @@ struct MaintenanceDetailView: View {
                         }
 
                         vendorCard(ticket).dsEntrance(index: 4)
+                        RepairQuotesCard(requestID: ticket.id, container: container)
                         commentsCard(ticket).dsEntrance(index: 5)
                         RepairComicStrip(ticket: ticket, events: viewModel.timelineEvents).dsEntrance(index: 6)
                     }

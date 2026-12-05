@@ -44,6 +44,8 @@ enum PropertyNavigation {
             AccountingView(container: .shared)
         case .insurance:
             InsuranceComplianceView(container: .shared)
+        case .vendors:
+            VendorDirectoryView(container: .shared)
         case .applications(let listingID):
             ApplicationsView(listingID: listingID, container: .shared)
         case .application(let applicationID):
@@ -62,12 +64,14 @@ enum PropertyNavigation {
         if first == showingsPath { return (.properties, [.listings, .showings(listingID: nil)]) }
         if first == accountingPath { return (.properties, [.accounting]) }
         if first == insurancePath { return (.properties, [.insurance]) }
+        if first == vendorsPath { return (.properties, [.vendors]) }
         return (.properties, [.propertyDetail(propertyID: first)])
     }
 
     static let showingsPath = "showings"
     static let accountingPath = "accounting"
     static let insurancePath = "insurance"
+    static let vendorsPath = "vendors"
 }
 
 // MARK: - Tenant Navigation

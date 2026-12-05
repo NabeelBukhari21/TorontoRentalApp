@@ -512,3 +512,24 @@ protocol InsuranceRepositoryProtocol: AnyObject {
     func myStatus() async throws -> TenantInsuranceStatus?
     func submit(_ draft: TenantInsuranceDraft) async throws
 }
+
+// MARK: - Vendor work (step 16)
+
+/// The vendor directory, portal invites, quotes and the final cost. Staff
+/// add vendors, invite them and decide quotes; the assigned vendor quotes
+/// and invoices. The server checks who may do what.
+@MainActor
+protocol VendorWorkRepositoryProtocol: AnyObject {
+    // Staff
+    func addVendor(_ draft: VendorDraft) async throws -> Vendor
+    /// A one-time code the vendor enters after signing in.
+    func inviteCode(vendorID: String) async throws -> String
+    func decide(quoteID: String, approve: Bool, note: String?) async throws
+    // Both
+    func quotes(requestID: String) async throws -> [Domain.RepairQuote]
+    // Vendor
+    func submitQuote(requestID: String, amount: Decimal, details: String) async throws
+    func submitInvoice(requestID: String, amount: Decimal) async throws
+    /// Links the signed-in account to the vendor the code was made for.
+    func claim(code: String) async throws
+}

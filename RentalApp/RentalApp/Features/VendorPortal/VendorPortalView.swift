@@ -35,10 +35,15 @@ struct VendorPortalView: View {
                     .background(Color.groupedBackground)
             case .notLinked:
                 NavigationStack {
-                    ContentUnavailableView {
-                        PurrLabel("No Jobs Yet", mood: .cloudRide)
-                    } description: {
-                        Text("Your account isn't linked to a property manager yet. Ask them to add \(viewModel.session.email) as a vendor in Purrperty, and the jobs they send you will appear here.")
+                    VStack(spacing: DS.Spacing.lg) {
+                        ContentUnavailableView {
+                            PurrLabel("No Jobs Yet", mood: .cloudRide)
+                        } description: {
+                            Text("Your account isn't linked to a property manager yet. If they sent you an invite code, enter it here.")
+                        }
+                        VendorInviteCodeEntry(work: container.lifecycle.vendorWork) { Task { await viewModel.load() } }
+                            .padding(.horizontal, DS.Spacing.lg)
+                        Spacer()
                     }
                     .navigationTitle("Purrperty")
                     .toolbar { accountMenu }

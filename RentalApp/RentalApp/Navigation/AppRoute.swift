@@ -75,6 +75,7 @@ enum AppRoute: Hashable, Codable {
     case applications(listingID: String?)
     case accounting
     case insurance
+    case vendors
     case application(applicationID: String)
     /// A move-in or move-out condition report.
     case conditionReport(reportID: String)
@@ -108,6 +109,7 @@ enum AppRoute: Hashable, Codable {
         case .applications: "Applications"
         case .accounting: "Money and taxes"
         case .insurance: "Tenant insurance"
+        case .vendors: "Vendors"
         case .application: "Application"
         case .tenants: "Tenants"
         case .tenantDetail: "Tenant"
@@ -138,6 +140,7 @@ enum AppRoute: Hashable, Codable {
         case .applications, .application: "doc.text.magnifyingglass"
         case .accounting: "chart.bar.doc.horizontal"
         case .insurance: "checkmark.shield"
+        case .vendors: "wrench.and.screwdriver"
         case .tenants: DS.Icons.tenants
         case .tenantDetail: DS.Icons.tenant
         case .rentCollection, .tenantLedger: AppSymbol.rent.rawValue

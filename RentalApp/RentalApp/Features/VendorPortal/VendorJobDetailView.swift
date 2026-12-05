@@ -22,6 +22,8 @@ struct VendorJobDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.toasts) private var toasts
+    @Environment(\.container) private var container
+    @State private var quotes: RepairQuotesViewModel?
 
     private enum Sheet: String, Identifiable {
         case schedule, complete
@@ -43,6 +45,10 @@ struct VendorJobDetailView: View {
         }
         .navigationTitle("Job")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            if quotes == nil { quotes = RepairQuotesViewModel(requestID: jobID, container: container) }
+            await quotes?.load()
+        }
         // The job's own actions sit at the bottom; the tab bar would crowd them.
         .toolbar(.hidden, for: .tabBar)
     }
@@ -78,6 +84,10 @@ struct VendorJobDetailView: View {
                 }
             }
             .inkFormRows()
+
+            if let quotes, job.status != .done {
+                VendorQuoteSection(viewModel: quotes)
+            }
 
             if let video = job.videoURL {
                 Section("Video") {
@@ -248,6 +258,8 @@ struct CompleteJobView: View {
     let viewModel: VendorPortalViewModel
 
     @State private var notes = ""
+    @State private var finalCost: Decimal?
+    @Environment(\.container) private var container
     @Environment(\.dismiss) private var dismiss
     @Environment(\.toasts) private var toasts
 
@@ -265,6 +277,15 @@ struct CompleteJobView: View {
                     Text("Work Done")
                 } footer: {
                     Text("The property manager and the tenant see this.")
+                }
+                .inkFormRows()
+
+                Section {
+                    TextField("Final cost", value: $finalCost, format: .currency(code: "CAD")).keyboardType(.decimalPad)
+                } header: {
+                    Text("Invoice")
+                } footer: {
+                    Text("Optional. What you're charging for this job, tax included. It goes into the property manager's expenses.")
                 }
                 .inkFormRows()
 
@@ -296,6 +317,10 @@ struct CompleteJobView: View {
 
     private func complete() {
         Task {
+            if let finalCost, finalCost > 0 {
+                do { try await container.lifecycle.vendorWork.submitInvoice(requestID: job.id, amount: finalCost) }
+                catch { viewModel.errorMessage = (error as? AppError)?.errorDescription ?? "The final cost didn't save."; return }
+            }
             if await viewModel.complete(job, notes: notes) {
                 toasts.success("Job marked done", mood: .resolved)
                 dismiss()

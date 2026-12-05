@@ -267,6 +267,7 @@ struct PropertyListView: View {
                 Button("Listings", systemImage: "megaphone") { router.push(.listings) }
                 Button("Money and taxes", systemImage: "chart.bar.doc.horizontal") { router.push(.accounting) }
                 Button("Tenant insurance", systemImage: "checkmark.shield") { router.push(.insurance) }
+                Button("Vendors", systemImage: "wrench.and.screwdriver") { router.push(.vendors) }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(DS.Typography.brandFixed(18, weight: .bold))

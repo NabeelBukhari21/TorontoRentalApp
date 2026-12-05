@@ -109,6 +109,18 @@ final class InMemoryAccountingRepository: AccountingRepositoryProtocol {
         return url
     }
 
+    // MARK: Repairs (demo)
+
+    /// A vendor's final cost on a repair made in the app, as the server's
+    /// repair trigger records it.
+    func addRepairInvoice(requestID: String, title: String, vendor: String?, amount: Decimal) {
+        saved.removeAll { $0.maintenanceRequestID == requestID }
+        saved.append(Domain.Expense(
+            id: .init(), organizationID: FakeBackend.shared.organization.id, propertyID: nil, category: .repairs,
+            vendor: vendor, description: String(title.prefix(500)), amount: amount, salesTax: nil, spentOn: .now,
+            receiptPath: nil, source: .repair, maintenanceRequestID: requestID, createdAt: .now, updatedAt: .now, deletedAt: nil))
+    }
+
     // MARK: Bank feed (demo)
 
     /// An expense from a sorted bank transaction; returns its id.

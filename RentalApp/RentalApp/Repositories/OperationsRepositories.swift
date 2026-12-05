@@ -72,7 +72,8 @@ final class InMemoryMaintenanceRepository: MaintenanceRepositoryProtocol {
     }
 
     func vendors() async throws -> [Vendor] {
-        await cache.fetch(key: "\(Self.namespace)|vendors") { Projections.vendors() }
+        // Vendors added to the directory in the app come after the seeded ones.
+        await cache.fetch(key: "\(Self.namespace)|vendors") { Projections.vendors() } + DemoVendorDirectory.shared.vendors
     }
 
     func vendor(id: String) async throws -> Vendor? {
