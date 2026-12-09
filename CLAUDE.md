@@ -241,6 +241,31 @@ colourful, for students, on a white background.
      reminders (`Core/SystemSurfaces`). Remote push is blocked until the
      project has a paid Apple Developer team (Personal Team can't add
      APNs).
+- Round 2 (TurboTenant-style features, `docs/FEATURES_PLAN.md` steps
+  1–19) — done, all ready for Supabase (each step: migration + PGlite
+  test in `supabase/tests`, Edge Functions with `functions_test.ts`,
+  in-memory and Supabase repositories in `LifecycleServices`):
+  - Listings with a public page and feeds, leads, showings (RTA s.26(3)),
+    applications and Certn screening, e-signatures, condition reports,
+    Home Guide, public pages in `web/pages/`.
+  - Money: accounting on T776 lines, CCA and loans, Flinks bank feeds
+    (Premium), online rent through Stripe (tenants never pay a fee;
+    Premium waives Purrperty's platform fee), AutoPay, rent reminders,
+    e-Transfer matching.
+  - Rent reporting through FrontLobby: tenant opt-in, positive only.
+  - Tenant insurance (proof, review, expiry reminders; APOLLO quote link,
+    `InsurancePartners`).
+  - Maintenance: request video, "Try this first" from the Home Guide,
+    vendor directory and portal invite codes, quotes, final cost into
+    expenses.
+  - Team: property-scoped access (RESTRICTIVE RLS), seats (2 Free,
+    10 Premium), activity log, guest inspector links (Premium).
+  - Tenant rewards (badges from the ledger; no perks).
+  - Wrap-up: Copilot reads the new records (`RecordsAwareCopilot`), a To
+    do widget, staff notifications for leads, viewings, signings and
+    applications, Settings ▸ Integrations shows real states.
+  - Going live: the checklist in `supabase/README.md` ("Setting it all
+    up, in order"): migrations, secrets, deploys, cron, webhooks.
 - Earlier plan, step by step:
   1. Fix the loading screen.
   2. Fix the Home UI.
@@ -258,5 +283,10 @@ colourful, for students, on a white background.
     (`WorkspaceArchive`); repairs, messages, documents and notifications
     still reset on relaunch. `-PurrpertyResetMockData YES` starts fresh.
     An invited email that signs up joins that organization.
-  - Supabase isn't configured.
+  - Supabase isn't configured. Rent roll, tenants, leases, maintenance,
+    messaging and documents still use in-memory repositories in the live
+    graph; Round 2 features have Supabase repositories.
+  - Provider details to confirm before switching on: Certn's case
+    fields, Flinks's token field, FrontLobby's integration fields, Stripe
+    Express vs Accounts v2.
   - The GitHub About description needs updating.

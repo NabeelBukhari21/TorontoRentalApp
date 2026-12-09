@@ -369,7 +369,87 @@ extension FormatStyle where Self == IntegerFormatStyle<Int>.Currency {
     }
 }
 
+// MARK: - To-do Widget
+
+/// What's waiting on the team: new leads, today's viewings, signatures out,
+/// applications to review and tenant insurance to deal with.
+struct ToDoWidget: Widget {
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "PurrpertyToDo", provider: PortfolioProvider()) { entry in
+            ToDoWidgetView(entry: entry)
+                .containerBackground(.background, for: .widget)
+                .widgetURL(URL(string: "rentos://properties/listings"))
+        }
+        .configurationDisplayName("To do")
+        .description("New leads, today's viewings, signatures out, applications and tenant insurance.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+    }
+}
+
+struct ToDoWidgetView: View {
+
+    let entry: PortfolioEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        if let snapshot = entry.snapshot, let todo = snapshot.toDo {
+            switch family {
+            case .accessoryInline: Text(todo.total == 0 ? "All clear" : "\(todo.total) things to do")
+            case .accessoryRectangular:
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("To do · \(todo.total)").font(.headline).widgetAccentable()
+                    Text("\(todo.newLeads) leads · \(todo.viewingsToday) viewings").font(.caption)
+                    Text("\(todo.signaturesOut) to sign · \(todo.insuranceNeedingAttention) insurance").font(.caption)
+                }
+            case .systemMedium:
+                VStack(alignment: .leading, spacing: 6) {
+                    WidgetHeader(title: "To do", symbol: "checklist", detail: todo.total == 0 ? "All clear" : "\(todo.total)")
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            row("New leads", todo.newLeads, "person.crop.circle.badge.plus")
+                            row("Viewings today", todo.viewingsToday, "calendar.badge.clock")
+                            row("Applications", todo.applicationsToReview, "doc.text.magnifyingglass")
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            row("Out to sign", todo.signaturesOut, "signature")
+                            row("Insurance", todo.insuranceNeedingAttention, "checkmark.shield")
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+            default:
+                VStack(alignment: .leading, spacing: 4) {
+                    WidgetHeader(title: "To do", symbol: "checklist", detail: nil)
+                    Spacer(minLength: 0)
+                    Text("\(todo.total)").font(.system(.largeTitle, design: .rounded, weight: .bold)).contentTransition(.numericText())
+                    Text(todo.total == 1 ? "thing waiting" : "things waiting").font(.caption).foregroundStyle(.secondary)
+                    Text("\(todo.newLeads) leads · \(todo.viewingsToday) viewings").font(.caption2.weight(.semibold)).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            SignedOutView(title: "To do", symbol: "checklist")
+        }
+    }
+
+    private func row(_ title: String, _ count: Int, _ symbol: String) -> some View {
+        Label {
+            Text("\(count) \(title.lowercased())").font(.caption.weight(count > 0 ? .semibold : .regular))
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(count > 0 ? Color.brand : .secondary)
+        }
+        .lineLimit(1)
+    }
+}
+
 // MARK: - Previews
+
+#Preview("To do", as: .systemMedium) {
+    ToDoWidget()
+} timeline: {
+    PortfolioEntry(date: .now, snapshot: .sample)
+}
 
 #Preview("Rent", as: .systemSmall) {
     RentWidget()

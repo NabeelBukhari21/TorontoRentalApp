@@ -21,13 +21,15 @@ final class WidgetSnapshotPublisher {
 
     private let payments: PaymentRepositoryProtocol
     private let maintenance: MaintenanceRepositoryProtocol
+    private let lifecycle: LifecycleServices
     private let sync: SyncEngine
     private var subscriptionIDs: [UUID] = []
     private var isActive = false
 
-    init(payments: PaymentRepositoryProtocol, maintenance: MaintenanceRepositoryProtocol, sync: SyncEngine) {
+    init(payments: PaymentRepositoryProtocol, maintenance: MaintenanceRepositoryProtocol, lifecycle: LifecycleServices, sync: SyncEngine) {
         self.payments = payments
         self.maintenance = maintenance
+        self.lifecycle = lifecycle
         self.sync = sync
     }
 
@@ -79,7 +81,8 @@ final class WidgetSnapshotPublisher {
                 openRequests: summary.open,
                 urgentRequests: summary.urgent,
                 unassignedRequests: summary.unassigned,
-                upcomingVisits: visits
+                upcomingVisits: visits,
+                toDo: await toDo()
             )
 
             var previous = PortfolioSnapshot.load()
@@ -90,6 +93,21 @@ final class WidgetSnapshotPublisher {
         } catch {
             AppLog.sync.failure("Widget snapshot failed", error: error)
         }
+    }
+
+    /// What's waiting on the team. Each part is best effort: one failing
+    /// doesn't blank the rest.
+    private func toDo() async -> PortfolioSnapshot.ToDo {
+        let calendar = Calendar.current
+        let leads = (try? await lifecycle.leads.leads(listingID: nil))?.filter { $0.status == .new }.count ?? 0
+        let slots = ((try? await lifecycle.showings.slots(listingID: nil)) ?? []).filter { calendar.isDateInToday($0.startsAt) }
+        let bookings = slots.isEmpty ? 0
+            : ((try? await lifecycle.showings.bookings(slotIDs: slots.map(\.id.description))) ?? []).filter { $0.status == .booked }.count
+        let signatures = ((try? await lifecycle.signatures.envelopes(subjectKind: nil, subjectID: nil)) ?? []).filter { $0.envelope.status == .sent }.count
+        let applications = ((try? await lifecycle.applications.applications(listingID: nil)) ?? []).filter { $0.application.status == .submitted }.count
+        let insurance = ((try? await lifecycle.insurance.compliance()) ?? []).filter { $0.state.needsAttention }.count
+        return .init(newLeads: leads, viewingsToday: bookings, signaturesOut: signatures,
+                     applicationsToReview: applications, insuranceNeedingAttention: insurance)
     }
 
     private func upcomingVisits() async throws -> [PortfolioSnapshot.Visit] {

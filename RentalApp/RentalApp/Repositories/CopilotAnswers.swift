@@ -38,7 +38,8 @@ enum CopilotAnswers {
         return """
             I can't answer that from your records yet. Ask me who owes rent, \
             which repairs are urgent, which units are empty, whose lease is \
-            ending, or about a property or tenant by name.
+            ending, about leads, viewings, applications, signatures, tenant \
+            insurance or expenses, or about a property or tenant by name.
             """
     }
 

@@ -14,6 +14,7 @@ struct PurrpertyWidgetsBundle: WidgetBundle {
     var body: some Widget {
         RentWidget()
         RepairsWidget()
+        ToDoWidget()
         RepairVisitLiveActivity()
         ShowingLiveActivity()
     }

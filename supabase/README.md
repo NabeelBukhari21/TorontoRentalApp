@@ -28,6 +28,8 @@ supabase db push
 | …every later file, in date order | Write path, AI, realtime, search, notifications, NSF fee |
 | `20261201000100_partners_and_public_links.sql` | Round 2 foundations: partner connections, share links |
 | `20261202000100_home_guide.sql` | Home Guide entries and tenant questions (current tenants only) |
+| `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
+| `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
 | `20261205000100_listings.sql` | Listings, listing feeds, `listing-photos` bucket, public listing page |
 | `20261206000100_leads.sql` | Leads inbox, lawful pre-screen, inquiries from the listing page, listing phone numbers |
 | `20261207000100_showings.sql` | Viewing times and bookings, RTA s.26(3) checks for occupied homes (Toronto time), booking from the listing page, reminders |
@@ -40,8 +42,7 @@ supabase db push
 | `20261214000100_tenant_insurance.sql` | Tenant insurance: a lease can require it (with a minimum liability); tenants hand in proof to their own folder of the private `tenant-insurance` bucket (`submit_tenant_insurance`); managers accept or ask again with a reason; `insurance_compliance` view per current lease; expiry reminders 30 and 7 days before and when it lapses |
 | `20261215000100_vendor_work.sql` | Maintenance, better: request videos in the private `maintenance-media` bucket (staff, the home's tenant and the assigned vendor); vendor portal invites (one-time codes, only a hash stored; `invite_vendor`, `claim_vendor_invite`); quotes from the assigned vendor, approved or declined by managers (approval sets the estimate); the vendor's final cost (`submit_repair_invoice`) becomes an expense on completion, and staff are told if it's more than 10% over the approved quote |
 | `20261216000100_team.sql` | Team: property-scoped access (`member_property_scopes`, `set_member_scope`; RESTRICTIVE policies on every table with a `property_id` and on `properties`), seats by plan (2 Free, 10 Premium; `invite_member` refuses past the limit, `current_seats()`), guest inspector links (Premium, kind `inspection`, one use: `public_page_inspection`, `public_action_inspection_submit`) |
-| `20261204000100_esignatures.sql` | Signing envelopes, signers in order, append-only history, `signatures` bucket, public signing page functions |
-| `20261203000100_condition_reports.sql` | `inspections` table, tenant sign-off (findings frozen once signed), `inspections` storage bucket |
+| `20261217000100_wrap_up_notifications.sql` | Staff notifications for a new lead, a viewing booked or cancelled, a signing finished or declined, and an application handed in |
 
 Enum values are copied from the `rawValue` of the Swift `Domain` enums. **If you change one, change both** — a mismatch decodes silently to `.unknown` rather than failing loudly.
 
@@ -246,6 +247,65 @@ server, so tokens stay out of logs. Only a SHA-256 of each token is stored.
 PGlite (Postgres in WebAssembly) with stubbed `auth` and `storage` schemas
 before commit. Run them for real once with `supabase db push`.
 
+## Setting it all up, in order
+
+A checklist for going live. Each item points to the section with the details.
+
+1. **Project.** Create it and copy the URL and anon key (section 1).
+2. **Migrations.** `supabase db push` runs every file in date order
+   (section 2). Then run the SQL tests once against the real database
+   (below).
+3. **App.** Put the URL and anon key in `Supabase.xcconfig` (gitignored;
+   section 3) and set the Auth settings (section 4).
+4. **Secrets.** Set what each feature needs with
+   `supabase secrets set NAME=value` (table below). Features whose
+   secrets are missing say "not connected" in the app; nothing breaks.
+5. **Edge Functions.** Deploy them all (section 6). The webhook, cron and
+   public-page functions use `--no-verify-jwt` and check their own
+   signatures or secrets.
+6. **Schedules.** In Supabase Cron, call each daily or hourly job with the
+   `x-cron-secret` header: `signature-reminders` and `showing-reminders`
+   (hourly); `rent-autopay`, `rent-reminders`, `rent-reporting` and
+   `insurance-reminders` (daily, early morning Toronto time).
+7. **Webhooks.** Stripe: two endpoints to `stripe-webhook` (platform and
+   Connect). Certn: `screening-webhook`. Twilio: each listing number's
+   voice and messaging webhooks to `telephony-webhook`.
+8. **Public pages.** Host `web/pages/` and put its address in
+   `PURRPERTY_PAGES_URL` (secret) and in the app's Info (section 6).
+9. **Push.** APNs needs a paid Apple Developer team.
+10. **Check.** Sign up, create a property, share a listing link, and open
+    Settings ▸ Integrations to see what's connected.
+
+| Secret | For | Needed by |
+|---|---|---|
+| `CRON_SECRET` | Scheduled jobs | every reminder and daily job |
+| `PURRPERTY_PAGES_URL` | Links in emails and Stripe returns | reminders, `stripe-connect`, `rent-checkout` |
+| `RESEND_API_KEY`, `PURRPERTY_EMAIL_FROM` | Email | reminders |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, `PUBLIC_WEBHOOK_URL` | Texts and listing phone numbers | `rent-reminders`, `telephony-webhook` |
+| `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY`, `APNS_BUNDLE_ID` | Push notifications | `send-push` |
+| `ANTHROPIC_API_KEY` (or `OPENAI_API_KEY`, `GEMINI_API_KEY` with `PURRPERTY_AI_VENDOR`) | AI | `ai-complete`, `home-guide-answer` |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`, optional `PURRPERTY_PLATFORM_FEE_BPS` | Online rent | `stripe-connect`, `rent-checkout`, `stripe-webhook`, `rent-autopay` |
+| `CERTN_API_BASE`, `CERTN_API_KEY`, `CERTN_WEBHOOK_SECRET`, `CERTN_CHECK_TYPES` | Screening | `screening-request`, `screening-webhook` |
+| `DOCUMENT_CHECK_PROVIDER` | Document fraud check (Premium) | `document-check` |
+| `FLINKS_INSTANCE`, `FLINKS_CUSTOMER_ID`, `FLINKS_SECRET_KEY`, `FLINKS_API_KEY`, `FLINKS_REDIRECT_URL` | Bank feeds (Premium) | `bank-feed` |
+| `FRONTLOBBY_API_BASE`, `FRONTLOBBY_API_KEY` | Rent reporting | `rent-reporting` |
+
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are set
+by Supabase itself. Provider details still to confirm against each
+provider's own API reference before switching on: Certn's case and report
+fields, Flinks's token field, FrontLobby's integration fields, and
+Stripe Express versus Accounts v2 (each noted in section 6).
+
+**Testing the SQL locally.** `supabase/tests/run.ts` runs every migration
+and test in PGlite (Postgres in WebAssembly) with stubbed `auth` and
+`storage` schemas:
+
+```bash
+cd supabase/tests
+deno run -A run.ts ../migrations fixture.sql t*.sql
+deno test -A functions_test.ts
+```
+
 ## Security model
 
 - **The client is assumed hostile.** The anon key is public by design; every table is behind RLS and grants nothing on its own.
@@ -261,8 +321,9 @@ before commit. Run them for real once with `supabase db push`.
 | Domain | Backend |
 |---|---|
 | Authentication, MFA, biometrics | Supabase |
-| Organization creation + membership | Supabase |
+| Organization creation, membership, team access and seats | Supabase |
 | Properties, Units | Supabase |
-| Tenants, Leases, Maintenance, Documents, Notifications, Messaging | schema + RLS ready; repositories still in-memory |
+| Round 2: listings, leads, showings, applications, screening, e-signatures, condition reports, Home Guide, accounting, bank feeds, online rent, rent reporting, tenant insurance, vendor quotes and invites | Supabase repositories written; RLS and functions tested in PGlite |
+| Tenants, Leases, Rent roll, Maintenance, Documents, Notifications, Messaging | schema + RLS ready; repositories still in-memory |
 
 The remaining repositories are swapped one line at a time in `AppContainer.supabaseGraph()`. `AppContainer.live(backend: .inMemory)` still returns the full mock graph, and previews always use it.

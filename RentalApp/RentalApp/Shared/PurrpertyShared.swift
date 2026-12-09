@@ -93,6 +93,19 @@ struct PortfolioSnapshot: Codable, Equatable, Sendable {
     var unassignedRequests: Int
     /// Soonest first, at most three.
     var upcomingVisits: [Visit]
+    /// The to-do counts. Optional, so older saved snapshots still load.
+    var toDo: ToDo? = nil
+
+    struct ToDo: Codable, Equatable, Sendable {
+        var newLeads: Int
+        var viewingsToday: Int
+        var signaturesOut: Int
+        var applicationsToReview: Int
+        /// Missing, ended, to check, or ending within 30 days.
+        var insuranceNeedingAttention: Int
+
+        var total: Int { newLeads + viewingsToday + signaturesOut + applicationsToReview + insuranceNeedingAttention }
+    }
 
     var collectionRate: Double {
         rentExpected == 0 ? 0 : Double(rentCollected) / Double(rentExpected)
@@ -133,7 +146,8 @@ struct PortfolioSnapshot: Codable, Equatable, Sendable {
                   date: .now.addingTimeInterval(3 * 3600)),
             Visit(id: "b", title: "No heat in bedroom", place: "Unit 12 · Beacon Place",
                   date: .now.addingTimeInterval(26 * 3600))
-        ]
+        ],
+        toDo: ToDo(newLeads: 3, viewingsToday: 2, signaturesOut: 1, applicationsToReview: 2, insuranceNeedingAttention: 4)
     )
 }
 

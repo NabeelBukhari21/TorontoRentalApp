@@ -194,7 +194,6 @@ final class AppContainer {
         self.repairRatings = RepairRatingStore(persistence: persistence)
         self.billing = billing
         self.integrations = integrations
-        self.copilot = copilot
         self.auth = auth
         self.organization = organization
         self.persistence = persistence
@@ -214,7 +213,9 @@ final class AppContainer {
         self.toasts = toasts
         self.workspace = workspace
         self.lifecycle = lifecycle ?? .inMemory(payments: payments)
-        self.widgetSnapshots = WidgetSnapshotPublisher(payments: payments, maintenance: maintenance, sync: sync)
+        // Copilot also reads the newer records (leads, insurance, expenses…).
+        self.copilot = RecordsAwareCopilot(base: copilot, lifecycle: self.lifecycle)
+        self.widgetSnapshots = WidgetSnapshotPublisher(payments: payments, maintenance: maintenance, lifecycle: self.lifecycle, sync: sync)
 
         // MARK: Release infrastructure
         //

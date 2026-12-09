@@ -27,6 +27,14 @@ Built with **SwiftUI**, **Swift Concurrency** and **Supabase** (Postgres, Auth, 
 - No provider API key ships in the app; all calls go through a server-side Edge Function
 - Every AI action is logged, and every AI output needs a person to approve it
 
+**Leasing and money (Round 2)**
+- Listings with a public page and listing feeds, a leads inbox, viewings with Ontario entry-notice checks, applications and screening, e-signatures, condition reports and a Home Guide
+- Accounting on CRA T776 lines, CCA and loans, bank feeds, and receipts read by the camera
+- Online rent by card or pre-authorized debit through Stripe, AutoPay and reminders; tenants never pay a fee and e-Transfer always works
+- Positive-only rent reporting the tenant opts into, tenant insurance tracking, and on-time rent badges
+- Maintenance with video, "try this first" tips from the Home Guide, a vendor directory, portal invites, quotes and invoices
+- Team access by property, seats by plan, an activity log, and one-time guest inspector links
+
 **Platform**
 - Global search across 8 entity types, with highlighting and recent searches
 - Notification centre with categories, priority, grouping, mutes and actionable push
@@ -102,7 +110,8 @@ This is an active project. Built so far:
 
 - ✅ All screens, navigation, the design system and the full CRUD flow
 - ✅ Supabase schema, RLS, realtime, search and notifications on the server side
-- 🚧 AI capabilities are implemented but not yet wired to screens
+- ✅ Round 2 features with Supabase migrations, Edge Functions and tests (`supabase/tests`); see `supabase/README.md` for going live
+- 🚧 Most AI capabilities are implemented but not yet wired to screens (Copilot answers from the records)
 - 🚧 Subscriptions are scaffolded (StoreKit 2) but switched off
 - 🚧 Localization groundwork only; strings are not yet extracted
 
