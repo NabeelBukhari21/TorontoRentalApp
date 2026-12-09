@@ -46,6 +46,7 @@ supabase db push
 | `20261218000100_review_fixes.sql` | Typed, atomic version-checked updates; property limits on search, documents and conversations; one rent payment attempt per lease and month; legal acceptances on the server; deleting your own account |
 | `20261219000100_live_tenants_leases.sql` | Live tenants and leases: `tenant_directory` and `vacant_units` views; add a tenant, renew and move, each one transaction; fixes the lease-alert trigger (text priority) and skips the alert on a move |
 | `20261220000100_live_rent_roll.sql` | Live rent roll: one rule for what's owed (`lease_month_owing`), counted from when a lease was added; arrears; `record_rent_payment` (the only way the app adds a payment row); reminders noted; the tenant ledger; tenant standing from the same rule |
+| `20261221000100_live_maintenance.sql` | Live maintenance for staff, tenants and vendors: `maintenance_board`; one checked function per action (report, attach photos and video, status, assign, comment, reply sent, book a visit, vendor accept, decline and done); timeline; vendors act only through functions now; tenant and vendor writes no longer blocked by the org-stamp trigger |
 
 Enum values are copied from the `rawValue` of the Swift `Domain` enums. **If you change one, change both** — a mismatch decodes silently to `.unknown` rather than failing loudly.
 
@@ -329,6 +330,7 @@ deno test -A functions_test.ts
 | Round 2: listings, leads, showings, applications, screening, e-signatures, condition reports, Home Guide, accounting, bank feeds, online rent, rent reporting, tenant insurance, vendor quotes and invites | Supabase repositories written; RLS and functions tested in PGlite |
 | Tenants and leases | Supabase (`SupabaseTenantRepository`) |
 | Rent roll, recorded payments, ledger | Supabase (`SupabasePaymentRepository`) |
-| Maintenance, Documents, Messaging, portal lookups | schema + RLS ready; repositories still in-memory |
+| Maintenance (with photos and video in storage) | Supabase (`SupabaseMaintenanceRepository`) |
+| Documents, Messaging, portal lookups | schema + RLS ready; repositories still in-memory |
 
 The remaining repositories are swapped one line at a time in `AppContainer.supabaseGraph()`. `AppContainer.live(backend: .inMemory)` still returns the full mock graph, and previews always use it.

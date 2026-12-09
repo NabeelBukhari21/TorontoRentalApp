@@ -404,7 +404,7 @@ final class AppContainer {
 
         let payments = SupabasePaymentRepository(client: client, cache: .shared)
         let properties = SupabasePropertyRepository(client: client, cache: .shared, offline: offlineGate)
-        let maintenance = InMemoryMaintenanceRepository(cache: .shared)
+        let maintenance = SupabaseMaintenanceRepository(client: client, cache: .shared)
         return AppContainer(
             // ── Ported to Supabase ──────────────────────────────────
             properties: properties,

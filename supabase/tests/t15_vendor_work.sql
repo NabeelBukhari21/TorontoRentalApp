@@ -86,7 +86,7 @@ end $$;
 @as user 55555555-0000-0000-0000-000000000001
 select tests.check(exists (select 1 from public.notifications where title = 'Quote approved'), 'vendor told');
 select public.submit_repair_invoice('77777777-0000-0000-0000-000000000001', 520);
-update public.maintenance_requests set status = 'completed', resolved_at = now() where id = '77777777-0000-0000-0000-000000000001';
+select public.vendor_complete_job('77777777-0000-0000-0000-000000000001', 'Replaced the valve');
 @as user aaaaaaaa-0000-0000-0000-000000000001
 select tests.check((select actual_cost from public.maintenance_requests where id = '77777777-0000-0000-0000-000000000001') = 520, 'final cost recorded');
 select tests.check(exists (select 1 from public.notifications where title = 'Invoice over the quote'), 'over the quote flagged');
