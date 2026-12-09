@@ -43,6 +43,7 @@ supabase db push
 | `20261215000100_vendor_work.sql` | Maintenance, better: request videos in the private `maintenance-media` bucket (staff, the home's tenant and the assigned vendor); vendor portal invites (one-time codes, only a hash stored; `invite_vendor`, `claim_vendor_invite`); quotes from the assigned vendor, approved or declined by managers (approval sets the estimate); the vendor's final cost (`submit_repair_invoice`) becomes an expense on completion, and staff are told if it's more than 10% over the approved quote |
 | `20261216000100_team.sql` | Team: property-scoped access (`member_property_scopes`, `set_member_scope`; RESTRICTIVE policies on every table with a `property_id` and on `properties`), seats by plan (2 Free, 10 Premium; `invite_member` refuses past the limit, `current_seats()`), guest inspector links (Premium, kind `inspection`, one use: `public_page_inspection`, `public_action_inspection_submit`) |
 | `20261217000100_wrap_up_notifications.sql` | Staff notifications for a new lead, a viewing booked or cancelled, a signing finished or declined, and an application handed in |
+| `20261218000100_review_fixes.sql` | Typed, atomic version-checked updates; property limits on search, documents and conversations; one rent payment attempt per lease and month; legal acceptances on the server; deleting your own account |
 
 Enum values are copied from the `rawValue` of the Swift `Domain` enums. **If you change one, change both** — a mismatch decodes silently to `.unknown` rather than failing loudly.
 
@@ -260,7 +261,7 @@ A checklist for going live. Each item points to the section with the details.
 4. **Secrets.** Set what each feature needs with
    `supabase secrets set NAME=value` (table below). Features whose
    secrets are missing say "not connected" in the app; nothing breaks.
-5. **Edge Functions.** Deploy them all (section 6). The webhook, cron and
+5. **Edge Functions.** Deploy them all (section 6), including `delete-account` (in-app account deletion, which Apple requires). The webhook, cron and
    public-page functions use `--no-verify-jwt` and check their own
    signatures or secrets.
 6. **Schedules.** In Supabase Cron, call each daily or hourly job with the

@@ -417,7 +417,7 @@ Deno.test("rent-checkout: the amount comes from the server, never the phone", as
       };
       return q;
     },
-    rpc: () => Promise.resolve({ data: true }),
+    rpc: (fn: string) => Promise.resolve({ data: fn === "open_rent_attempt" ? "attempt-1" : true, error: null }),
   } as never;
   const res = await rentCheckout(new Request("https://x/", { method: "POST", body: JSON.stringify({ action: "pay", amount: 1 }) }),
                                  { caller, service, stripe, pagesUrl: "https://pages.example.test" });
@@ -427,6 +427,104 @@ Deno.test("rent-checkout: the amount comes from the server, never the phone", as
   assert(session.includes("[transfer_data][destination]=acct_1"), "money goes to the landlord's account");
   assert(!session.includes("application_fee_amount"), "Premium: no platform fee");
   assert(session.includes("payment_schedule]=sporadic") && session.includes("transaction_type]=personal"), "PAD mandate set");
+});
+
+Deno.test("rent attempts: a checkout is only replaced once Stripe confirms it expired", async () => {
+  const { closeOpenAttempts, torontoRentMonth } = await import("../functions/_shared/rent_attempts.ts");
+  const now = new Date("2026-12-08T12:00:00Z");
+  const attemptsDb = (rows: unknown[]) => ({
+    from: () => { const q = { select: () => q, eq: () => q, in: () => Promise.resolve({ data: rows, error: null }) }; return q; },
+  }) as never;
+  const stripeAnswering = (expire: number, status: string) => new Stripe("sk_test_x", ((url: string, init?: RequestInit) =>
+    Promise.resolve(url.endsWith("/expire")
+      ? (expire === 200 ? Response.json({ id: "cs_1", status: "expired" }) : Response.json({ error: { message: "no" } }, { status: expire }))
+      : Response.json({ id: "cs_1", status }))) as typeof fetch);
+  const pending = { id: "a1", status: "pending", autopay: false, created_at: "2026-12-08T11:00:00Z",
+                    stripe_checkout_session_id: "cs_1", stripe_payment_intent_id: null };
+
+  let r = await closeOpenAttempts(attemptsDb([pending]), stripeAnswering(200, "expired"), "lease-1", "2026-12-01", now);
+  assert(!r.busy && r.closed[0] === "a1", "expired in Stripe: replaced");
+  r = await closeOpenAttempts(attemptsDb([pending]), stripeAnswering(400, "complete"), "lease-1", "2026-12-01", now);
+  assert(r.busy && r.closed.length === 0, "already paid in Stripe: never cancelled, nothing new starts");
+  r = await closeOpenAttempts(attemptsDb([pending]), stripeAnswering(400, "expired"), "lease-1", "2026-12-01", now);
+  assert(!r.busy && r.closed[0] === "a1", "Stripe expired it earlier: replaced");
+  r = await closeOpenAttempts(attemptsDb([pending]), stripeAnswering(500, "open"), "lease-1", "2026-12-01", now);
+  assert(r.busy, "Stripe unreachable: busy");
+  r = await closeOpenAttempts(attemptsDb([{ ...pending, status: "processing" }]), stripeAnswering(200, "expired"), "lease-1", "2026-12-01", now);
+  assert(r.busy, "a bank debit on its way: busy");
+  r = await closeOpenAttempts(attemptsDb([{ ...pending, stripe_checkout_session_id: null, created_at: "2026-12-08T11:55:00Z" }]), stripeAnswering(200, "expired"), "lease-1", "2026-12-01", now);
+  assert(r.busy, "another request is opening one right now: busy");
+  r = await closeOpenAttempts(attemptsDb([{ ...pending, stripe_checkout_session_id: null, created_at: "2026-12-08T09:00:00Z" }]),
+                              stripeAnswering(200, "expired"), "lease-1", "2026-12-01", now);
+  assert(!r.busy && r.closed[0] === "a1", "a request that crashed long ago doesn't block forever");
+  assert(torontoRentMonth(new Date("2027-01-01T03:00:00Z")) === "2026-12-01", "the month is Toronto's, not UTC's");
+});
+
+Deno.test("rent-checkout: a payment on its way means no second checkout", async () => {
+  const stripeCalls: string[] = [];
+  const stripe = new Stripe("sk_test_x", ((url: string) => {
+    stripeCalls.push(url);
+    return Promise.resolve(Response.json({ id: "cus_9" }));
+  }) as typeof fetch);
+  const caller = { rpc: (fn: string) => Promise.resolve({ data: fn === "current_tenant_id" ? "tenant-1" : {
+    lease_id: "lease-1", owing: 2190, accepts_online: true, allow_card: true, allow_pad: true, allow_autopay: true, autopay: null } }) } as never;
+  const service = {
+    from: (table: string) => {
+      const q = {
+        select: () => q, eq: () => q, limit: () => q, update: () => q,
+        in: () => table === "online_payments"
+          ? Promise.resolve({ data: [{ id: "a1", status: "processing", autopay: true, created_at: "2026-12-01T10:00:00Z",
+                                       stripe_checkout_session_id: null, stripe_payment_intent_id: "pi_1" }], error: null })
+          : q,
+        single: () => Promise.resolve({ data: table === "leases" ? { id: "lease-1", organization_id: "org-1", property_id: "prop-1" }
+                                              : { id: "tenant-1", full_name: "Mei Lin", email: "mei@example.com" } }),
+        maybeSingle: () => Promise.resolve({ data: { stripe_customer_id: "cus_9" } }),
+        then: (resolve: (v: unknown) => void) => resolve({ data: table === "payout_accounts"
+          ? [{ stripe_account_id: "acct_1", property_id: null, charges_enabled: true }] : [] }),
+      };
+      return q;
+    },
+    rpc: () => { throw new Error("no attempt may be opened"); },
+  } as never;
+  const res = await rentCheckout(new Request("https://x/", { method: "POST", body: JSON.stringify({ action: "pay" }) }),
+                                 { caller, service, stripe, pagesUrl: "https://pages.example.test" });
+  assert(res.status === 409, "busy");
+  assert(!stripeCalls.some((u) => u.includes("checkout/sessions")), "no Stripe session made");
+});
+
+Deno.test("delete-account: confirmed only; data, files, then the sign-in", async () => {
+  const { handle: deleteAccount } = await import("../functions/delete-account/index.ts");
+  const steps: string[] = [];
+  const caller = {
+    rpc: (fn: string) => { steps.push(fn); return Promise.resolve({ data: fn === "delete_my_account_data" ? "org-1" : { is_staff: true }, error: null }); },
+    auth: { getUser: () => Promise.resolve({ data: { user: { id: "user-1" } } }) },
+  } as never;
+  const listed = new Set<string>();
+  const service = {
+    storage: { from: (bucket: string) => ({
+      list: (prefix: string) => {
+        const key = `${bucket}:${prefix}`;
+        if (bucket !== "documents" || listed.has(key)) return Promise.resolve({ data: [], error: null });
+        listed.add(key);
+        return Promise.resolve({ data: prefix === "org-1"
+          ? [{ id: null, name: "prop-1" }, { id: "f1", name: "lease.pdf" }]
+          : [{ id: "f2", name: "photo.jpg" }], error: null });
+      },
+      remove: (paths: string[]) => { steps.push(`remove ${paths.join(",")}`); return Promise.resolve({ error: null }); },
+    }) },
+    auth: { admin: { deleteUser: (id: string) => { steps.push(`deleteUser ${id}`); return Promise.resolve({ error: null }); } } },
+  } as never;
+  const post = (body: unknown) => new Request("https://x/", { method: "POST", body: JSON.stringify(body) });
+
+  let res = await deleteAccount(post({ action: "delete" }), { caller, service });
+  assert(res.status === 400 && steps.length === 0, "nothing happens without typing DELETE");
+  res = await deleteAccount(post({ action: "delete", confirm: "DELETE" }), { caller: null, service });
+  assert(res.status === 401, "signed in only");
+  res = await deleteAccount(post({ action: "delete", confirm: "DELETE" }), { caller, service });
+  assert(res.status === 200, "deleted");
+  assert(steps[0] === "delete_my_account_data", "data first, as the caller");
+  assert(steps.includes("remove org-1/prop-1/photo.jpg") && steps.includes("remove org-1/lease.pdf"), "the workspace's files, folders included");
+  assert(steps[steps.length - 1] === "deleteUser user-1", "the sign-in last");
 });
 
 Deno.test("rent-reminders: friendly, factual, never a fee", () => {

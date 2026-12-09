@@ -89,6 +89,25 @@ final class MockDirectory {
         accounts.filter { $0.organizationID == organizationID }
     }
 
+    /// Deletes an account made in the app. Built-in demo accounts aren't
+    /// stored here, so for them this changes nothing.
+    func remove(email: String) {
+        let email = Self.normalized(email)
+        accounts.removeAll { $0.email == email }
+        invites.removeAll { $0.email == email }
+        save()
+    }
+
+    /// A deleted workspace: its members are left without one, its invites go.
+    func removeOrganization(_ organizationID: String) {
+        for index in accounts.indices where accounts[index].organizationID == organizationID {
+            accounts[index].organizationID = nil
+            accounts[index].organizationName = nil
+        }
+        invites.removeAll { $0.organizationID == organizationID }
+        save()
+    }
+
     // MARK: Invites
 
     /// Invites someone to an organization. Nothing happens if they're

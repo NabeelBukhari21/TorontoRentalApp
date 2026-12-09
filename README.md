@@ -87,7 +87,7 @@ supabase/
 
 ## Getting started
 
-**Requirements:** Xcode 26+, iOS 26+
+**Requirements:** Xcode 26+, iOS 26.4+
 
 1. Clone the repo and open `RentalApp/RentalApp.xcodeproj`.
 2. Build and run.

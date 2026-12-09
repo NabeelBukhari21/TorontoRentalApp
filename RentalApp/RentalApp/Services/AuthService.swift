@@ -178,6 +178,42 @@ final class MockAuthService: AuthServiceProtocol {
         store.clear()
     }
 
+    // MARK: Account Deletion
+
+    /// The demo mirrors the server's rule: the last owner takes the
+    /// workspace with them.
+    func accountDeletionPreview() async throws -> AccountDeletionPreview {
+        try await Task.sleep(for: .milliseconds(300))
+        guard let session = currentSession else { throw AppError.unauthorized }
+        let isStaff = session.role.isStaff
+        let others = session.organizationID.map { org in
+            directory.members(of: org).filter { $0.email != MockDirectory.normalized(session.email) }
+        } ?? []
+        let isDemo = session.organizationID == MockAccountDirectory.demoOrganizationID
+        let otherOwners = isDemo ? (session.role == .owner ? 0 : 1) : others.filter { $0.role == .owner }.count
+        return AccountDeletionPreview(
+            isStaff: isStaff,
+            organizationName: isStaff ? session.organizationName : nil,
+            deletesOrganization: isStaff && session.role == .owner && otherOwners == 0,
+            teammates: isStaff ? others.count : 0
+        )
+    }
+
+    func deleteAccount() async throws {
+        let preview = try await accountDeletionPreview()
+        guard let session = currentSession else { throw AppError.unauthorized }
+        try await Task.sleep(for: latency)
+        directory.remove(email: session.email)
+        if preview.deletesOrganization, let org = session.organizationID {
+            directory.removeOrganization(org)
+            // The seeded demo can't be deleted, only reset to its start.
+            WorkspaceArchive.shared.erase(org == MockAccountDirectory.demoOrganizationID
+                ? FakeBackend.Workspace.demo.key
+                : "org:\(org)")
+        }
+        await signOut()
+    }
+
     // MARK: Credentials
 
     func signIn(email: String, password: String) async throws -> SignInOutcome {

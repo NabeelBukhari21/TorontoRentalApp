@@ -16,6 +16,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { callerClient, serviceClient } from "../_shared/clients.ts";
 import { fail, json, preflight, readJSON } from "../_shared/http.ts";
+import { closeOpenAttempts, torontoRentMonth } from "../_shared/rent_attempts.ts";
 import { cents, platformFeeCents, Stripe, StripeError } from "../_shared/stripe.ts";
 
 interface Options {
@@ -25,7 +26,7 @@ interface Options {
 
 export async function handle(
   req: Request,
-  deps: { caller?: SupabaseClient | null; service?: SupabaseClient; stripe?: Stripe | null; pagesUrl?: string } = {},
+  deps: { caller?: SupabaseClient | null; service?: SupabaseClient; stripe?: Stripe | null; pagesUrl?: string; now?: Date } = {},
 ): Promise<Response> {
   const pre = preflight(req);
   if (pre) return pre;
@@ -76,33 +77,43 @@ export async function handle(
       return json({ url: session.url });
     }
 
-    // An earlier checkout left open is closed first, so no one pays twice.
-    const month = new Date().toISOString().slice(0, 7) + "-01";
-    const { data: open } = await db.from("online_payments").select("id, stripe_checkout_session_id")
-      .eq("lease_id", lease.id).eq("rent_month", month).eq("status", "pending");
-    for (const row of open ?? []) {
-      if (row.stripe_checkout_session_id) await stripe.expireSession(row.stripe_checkout_session_id);
-      await db.from("online_payments").update({ status: "cancelled" }).eq("id", row.id);
-    }
+    // One attempt per lease and month (see _shared/rent_attempts.ts): an
+    // earlier checkout is closed only once Stripe confirms it expired.
+    const month = torontoRentMonth(deps.now ?? new Date());
+    const busy = () => fail("in_progress", "A payment for this month is already on its way. Check back once it clears.", 409);
+    const open = await closeOpenAttempts(db, stripe, lease.id, month, deps.now);
+    if (open.busy) return busy();
 
     const { data: premium } = await db.rpc("org_has_premium", { p_org: lease.organization_id });
     const amountCents = cents(o.owing);
     const feeCents = platformFeeCents(amountCents, premium === true);
-    const paymentID = crypto.randomUUID();
-    const session = await stripe.checkoutPayment({
-      customer: customer.stripe_customer_id, amountCents,
-      description: `Rent for ${new Date(month + "T12:00:00Z").toLocaleDateString("en-CA", { month: "long", year: "numeric", timeZone: "UTC" })}`,
-      destination: payout.stripe_account_id, feeCents, allowCard: o.allow_card, allowPad: o.allow_pad,
-      successUrl: `${base}/?rent=paid`, cancelUrl: `${base}/?rent=cancelled`,
-      metadata: { purpose: "rent", online_payment_id: paymentID, lease_id: lease.id },
-    }, `rent-${paymentID}`);
-    const { error } = await db.from("online_payments").insert({
-      id: paymentID, organization_id: lease.organization_id, lease_id: lease.id, tenant_id: tenant.id,
-      property_id: lease.property_id, rent_month: month, amount: amountCents / 100, platform_fee: feeCents / 100,
-      stripe_checkout_session_id: session.id, stripe_account_id: payout.stripe_account_id,
+    const { data: paymentID, error: openError } = await db.rpc("open_rent_attempt", {
+      p_lease_id: lease.id, p_tenant_id: tenant.id, p_rent_month: month, p_amount: amountCents / 100,
+      p_fee: feeCents / 100, p_account: payout.stripe_account_id, p_autopay: false, p_method: null, p_closed: open.closed,
     });
+    if (openError) return fail("failed", "The payment couldn't be started. Try again.", 500);
+    if (typeof paymentID !== "string") return busy();
+
+    let session: { id: string; url: string };
+    try {
+      session = await stripe.checkoutPayment({
+        customer: customer.stripe_customer_id, amountCents,
+        description: `Rent for ${new Date(month + "T12:00:00Z").toLocaleDateString("en-CA", { month: "long", year: "numeric", timeZone: "UTC" })}`,
+        destination: payout.stripe_account_id, feeCents, allowCard: o.allow_card, allowPad: o.allow_pad,
+        successUrl: `${base}/?rent=paid`, cancelUrl: `${base}/?rent=cancelled`,
+        metadata: { purpose: "rent", online_payment_id: paymentID, lease_id: lease.id },
+      }, `rent-${paymentID}`);
+    } catch (e) {
+      // No session was made, so nothing can be paid on this attempt.
+      await db.from("online_payments").update({ status: "cancelled" }).eq("id", paymentID);
+      throw e;
+    }
+    const { error } = await db.from("online_payments").update({ stripe_checkout_session_id: session.id }).eq("id", paymentID);
     if (error) {
-      await stripe.expireSession(session.id);
+      // Only cancelled once Stripe confirms; otherwise it stays open and blocks a second attempt.
+      if ((await stripe.expireSession(session.id))?.status === "expired") {
+        await db.from("online_payments").update({ status: "cancelled" }).eq("id", paymentID);
+      }
       return fail("failed", "The payment couldn't be started. Try again.", 500);
     }
     return json({ url: session.url });

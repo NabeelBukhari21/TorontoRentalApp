@@ -283,6 +283,22 @@ final class SessionViewModel {
         transition(to: .unauthenticated)
     }
 
+    // MARK: Delete Account
+
+    /// What deleting this account removes, decided by the server.
+    func accountDeletionPreview() async throws -> AccountDeletionPreview {
+        try await auth.accountDeletionPreview()
+    }
+
+    /// Deletes the account, then leaves for the sign-in screen. Throws
+    /// before anything changes here, so a failure leaves the user signed in.
+    func deleteAccount() async throws {
+        try await auth.deleteAccount()
+        await analytics.identify(userID: nil)
+        canUnlockWithBiometrics = false
+        transition(to: .unauthenticated)
+    }
+
     // MARK: Internals
 
     /// Staff without a workspace can't use the app yet; everyone else

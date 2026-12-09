@@ -55,6 +55,13 @@ final class WorkspaceArchive {
         write(workspace, entries)
     }
 
+    /// Forgets one workspace's saved edits.
+    func erase(_ workspace: String) {
+        files[workspace] = nil
+        decoded = decoded.filter { !$0.key.hasPrefix("\(workspace)|") }
+        try? FileManager.default.removeItem(at: url(workspace))
+    }
+
     /// Forgets everything saved, for every workspace.
     func eraseAll() {
         files = [:]

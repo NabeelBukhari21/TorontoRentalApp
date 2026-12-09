@@ -81,6 +81,26 @@ final class SupabaseAuthService: AuthServiceProtocol {
         store.clear()
     }
 
+    // MARK: Account Deletion
+
+    /// Through the delete-account Edge Function: removing a sign-in needs
+    /// the service key, which never ships in the app.
+    func accountDeletionPreview() async throws -> AccountDeletionPreview {
+        struct Body: Encodable { let action = "preview" }
+        do { return try await client.functions.invoke("delete-account", options: FunctionInvokeOptions(body: Body())) }
+        catch { throw SupabaseErrorMapper.map(error) }
+    }
+
+    func deleteAccount() async throws {
+        struct Body: Encodable { let action = "delete"; let confirm = AccountDeletionPreview.confirmationWord }
+        do { try await client.functions.invoke("delete-account", options: FunctionInvokeOptions(body: Body())) }
+        catch { throw SupabaseErrorMapper.map(error) }
+        // The sign-in no longer exists; drop the local session too.
+        try? await client.auth.signOut(scope: .local)
+        currentSession = nil
+        store.clear()
+    }
+
     // MARK: Credentials
 
     func signIn(email: String, password: String) async throws -> SignInOutcome {

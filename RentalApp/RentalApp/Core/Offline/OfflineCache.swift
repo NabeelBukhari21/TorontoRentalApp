@@ -32,6 +32,7 @@
 //  written atomically, degrades to a cache miss on any failure.
 //
 
+import CryptoKit
 import Foundation
 
 // MARK: - Envelope
@@ -102,7 +103,9 @@ actor OfflineCache {
         var lifetime: TimeInterval
     }
 
-    private static let indexFilename = "index.json"
+    /// Versioned: v1 named files with a per-process `Hasher`, so its files
+    /// can never be found again. A missing v2 index clears them once.
+    private static let indexFilename = "index-v2.json"
 
     init(
         directoryName: String = "OfflineCache",
@@ -120,6 +123,10 @@ actor OfflineCache {
         decoder.dateDecodingStrategy = .iso8601
         self.decoder = decoder
 
+        let indexURL = directory.appendingPathComponent(Self.indexFilename)
+        if !FileManager.default.fileExists(atPath: indexURL.path) {
+            try? FileManager.default.removeItem(at: directory)
+        }
         try? FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: true
         )
@@ -246,11 +253,20 @@ actor OfflineCache {
 
     /// Keys contain `:` and `/` (namespaces, ids), neither of which is a
     /// safe filename. Hashed rather than escaped so length is bounded too.
+    ///
+    /// SHA-256, not `Hasher`: `Hasher` is seeded per process, so a name
+    /// computed at one launch never matches the next, and every cold
+    /// launch missed the cache it was built for. A digest is the same in
+    /// every process.
     private func fileURL(for key: String) -> URL {
-        var hasher = Hasher()
-        hasher.combine(key)
-        let name = String(format: "%016llx", UInt64(bitPattern: Int64(hasher.finalize())))
-        return directory.appendingPathComponent("\(name).json")
+        directory.appendingPathComponent("\(Self.filename(for: key)).json")
+    }
+
+    static func filename(for key: String) -> String {
+        SHA256.hash(data: Data(key.utf8))
+            .prefix(16)
+            .map { String(format: "%02x", $0) }
+            .joined()
     }
 
     /// Reads the on-disk index. Static and nonisolated because it runs from

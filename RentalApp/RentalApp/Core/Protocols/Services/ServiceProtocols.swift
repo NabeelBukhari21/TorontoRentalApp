@@ -40,6 +40,12 @@ protocol AuthServiceProtocol: AnyObject {
     func refreshIfNeeded() async throws -> AuthSession?
     func signOut() async
 
+    // Account deletion (App Store Guideline 5.1.1(v))
+    /// What deleting this account would remove. The server decides.
+    func accountDeletionPreview() async throws -> AccountDeletionPreview
+    /// Deletes the account and, for the last owner, the workspace. Signs out.
+    func deleteAccount() async throws
+
     // Credentials
     func signIn(email: String, password: String) async throws -> SignInOutcome
     func signUp(name: String, email: String, password: String, role: AppRole) async throws -> SignInOutcome

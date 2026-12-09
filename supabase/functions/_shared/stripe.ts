@@ -161,8 +161,14 @@ export class Stripe {
     });
   }
 
+  /** Closes an open Checkout session. null when Stripe refused (already paid, already expired, or unreachable). */
   expireSession(id: string) {
-    return this.call("POST", `checkout/sessions/${encodeURIComponent(id)}/expire`).catch(() => null);
+    return this.call<{ id: string; status: string }>("POST", `checkout/sessions/${encodeURIComponent(id)}/expire`).catch(() => null);
+  }
+
+  /** A Checkout session's state: open, complete or expired. */
+  checkoutSession(id: string) {
+    return this.call<{ id: string; status: string; payment_status?: string }>("GET", `checkout/sessions/${encodeURIComponent(id)}`);
   }
 
   setupIntent(id: string) {

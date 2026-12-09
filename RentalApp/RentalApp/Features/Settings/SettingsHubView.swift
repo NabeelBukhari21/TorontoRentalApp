@@ -13,6 +13,7 @@ struct SettingsHubView: View {
     @Environment(SessionViewModel.self) private var session
     @State private var viewModel: SettingsHubViewModel
     @State private var showSignOutDialog = false
+    @State private var showDeleteAccount = false
     @State private var biometricEnabled = false
 
     /// Builds against the app's shared graph.
@@ -105,6 +106,15 @@ struct SettingsHubView: View {
                     .disabled(session.isSigningOut)
                     .dsEntrance(index: 5)
 
+                    // App Store Guideline 5.1.1(v): delete from inside the app.
+                    Button("Delete Account", role: .destructive) {
+                        showDeleteAccount = true
+                    }
+                    .font(DS.Typography.footnote)
+                    .foregroundStyle(DS.Colors.danger)
+                    .frame(maxWidth: .infinity)
+                    .disabled(session.isSigningOut)
+
                     PurrMascot(mood: session.isSigningOut || showSignOutDialog ? .signOut : .settings, size: 120, surprisesOnTap: true)
                         .frame(maxWidth: .infinity)
 
@@ -121,6 +131,7 @@ struct SettingsHubView: View {
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { biometricEnabled = session.session?.biometricEnabled ?? false }
+        .sheet(isPresented: $showDeleteAccount) { DeleteAccountView(session: session) }
         .confirmationDialog(
             "Sign out of Purrperty?",
             isPresented: $showSignOutDialog,
