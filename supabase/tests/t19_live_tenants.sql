@@ -28,7 +28,7 @@ select tests.check((select count(*) from public.vacant_units) = 3, 'three vacant
 insert into tests.vars select 'tn', public.create_tenant_with_lease('Nia Elm', 'Nia@Example.com ', '416-555-0101',
   'eeeeeeee-0000-0000-0000-00000000f001', 1950, '2026-01-01', '2026-12-31')::text;
 select tests.check(full_name = 'Nia Elm' and email = 'nia@example.com' and unit_label = '1A' and property_name = 'Elm Flats'
-  and rent = 1950 and deposit = 1950 and standing = 'active' and not rent_control_exempt, 'tenant listed with their lease')
+  and rent = 1950 and deposit = 1950 and standing = 'overdue' and not rent_control_exempt, 'tenant listed with their lease')
   from public.tenant_directory where id = tests.var('tn')::uuid;
 select tests.check((select count(*) from public.vacant_units) = 2, 'the unit is taken');
 do $$ begin

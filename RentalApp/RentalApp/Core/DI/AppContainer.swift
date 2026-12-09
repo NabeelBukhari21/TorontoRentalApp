@@ -402,7 +402,7 @@ final class AppContainer {
         )
         pushBox.attach(PushService(sink: coordinator, router: .shared))
 
-        let payments = InMemoryPaymentRepository()
+        let payments = SupabasePaymentRepository(client: client, cache: .shared)
         let properties = SupabasePropertyRepository(client: client, cache: .shared, offline: offlineGate)
         let maintenance = InMemoryMaintenanceRepository(cache: .shared)
         return AppContainer(

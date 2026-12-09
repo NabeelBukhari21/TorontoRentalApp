@@ -69,11 +69,8 @@ final class InMemoryPaymentRepository: PaymentRepositoryProtocol {
         return Self.settle(seeded, adding: added, oldestOwing: oldestOwing)
     }
 
-    /// Owing first, then by this month's status, then by name.
     private static func needsAttentionFirst(_ lhs: RentRollRow, _ rhs: RentRollRow) -> Bool {
-        if lhs.isOwing != rhs.isOwing { return lhs.isOwing }
-        if lhs.status.urgency != rhs.status.urgency { return lhs.status.urgency < rhs.status.urgency }
-        return lhs.tenantName < rhs.tenantName
+        RentRollRow.needsAttentionFirst(lhs, rhs)
     }
 
     // MARK: Writes
@@ -164,37 +161,8 @@ final class InMemoryPaymentRepository: PaymentRepositoryProtocol {
         )
     }
 
-    /// Adds payments, orders the account by when each entry takes effect,
-    /// and works out running balances.
     private static func settle(_ ledger: TenantLedger, adding added: [LedgerEntry], oldestOwing: Date?) -> TenantLedger {
-        var entries = (ledger.entries + added).sorted(by: Self.inAccountOrder)
-
-        var balance = 0
-        for index in entries.indices {
-            balance += entries[index].amount
-            entries[index].balanceAfter = balance
-        }
-
-        return TenantLedger(
-            tenantID: ledger.tenantID,
-            tenantName: ledger.tenantName,
-            unitName: ledger.unitName,
-            propertyName: ledger.propertyName,
-            monthlyRent: ledger.monthlyRent,
-            depositHeld: ledger.depositHeld,
-            entries: entries.reversed(),
-            balance: balance,
-            oldestUnpaidMonth: balance > 0 ? oldestOwing : nil,
-            conversationID: ledger.conversationID
-        )
-    }
-
-    /// When each entry takes effect; charges before payments on the same day.
-    private static func inAccountOrder(_ lhs: LedgerEntry, _ rhs: LedgerEntry) -> Bool {
-        let left = lhs.appliedOn ?? lhs.date
-        let right = rhs.appliedOn ?? rhs.date
-        if left != right { return left < right }
-        return !lhs.isPayment && rhs.isPayment
+        ledger.settled(adding: added, oldestOwing: oldestOwing)
     }
 
     private static func key(_ tenantID: String, _ month: Date) -> String {
