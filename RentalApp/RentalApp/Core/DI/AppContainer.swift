@@ -410,7 +410,7 @@ final class AppContainer {
             properties: properties,
 
             // ── Still in-memory; each is one file away ──────────────
-            tenants: InMemoryTenantRepository(payments: payments, cache: .shared),
+            tenants: SupabaseTenantRepository(client: client, cache: .shared),
             payments: payments,
             tenantPortal: InMemoryTenantPortalRepository(),
             vendorPortal: InMemoryVendorPortalRepository(),

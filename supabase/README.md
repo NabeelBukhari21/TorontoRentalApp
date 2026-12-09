@@ -44,6 +44,7 @@ supabase db push
 | `20261216000100_team.sql` | Team: property-scoped access (`member_property_scopes`, `set_member_scope`; RESTRICTIVE policies on every table with a `property_id` and on `properties`), seats by plan (2 Free, 10 Premium; `invite_member` refuses past the limit, `current_seats()`), guest inspector links (Premium, kind `inspection`, one use: `public_page_inspection`, `public_action_inspection_submit`) |
 | `20261217000100_wrap_up_notifications.sql` | Staff notifications for a new lead, a viewing booked or cancelled, a signing finished or declined, and an application handed in |
 | `20261218000100_review_fixes.sql` | Typed, atomic version-checked updates; property limits on search, documents and conversations; one rent payment attempt per lease and month; legal acceptances on the server; deleting your own account |
+| `20261219000100_live_tenants_leases.sql` | Live tenants and leases: `tenant_directory` and `vacant_units` views; add a tenant, renew and move, each one transaction; fixes the lease-alert trigger (text priority) and skips the alert on a move |
 
 Enum values are copied from the `rawValue` of the Swift `Domain` enums. **If you change one, change both** — a mismatch decodes silently to `.unknown` rather than failing loudly.
 
@@ -325,6 +326,7 @@ deno test -A functions_test.ts
 | Organization creation, membership, team access and seats | Supabase |
 | Properties, Units | Supabase |
 | Round 2: listings, leads, showings, applications, screening, e-signatures, condition reports, Home Guide, accounting, bank feeds, online rent, rent reporting, tenant insurance, vendor quotes and invites | Supabase repositories written; RLS and functions tested in PGlite |
-| Tenants, Leases, Rent roll, Maintenance, Documents, Notifications, Messaging | schema + RLS ready; repositories still in-memory |
+| Tenants and leases | Supabase (`SupabaseTenantRepository`) |
+| Rent roll, Maintenance, Documents, Messaging, portal lookups | schema + RLS ready; repositories still in-memory |
 
 The remaining repositories are swapped one line at a time in `AppContainer.supabaseGraph()`. `AppContainer.live(backend: .inMemory)` still returns the full mock graph, and previews always use it.
