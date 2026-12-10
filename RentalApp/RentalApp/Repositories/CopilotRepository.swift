@@ -89,9 +89,16 @@ enum CopilotBriefingBuilder {
             leaseInsights: leaseInsights(facts),
             healthScore: score,
             healthFactors: factors,
-            quickActions: quickActions,
+            quickActions: offered(quickActions, facts: facts),
             activity: activity
         )
+    }
+
+    /// Copilot only offers what has something to work on: nothing for an
+    /// empty portfolio, and no renewal letter without tenants.
+    static func offered(_ actions: [AIQuickAction], facts: CopilotFacts) -> [AIQuickAction] {
+        guard facts.unitCount > 0 else { return [] }
+        return actions.filter { $0.title != "Draft renewal letter" || !facts.tenants.isEmpty }
     }
 
     static func narrative(_ facts: CopilotFacts) -> String {

@@ -213,68 +213,74 @@ struct AIAssistantView: View {
         }
         .animation(DS.Motion.smooth, value: viewModel.actions.map(\.id))
 
-        // Quick actions.
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            AISectionLabel(text: "Quick actions")
+        // Quick actions, when Copilot has something to offer.
+        if !viewModel.quickActions.isEmpty {
+            VStack(alignment: .leading, spacing: DS.Spacing.md) {
+                AISectionLabel(text: "Quick actions")
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: DS.Spacing.sm) {
-                    ForEach(viewModel.quickActions) { quickAction in
-                        Button {
-                            viewModel.run(quickAction)
-                        } label: {
-                            HStack(spacing: DS.Spacing.xs + 2) {
-                                Image(systemName: quickAction.icon)
-                                    .font(DS.Typography.brandFixed(12, weight: .semibold))
-                                Text(quickAction.title)
-                                    .font(DS.Typography.brandFixed(12.5, weight: .semibold))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: DS.Spacing.sm) {
+                        ForEach(viewModel.quickActions) { quickAction in
+                            Button {
+                                viewModel.run(quickAction)
+                            } label: {
+                                HStack(spacing: DS.Spacing.xs + 2) {
+                                    Image(systemName: quickAction.icon)
+                                        .font(DS.Typography.brandFixed(12, weight: .semibold))
+                                    Text(quickAction.title)
+                                        .font(DS.Typography.brandFixed(12.5, weight: .semibold))
+                                }
+                                .foregroundStyle(DS.Colors.brand)
+                                .padding(.horizontal, DS.Spacing.md + 2)
+                                .padding(.vertical, DS.Spacing.sm + 2)
+                                .background(DS.Colors.surfaceRaised, in: Capsule())
+                                .overlay(
+                                    Capsule().strokeBorder(DS.Colors.brand.opacity(0.35), lineWidth: 1)
+                                )
                             }
-                            .foregroundStyle(DS.Colors.brand)
-                            .padding(.horizontal, DS.Spacing.md + 2)
-                            .padding(.vertical, DS.Spacing.sm + 2)
-                            .background(DS.Colors.surfaceRaised, in: Capsule())
-                            .overlay(
-                                Capsule().strokeBorder(DS.Colors.brand.opacity(0.35), lineWidth: 1)
-                            )
+                            .buttonStyle(DSPressStyle(scale: 0.93))
+                            .disabled(viewModel.isWorking)
                         }
-                        .buttonStyle(DSPressStyle(scale: 0.93))
-                        .disabled(viewModel.isWorking)
                     }
+                    .padding(.horizontal, 1)
                 }
-                .padding(.horizontal, 1)
-            }
 
-            if viewModel.isWorking {
-                HStack(spacing: DS.Spacing.sm) {
-                    PurrMascot(mood: .assistantThinking, size: 48, isInteractive: false)
+                if viewModel.isWorking {
+                    HStack(spacing: DS.Spacing.sm) {
+                        PurrMascot(mood: .assistantThinking, size: 48, isInteractive: false)
 
-                    Text("Copilot is working on it…")
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(DS.Colors.textSecondary)
+                        Text("Copilot is working on it…")
+                            .font(DS.Typography.caption)
+                            .foregroundStyle(DS.Colors.textSecondary)
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
-                .transition(.opacity.combined(with: .move(edge: .top)))
             }
+            .dsEntrance(index: 1)
         }
-        .dsEntrance(index: 1)
 
-        // Portfolio health.
-        AIHealthCard(score: viewModel.healthScore, factors: viewModel.healthFactors)
-            .dsEntrance(index: 2)
+        // Portfolio health, once there is a portfolio to score.
+        if !viewModel.healthFactors.isEmpty {
+            AIHealthCard(score: viewModel.healthScore, factors: viewModel.healthFactors)
+                .dsEntrance(index: 2)
+        }
 
-        // Insights.
-        AIInsightPanel(
-            title: "Maintenance Insights",
-            icon: DS.Icons.maintenance,
-            rows: viewModel.maintenanceInsights
-        )
-        .dsEntrance(index: 3)
+        // Insights, once there's a portfolio to read.
+        if !viewModel.healthFactors.isEmpty {
+            AIInsightPanel(
+                title: "Maintenance Insights",
+                icon: DS.Icons.maintenance,
+                rows: viewModel.maintenanceInsights
+            )
+            .dsEntrance(index: 3)
 
-        AIInsightPanel(
-            title: "Lease Insights",
-            icon: DS.Icons.lease,
-            rows: viewModel.leaseInsights
-        )
-        .dsEntrance(index: 4)
+            AIInsightPanel(
+                title: "Lease Insights",
+                icon: DS.Icons.lease,
+                rows: viewModel.leaseInsights
+            )
+            .dsEntrance(index: 4)
+        }
 
         // Recent activity.
         DSCard(style: .raised) {

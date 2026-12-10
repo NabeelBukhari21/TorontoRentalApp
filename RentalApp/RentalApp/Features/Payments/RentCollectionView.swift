@@ -28,6 +28,7 @@ struct RentCollectionView: View {
 
     @Environment(\.container) private var container
     @Environment(\.toasts) private var toasts
+    @Environment(AppRouter.self) private var router
 
     init(container: AppContainer) {
         _viewModel = State(initialValue: RentCollectionViewModel(
@@ -45,14 +46,20 @@ struct RentCollectionView: View {
         @Bindable var viewModel = viewModel
 
         List {
-            summarySection
+            // A CA$0 summary says nothing; the empty state below explains.
+            if !viewModel.roll.rows.isEmpty || viewModel.isLoading {
+                summarySection
+            }
 
-            Section {
-                SakugaTabs(values: RentCollectionViewModel.Filter.allCases, title: \.rawValue, selection: $viewModel.filter)
-                .padding(.vertical, 18)
-                .padding(.trailing, 5)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+            // Filters only once there's rent to filter.
+            if !viewModel.roll.rows.isEmpty {
+                Section {
+                    SakugaTabs(values: RentCollectionViewModel.Filter.allCases, title: \.rawValue, selection: $viewModel.filter)
+                    .padding(.vertical, 18)
+                    .padding(.trailing, 5)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
             }
 
             rowsSection
@@ -183,6 +190,20 @@ struct RentCollectionView: View {
                     .font(DS.Typography.brand(.subheadline, weight: .bold))
                     .foregroundStyle(DS.Colors.textPrimary)
                     .textCase(nil)
+            }
+        } else if !viewModel.isLoading, viewModel.loadError == nil, viewModel.roll.rows.isEmpty {
+            // Nobody has a lease yet: say how rent starts, not "nothing here".
+            Section {
+                DSEmptyState(
+                    icon: AppSymbol.rent.rawValue,
+                    title: "No rent to track yet",
+                    message: "Rent shows up here once a tenant has a lease.",
+                    mood: .paymentHistory,
+                    actionTitle: "Add Tenant",
+                    action: { router.present(.newTenant) },
+                    isCompact: true
+                )
+                .listRowBackground(Color.clear)
             }
         } else if !viewModel.isLoading, viewModel.loadError == nil {
             // A row, not an overlay: it must not cover the summary.

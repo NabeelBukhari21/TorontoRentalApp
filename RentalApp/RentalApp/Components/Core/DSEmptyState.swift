@@ -19,11 +19,14 @@ struct DSEmptyState: View {
     var mood: PurrMood = .emptyState
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
+    /// Smaller Purr and padding, for pages with a summary above the empty
+    /// state, so the words and button stay above the tab bar.
+    var isCompact = false
 
     var body: some View {
         VStack(spacing: DS.Spacing.lg) {
             ZStack(alignment: .bottomTrailing) {
-                PurrMascot(mood: mood, size: 150)
+                PurrMascot(mood: mood, size: isCompact ? 96 : 150)
 
                 Image(systemName: icon)
                     .font(DS.Typography.brandFixed(16, weight: .semibold))
@@ -53,7 +56,7 @@ struct DSEmptyState: View {
                     .padding(.top, DS.Spacing.sm)
             }
         }
-        .padding(DS.Spacing.xxxl)
+        .padding(isCompact ? DS.Spacing.lg : DS.Spacing.xxxl)
         .frame(maxWidth: .infinity)
         .dsEntrance()
     }

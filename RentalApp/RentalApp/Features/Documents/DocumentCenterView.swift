@@ -85,36 +85,39 @@ struct DocumentCenterView: View {
                         .padding(.vertical, 3)
                     }
 
-                    // Search + layout toggle.
-                    HStack(spacing: DS.Spacing.md) {
-                        DSSearchBar(text: $viewModel.searchText, placeholder: "Search files, tags…")
+                    // Search and filters only once there are files to sort.
+                    if viewModel.totalFileCount > 0 {
+                        // Search + layout toggle.
+                        HStack(spacing: DS.Spacing.md) {
+                            DSSearchBar(text: $viewModel.searchText, placeholder: "Search files, tags…")
 
-                        layoutToggle
-                    }
-                    .dsEntrance(index: 6)
+                            layoutToggle
+                        }
+                        .dsEntrance(index: 6)
 
-                    // Type filter tabs.
-                    SakugaTabs(values: [nil] + DocFileType.allCases.map(Optional.some),
-                               title: { $0?.rawValue ?? "All" },
-                               selection: Binding(get: { viewModel.typeFilter },
-                                                  set: { type in withAnimation(DS.Motion.smooth) { viewModel.typeFilter = type } }))
-                        .padding(.top, 14).padding(.trailing, 5)
-                    .dsEntrance(index: 7)
+                        // Type filter tabs.
+                        SakugaTabs(values: [nil] + DocFileType.allCases.map(Optional.some),
+                                   title: { $0?.rawValue ?? "All" },
+                                   selection: Binding(get: { viewModel.typeFilter },
+                                                      set: { type in withAnimation(DS.Motion.smooth) { viewModel.typeFilter = type } }))
+                            .padding(.top, 14).padding(.trailing, 5)
+                        .dsEntrance(index: 7)
 
-                    // Tag chips.
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: DS.Spacing.sm) {
-                            ForEach(viewModel.allTags, id: \.self) { tag in
-                                DocTagChip(tag: tag, isSelected: viewModel.selectedTags.contains(tag)) {
-                                    withAnimation(DS.Motion.smooth) {
-                                        viewModel.toggleTag(tag)
+                        // Tag chips.
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: DS.Spacing.sm) {
+                                ForEach(viewModel.allTags, id: \.self) { tag in
+                                    DocTagChip(tag: tag, isSelected: viewModel.selectedTags.contains(tag)) {
+                                        withAnimation(DS.Motion.smooth) {
+                                            viewModel.toggleTag(tag)
+                                        }
                                     }
                                 }
                             }
+                            .padding(.horizontal, 1)
                         }
-                        .padding(.horizontal, 1)
+                        .dsEntrance(index: 8)
                     }
-                    .dsEntrance(index: 8)
 
                     // Files.
                     filesContent
@@ -126,7 +129,9 @@ struct DocumentCenterView: View {
             }
         }
         .navigationTitle("Documents")
-        .navigationSubtitle("\(viewModel.totalFileCount) files · \(viewModel.folders.count) folders")
+        .navigationSubtitle(viewModel.totalFileCount == 0
+            ? "No files yet"
+            : "\(viewModel.totalFileCount) files · \(viewModel.folders.count) folders")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -200,6 +205,12 @@ struct DocumentCenterView: View {
 
     // MARK: Files Content
 
+    /// True when a search, folder, type or tag is hiding files.
+    private var isNarrowed: Bool {
+        !viewModel.searchText.trimmingCharacters(in: .whitespaces).isEmpty
+            || viewModel.selectedFolderID != nil || viewModel.typeFilter != nil || !viewModel.selectedTags.isEmpty
+    }
+
     @ViewBuilder
     private var filesContent: some View {
         if viewModel.isLoading {
@@ -207,13 +218,17 @@ struct DocumentCenterView: View {
         } else if let error = viewModel.error {
             DSErrorView(error: error) { await viewModel.retry() }
         } else if viewModel.isEmpty {
+            // Only mention search and filters when one is on.
             DSEmptyState(
                 icon: DS.Icons.documents,
-                title: "No documents found",
-                message: "Adjust your search or filters, or upload your first file.",
+                title: isNarrowed ? "No documents found" : "No documents yet",
+                message: isNarrowed
+                    ? "Try a different search or filter."
+                    : "Upload leases, receipts and photos to keep them in one place.",
                 mood: .documentsEmpty,
                 actionTitle: "Upload",
-                action: { Task { await viewModel.importSampleFile() } }
+                action: { Task { await viewModel.importSampleFile() } },
+                isCompact: true
             )
             .padding(.top, DS.Spacing.xl)
         } else if viewModel.isGrid {
