@@ -63,6 +63,9 @@ struct PropertyListView: View {
                 rentedCard
                     .padding(.top, -10)
 
+                // The places that run the portfolio, one tap away.
+                PortfolioShortcuts()
+
                 // Search + sort.
                 HStack(spacing: DS.Spacing.md) {
                     DSSearchBar(text: $viewModel.searchText, placeholder: "Search properties…")
