@@ -464,7 +464,23 @@ struct PropertyAnalyticsTab: View {
 
     // MARK: Rent
 
+    @ViewBuilder
     private var rentCard: some View {
+        if rent.isEmpty {
+            // Still loading: sketch the card rather than show CA$0.
+            InkBannerCard(title: "Rent collected · 6 months", lift: .soft) {
+                VStack(alignment: .leading, spacing: 10) {
+                    DSSkeleton(shape: .rect(height: 150))
+                    DSSkeleton(shape: .line(width: 180))
+                }
+            }
+            .accessibilityLabel("Loading rent collected")
+        } else {
+            loadedRentCard
+        }
+    }
+
+    private var loadedRentCard: some View {
         let total = rent.reduce(0) { $0 + $1.collected }
         return InkBannerCard(title: "Rent collected · 6 months", lift: .soft) {
             Text(compact(total))
