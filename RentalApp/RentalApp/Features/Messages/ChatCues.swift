@@ -17,6 +17,15 @@ struct RepairPrefill: Identifiable, Equatable, Sendable {
     let details: String
     let category: TicketCategory
     let priority: TicketPriority
+    /// Where the tenant lives, as the thread shows it ("Unit 402 · Beacon
+    /// Place"), so the form can pick the property and unit.
+    var place: String? = nil
+
+    func at(_ place: String) -> RepairPrefill {
+        var copy = self
+        copy.place = place
+        return copy
+    }
 }
 
 enum ChatCues {

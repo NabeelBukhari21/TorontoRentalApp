@@ -288,8 +288,12 @@ extension FakeBackend {
         var messages: [Domain.Message] = []
 
         let unitByID = Dictionary(uniqueKeysWithValues: units.map { ($0.id, $0) })
+        // A tenant's thread is about the home they live in now; an old
+        // lease only when there is no current one (same picks either way,
+        // so the rest of the seed is unchanged).
         let leaseByTenant = Dictionary(
-            leases.map { ($0.primaryTenantID, $0) }, uniquingKeysWith: { first, _ in first }
+            leases.map { ($0.primaryTenantID, $0) },
+            uniquingKeysWith: { first, second in first.status.isCurrent || !second.status.isCurrent ? first : second }
         )
 
         // Tenants with the most recent activity get threads.

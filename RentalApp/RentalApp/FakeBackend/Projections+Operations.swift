@@ -164,10 +164,18 @@ extension Projections {
             guard let participant = conversation.participants.first else { return nil }
 
             let context: String = {
+                // A tenant is shown where they live now, so the thread and
+                // a repair started from it point at the right home.
+                let tenant = participant.role == .tenant
+                    ? backend.tenants.first(where: { $0.id.rawValue == participant.id }) : nil
+                if let tenant, let current = chatContact(forTenantID: tenant.id.description), current.context != "Tenant" {
+                    return current.context
+                }
                 if let unitID = conversation.unitID,
                    let unit = backend.unitByID[unitID],
                    let property = backend.propertyByID[unit.propertyID] {
-                    return "\(unit.label) · \(property.name)"
+                    // A tenant with no current lease has moved out; say so.
+                    return (tenant == nil ? "" : "Moved out · ") + "\(unit.label) · \(property.name)"
                 }
                 if participant.role == .vendor,
                    let vendor = backend.vendors.first(where: { $0.id.rawValue == participant.id }) {

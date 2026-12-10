@@ -94,7 +94,7 @@ struct ChatView: View {
 
                     if let suggestion = viewModel.repairSuggestion {
                         PurrRepairOffer(prefill: suggestion) {
-                            startingRepair = suggestion
+                            startingRepair = suggestion.at(conversation.context)
                             viewModel.dismissSuggestion()
                         } onDismiss: {
                             withAnimation(DS.Motion.smooth) { viewModel.dismissSuggestion() }

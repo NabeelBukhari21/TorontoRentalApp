@@ -102,14 +102,23 @@ struct RentReportingSetupView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .textContentType(.username)
-                    Button("Offer rent reporting") { Task { await viewModel.connect() } }
-                        .disabled(viewModel.isWorking || viewModel.account.trimmingCharacters(in: .whitespaces).count < 2)
                 } header: {
                     Text("Connect FrontLobby")
                 } footer: {
                     Text("FrontLobby reports to Equifax, TransUnion and Landlord Credit Bureau. You need a FrontLobby landlord account. Purrperty only ever sends on-time months, never late or missed rent.")
                 }
                 .inkFormRows()
+
+                // A real button, not a row that reads like another field.
+                Section {
+                    DSButton(title: "Offer rent reporting", icon: "chart.line.uptrend.xyaxis",
+                             isFullWidth: true, isLoading: viewModel.isWorking) {
+                        Task { await viewModel.connect() }
+                    }
+                    .disabled(viewModel.isWorking || viewModel.account.trimmingCharacters(in: .whitespaces).count < 2)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
             }
         }
         .inkList()

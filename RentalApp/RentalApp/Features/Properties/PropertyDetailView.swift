@@ -90,6 +90,17 @@ struct PropertyDetailView: View {
                 DSCardSkeleton(cards: 2).padding(DS.Spacing.lg)
             }
         }
+        // The hero scrolls up under the status bar; a strip of paper keeps
+        // the clock readable over it.
+        .overlay(alignment: .top) {
+            GeometryReader { proxy in
+                DS.Colors.background
+                    .frame(height: proxy.safeAreaInsets.top)
+                    .offset(y: -proxy.safeAreaInsets.top)
+            }
+            .frame(height: 0)
+            .allowsHitTesting(false)
+        }
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
         .task(id: selectedTab) { await viewModel.loadTab(selectedTab) }

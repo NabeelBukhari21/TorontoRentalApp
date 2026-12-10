@@ -62,9 +62,21 @@ final class AuthViewModel {
 
     private let auth: AuthServiceProtocol
 
+    /// The last account's email, offered on sign-in only.
+    private let rememberedEmail: String?
+
     init(auth: AuthServiceProtocol, prefilledEmail: String? = nil) {
         self.auth = auth
+        self.rememberedEmail = prefilledEmail
         self.email = prefilledEmail ?? ""
+    }
+
+    /// Sign-in offers the remembered email; creating an account starts
+    /// blank, since it's someone new. What the person typed is kept.
+    func prepareEmail(forSignUp isSignUp: Bool) {
+        guard let rememberedEmail, !rememberedEmail.isEmpty else { return }
+        if isSignUp, email == rememberedEmail { email = "" }
+        if !isSignUp, email.isEmpty { email = rememberedEmail }
     }
 
     // MARK: Live Validation Helpers

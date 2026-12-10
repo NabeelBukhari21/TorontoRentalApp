@@ -309,6 +309,9 @@ struct AuthFlowView: View {
         guard destination != screen else { return }
         movesForward = destination.rawValue > screen.rawValue
         viewModel.resetTransientState()
+        if destination == .signUp || destination == .login {
+            viewModel.prepareEmail(forSignUp: destination == .signUp)
+        }
         withAnimation(DS.Motion.scene) {
             screen = destination
         }

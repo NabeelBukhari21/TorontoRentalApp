@@ -71,6 +71,7 @@ final class NewMaintenanceRequestViewModel {
         self.sync = sync
         self.analytics = analytics
         self.fixedLocation = fixedLocation
+        self.prefillPlace = prefill?.place
         if let fixedLocation {
             draft.propertyID = fixedLocation.propertyID
             draft.propertyName = fixedLocation.propertyName
@@ -86,6 +87,10 @@ final class NewMaintenanceRequestViewModel {
         }
         startingDraft = draft
     }
+
+    /// Where a repair started from a chat happens, to pick once the
+    /// properties load.
+    private let prefillPlace: String?
 
     /// The draft as the form opened, prefilled or not.
     private var startingDraft = MaintenanceRequestDraft()
@@ -124,6 +129,7 @@ final class NewMaintenanceRequestViewModel {
             if propertyOptions.count == 1, let only = propertyOptions.first {
                 await selectProperty(id: only.id)
             }
+            if let prefillPlace { await select(place: prefillPlace) }
         } catch {
             errorMessage = (error as? AppError ?? .unknown).errorDescription
         }
@@ -142,6 +148,18 @@ final class NewMaintenanceRequestViewModel {
         isLoadingUnits = true
         defer { isLoadingUnits = false }
         unitOptions = (try? await properties.units(forPropertyID: id)) ?? []
+    }
+
+    /// Picks the property and unit named in "Unit 402 · Beacon Place".
+    /// Leaves the choice to the person when nothing matches.
+    private func select(place: String) async {
+        let parts = place.components(separatedBy: " · ").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let property = propertyOptions.first(where: { parts.contains($0.name) }) else { return }
+        await selectProperty(id: property.id)
+        if let unit = unitOptions.first(where: { option in parts.contains { $0 == option.displayName } }) {
+            selectUnit(id: unit.id)
+        }
+        startingDraft = draft
     }
 
     /// Nil selects the common area, which has no tenant.
