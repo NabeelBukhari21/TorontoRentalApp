@@ -283,7 +283,9 @@ struct SearchDesk: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        MangaTabPage(title: "Search", mood: viewModel.purrMood, mark: viewModel.stageMark) {
+        // While typing, results need the room Purr's stage takes.
+        MangaTabPage(title: "Search", mood: viewModel.purrMood, mark: viewModel.stageMark,
+                     hidesStage: isFocused && !viewModel.text.isEmpty) {
             SayBubble { Text(viewModel.stageLine).contentTransition(.opacity) }
                 .overlay(alignment: .topTrailing) {
                     if viewModel.presentation == .results {

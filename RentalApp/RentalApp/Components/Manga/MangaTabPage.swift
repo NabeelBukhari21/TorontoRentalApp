@@ -45,6 +45,9 @@ struct MangaTabPage<Bubble: View, Trailing: View, Content: View>: View {
     let mood: PurrMood
     var mark: EmotionMark? = nil
     var onRefresh: (() async -> Void)? = nil
+    /// Folds Purr's stage away, for when the page needs the room (typing
+    /// a search with the keyboard up).
+    var hidesStage = false
     @ViewBuilder var bubble: () -> Bubble
     @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var content: () -> Content
@@ -56,12 +59,16 @@ struct MangaTabPage<Bubble: View, Trailing: View, Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header
-                PurrHostStage(mood: mood, mark: mark, bubble: bubble)
-                    .padding(.top, 4)
+                if !hidesStage {
+                    PurrHostStage(mood: mood, mark: mark, bubble: bubble)
+                        .padding(.top, 4)
+                        .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .top)))
+                }
                 content()
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 140)
+            .animation(reduceMotion ? nil : DS.Motion.smooth, value: hidesStage)
         }
         .scrollDismissesKeyboard(.interactively)
         .onScrollGeometryChange(for: Bool.self) { geo in
@@ -122,10 +129,10 @@ struct MangaTabPage<Bubble: View, Trailing: View, Content: View>: View {
 
 extension MangaTabPage where Trailing == EmptyView {
     init(title: String, eyebrow: String? = nil, mood: PurrMood, mark: EmotionMark? = nil,
-         onRefresh: (() async -> Void)? = nil,
+         onRefresh: (() async -> Void)? = nil, hidesStage: Bool = false,
          @ViewBuilder bubble: @escaping () -> Bubble, @ViewBuilder content: @escaping () -> Content) {
         self.init(title: title, eyebrow: eyebrow, mood: mood, mark: mark, onRefresh: onRefresh,
-                  bubble: bubble, trailing: { EmptyView() }, content: content)
+                  hidesStage: hidesStage, bubble: bubble, trailing: { EmptyView() }, content: content)
     }
 }
 

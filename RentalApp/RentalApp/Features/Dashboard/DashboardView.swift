@@ -291,15 +291,21 @@ struct DashboardView: View {
             if let toe, selection == nil {
                 HomeToeCard(model: model, toe: toe) { self.toe = nil }
             }
-            Button { withAnimation(DS.Motion.smooth) { isExploring = false; selection = nil } } label: {
-                Label("Back to my day", systemImage: "chevron.up")
-                    .font(DS.Typography.brand(.headline, weight: .semibold))
-                    .foregroundStyle(DS.Colors.textPrimary)
-                    .padding(.horizontal, 18).frame(height: 50)
-                    .homeGlass(radius: 25)
+            // Hidden while a home's card is open: lifted above the card it
+            // sat on the very pin the map had just centred. The card's own
+            // close button comes first.
+            if selection == nil {
+                Button { withAnimation(DS.Motion.smooth) { isExploring = false; selection = nil } } label: {
+                    Label("Back to my day", systemImage: "chevron.up")
+                        .font(DS.Typography.brand(.headline, weight: .semibold))
+                        .foregroundStyle(DS.Colors.textPrimary)
+                        .padding(.horizontal, 18).frame(height: 50)
+                        .homeGlass(radius: 25)
+                }
+                .buttonStyle(SquishStyle())
+                .padding(.bottom, 12)
+                .transition(.opacity)
             }
-            .buttonStyle(SquishStyle())
-            .padding(.bottom, selection == nil ? 12 : 230)
         }
         .padding(.horizontal, 14)
     }

@@ -82,7 +82,9 @@ struct MaintenanceDetailView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .safeAreaInset(edge: .bottom) {
-                    if ticket.status != .done, !commentFocused {
+                    // Offered once work has started; a new request has
+                    // nothing to finish yet, and the bar only covers it.
+                    if ticket.status == .inProgress || ticket.status == .scheduled, !commentFocused {
                         SlideToFinish(title: "Slide to finish") { await finish() }
                             .padding(.horizontal, DS.Spacing.lg)
                             .padding(.bottom, DS.Spacing.sm)

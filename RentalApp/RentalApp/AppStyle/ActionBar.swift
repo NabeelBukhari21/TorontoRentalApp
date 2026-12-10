@@ -22,6 +22,14 @@ extension View {
             .padding(.horizontal)
             .padding(.vertical, 8)
             .frame(maxWidth: 540)
+            // Paper behind the button, so rows don't show through and
+            // look covered; an ink rule marks where the page ends.
+            .frame(maxWidth: .infinity)
+            .background {
+                DS.Colors.background
+                    .overlay(alignment: .top) { Rectangle().fill(DS.Ink.line).frame(height: 2) }
+                    .ignoresSafeArea(edges: .bottom)
+            }
         }
     }
 }

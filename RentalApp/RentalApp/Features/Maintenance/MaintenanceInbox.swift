@@ -321,13 +321,14 @@ struct MaintenanceInbox: View {
             .padding(14)
             .inkPanel(radius: 20)
         }
-        LazyVStack(spacing: 10) {
+        LazyVStack(spacing: 6) {
             ForEach(tickets) { ticket in
                 VStack(spacing: 0) {
                     Button { onOpen(ticket) } label: { MaintenanceTicketCard(ticket: ticket, showsStatus: false) }
                         // Urgent ones already zoom from the row above.
                         .zoomSource(for: .maintenanceDetail(requestID: ticket.id), isEnabled: ticket.priority != .urgent)
                         .buttonStyle(SquishStyle(scale: 0.97))
+                        .contextMenu { moveMenu(ticket) }
                     moveBar(ticket)
                 }
                 .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .trailing).combined(with: .opacity)))
@@ -336,6 +337,8 @@ struct MaintenanceInbox: View {
     }
 
     /// Under each card: send it on to the next step, or anywhere else.
+    /// A slim link row, so the list shows more requests per screen; the
+    /// same moves are on a long press of the card.
     private func moveBar(_ ticket: MaintenanceTicket) -> some View {
         let index = Self.flow.firstIndex(of: ticket.status) ?? 0
         let next = index + 1 < Self.flow.count ? Self.flow[index + 1] : nil
@@ -345,32 +348,33 @@ struct MaintenanceInbox: View {
                     move(ticket, to: next)
                 } label: {
                     Label("Move to \(next.title)", systemImage: "arrow.right")
-                        .font(DS.Typography.brand(.subheadline, weight: .semibold))
-                        .foregroundStyle(DS.Colors.textOnBrand)
-                        .padding(.horizontal, 14).frame(minHeight: 40)
-                        .background(DS.Colors.brand, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(DS.Ink.line, lineWidth: 3))
-                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(DS.Ink.line).offset(x: 3, y: 4))
+                        .font(DS.Typography.brand(.footnote, weight: .bold))
+                        .foregroundStyle(DS.Colors.brandInk)
+                        .frame(minHeight: 32)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(SquishStyle(scale: 0.94))
             }
             Spacer(minLength: 0)
             Menu {
-                ForEach(Self.flow.filter { $0 != ticket.status && $0 != next }) { status in
-                    Button("Move to \(status.title)", systemImage: status.icon) { move(ticket, to: status) }
-                }
+                moveMenu(ticket, except: next)
             } label: {
                 Image(systemName: "ellipsis")
                     .font(DS.Typography.brandFixed(15, weight: .bold))
                     .foregroundStyle(DS.Colors.textSecondary)
-                    .frame(width: 46, height: 40)
-                    .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(DS.Ink.line, lineWidth: 3))
-                    .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(DS.Ink.line).offset(x: 3, y: 4))
+                    .frame(width: 44, height: 32)
+                    .contentShape(.rect)
             }
             .accessibilityLabel("Move somewhere else")
         }
-        .padding(.horizontal, 10).padding(.top, 8)
+        .padding(.horizontal, 14).padding(.top, 2)
+    }
+
+    @ViewBuilder
+    private func moveMenu(_ ticket: MaintenanceTicket, except next: TicketStatus? = nil) -> some View {
+        ForEach(Self.flow.filter { $0 != ticket.status && $0 != next }) { status in
+            Button("Move to \(status.title)", systemImage: status.icon) { move(ticket, to: status) }
+        }
     }
 
     private func move(_ ticket: MaintenanceTicket, to status: TicketStatus) {
