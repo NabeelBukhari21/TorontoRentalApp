@@ -39,7 +39,7 @@ struct EnvelopeListView: View {
         }
         .background(DS.Colors.background)
         .navigationTitle("Signatures")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { isComposing = true } label: { Image(systemName: "plus") }

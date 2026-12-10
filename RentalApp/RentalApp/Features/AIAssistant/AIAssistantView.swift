@@ -61,7 +61,7 @@ struct AIAssistantView: View {
         }
         .navigationTitle("Copilot")
         .navigationSubtitle("Your operations copilot")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .safeAreaInset(edge: .bottom) {
             if viewModel.phase == .ready { composer }
         }

@@ -36,7 +36,7 @@ struct ApplicationsView: View {
         .background(DS.Colors.background)
         .navigationTitle("Applications")
         .navigationSubtitle(viewModel.listing?.title ?? "")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
     }

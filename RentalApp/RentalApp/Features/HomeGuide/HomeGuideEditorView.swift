@@ -38,7 +38,7 @@ struct HomeGuideEditorView: View {
         .background(DS.Colors.background)
         .navigationTitle("Home Guide")
         .navigationSubtitle(viewModel.placeName)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { viewModel.newEntry() } label: {

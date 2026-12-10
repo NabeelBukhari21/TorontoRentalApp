@@ -129,7 +129,7 @@ struct SettingsHubView: View {
             }
         }
         .navigationTitle("Settings")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .onAppear { biometricEnabled = session.session?.biometricEnabled ?? false }
         .sheet(isPresented: $showDeleteAccount) { DeleteAccountView(session: session) }
         .confirmationDialog(

@@ -45,7 +45,7 @@ struct AccountingView: View {
         }
         .background(DS.Colors.background)
         .navigationTitle("Money and taxes")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {

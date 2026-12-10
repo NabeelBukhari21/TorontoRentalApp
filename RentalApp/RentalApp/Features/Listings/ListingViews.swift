@@ -48,7 +48,7 @@ struct ListingListView: View {
         }
         .background(DS.Colors.background)
         .navigationTitle("Listings")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 NavigationLink(value: AppRoute.showings(listingID: nil)) { Label("Showings", systemImage: "calendar.badge.clock") }

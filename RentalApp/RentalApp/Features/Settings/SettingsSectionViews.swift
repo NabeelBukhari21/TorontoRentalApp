@@ -41,7 +41,7 @@ struct SettingsSectionView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .navigationTitle(section.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
     }
 }
 

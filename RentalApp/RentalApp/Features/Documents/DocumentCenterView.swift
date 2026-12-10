@@ -132,7 +132,7 @@ struct DocumentCenterView: View {
         .navigationSubtitle(viewModel.totalFileCount == 0
             ? "No files yet"
             : "\(viewModel.totalFileCount) files · \(viewModel.folders.count) folders")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: AppRoute.signatures) {

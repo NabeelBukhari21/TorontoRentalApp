@@ -137,7 +137,7 @@ struct TenantListView: View {
         }
         .navigationTitle("Tenants")
         .navigationSubtitle("\(viewModel.activeCount) active leases")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Add tenant", systemImage: AppSymbol.invite.rawValue) {

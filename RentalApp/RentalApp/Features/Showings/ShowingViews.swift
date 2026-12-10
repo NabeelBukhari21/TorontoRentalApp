@@ -37,7 +37,7 @@ struct ShowingsView: View {
         .background(DS.Colors.background)
         .navigationTitle("Showings")
         .navigationSubtitle(viewModel.listing?.title ?? "")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { isAdding = true } label: { Image(systemName: "calendar.badge.plus") }

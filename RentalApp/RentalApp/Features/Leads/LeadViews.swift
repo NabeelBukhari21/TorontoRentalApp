@@ -123,7 +123,7 @@ struct LeadsInboxView: View {
         }
         .background(DS.Colors.background)
         .navigationTitle("Inquiries")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { isAdding = true } label: { Image(systemName: "person.badge.plus") }
