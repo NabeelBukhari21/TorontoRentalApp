@@ -4,7 +4,8 @@
 //
 //  Supabase — The staff inbox, live (migration 20261222000100).
 //
-//  One thread per tenant and organization. `inbox()` returns the caller's
+//  One thread per tenant (or vendor) and organization, used by staff and
+//  by the tenant and vendor portals alike. `inbox()` returns the caller's
 //  threads with the other side's name and the unread count; sending,
 //  starting a thread and marking read are functions that check who is
 //  asking. Typing indicators aren't shared yet, so `typingIn` stays empty.
@@ -22,6 +23,8 @@ final class SupabaseMessageRepository: MessageRepositoryProtocol {
     @ObservationIgnored private let cache: RepositoryCache
     private(set) var typingIn: Set<String> = []
     @ObservationIgnored private static let namespace = "messages.live"
+    /// Staff, tenant or vendor: whose messages are "mine" in a thread.
+    @ObservationIgnored private var myRole: String?
 
     init(client: SupabaseClient, cache: RepositoryCache) {
         self.client = client
@@ -85,6 +88,7 @@ final class SupabaseMessageRepository: MessageRepositoryProtocol {
             }
         }
         do {
+            let mine = try await participantRole()
             let rows: [Row] = try await client.from("messages")
                 .select("body, sender_role, created_at, attachments")
                 .eq("conversation_id", value: id)
@@ -100,7 +104,7 @@ final class SupabaseMessageRepository: MessageRepositoryProtocol {
                 }
                 return ChatMessage(
                     text: row.body,
-                    isMine: row.senderRole == "staff",
+                    isMine: row.senderRole == mine,
                     time: row.createdAt.formatted(date: .omitted, time: .shortened),
                     attachment: attachment,
                     showsDateSeparator: day == lastDay ? nil : row.createdAt.formatted(.dateTime.weekday(.wide).month().day())
@@ -109,6 +113,13 @@ final class SupabaseMessageRepository: MessageRepositoryProtocol {
         } catch {
             throw SupabaseErrorMapper.map(error)
         }
+    }
+
+    private func participantRole() async throws -> String {
+        if let myRole { return myRole }
+        let role: String? = try await client.rpc("my_participant_role").execute().value
+        myRole = role ?? "staff"
+        return myRole ?? "staff"
     }
 
     func totalUnread() async throws -> Int {

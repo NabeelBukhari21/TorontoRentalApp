@@ -227,6 +227,8 @@ struct MaintenanceTicket: Identifiable, Sendable {
     var createdAt: Date? = nil
     /// A short video of the problem, when one was added.
     var videoURL: URL? = nil
+    /// When it was fixed, for a request that's done.
+    var resolvedAt: Date? = nil
 }
 
 // MARK: - Mock Data

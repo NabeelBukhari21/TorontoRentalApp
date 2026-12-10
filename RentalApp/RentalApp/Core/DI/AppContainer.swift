@@ -405,28 +405,35 @@ final class AppContainer {
         let payments = SupabasePaymentRepository(client: client, cache: .shared)
         let properties = SupabasePropertyRepository(client: client, cache: .shared, offline: offlineGate)
         let maintenance = SupabaseMaintenanceRepository(client: client, cache: .shared)
+        let tenants = SupabaseTenantRepository(client: client, cache: .shared)
+        let lifecycle = LifecycleServices.supabase(client: client, projectURL: SupabaseConfig.fromBundle().url)
+        let team = lifecycle.makeTeam?(lifecycle.publicLinks)
         return AppContainer(
             // ── Live (Supabase) ─────────────────────────────────────
             properties: properties,
-            tenants: SupabaseTenantRepository(client: client, cache: .shared),
+            tenants: tenants,
             payments: payments,
-            // ── Still in-memory: the portals' account lookups ───────
-            tenantPortal: InMemoryTenantPortalRepository(),
-            vendorPortal: InMemoryVendorPortalRepository(),
-            // ── Live (Supabase) ─────────────────────────────────────
+            tenantPortal: SupabaseTenantPortalRepository(client: client),
+            vendorPortal: SupabaseVendorPortalRepository(client: client),
             maintenance: maintenance,
             messages: SupabaseMessageRepository(client: client, cache: .shared),
             documents: SupabaseDocumentRepository(client: client, cache: .shared),
             notifications: notificationRepo,
-            dashboard: InMemoryDashboardRepository(
-                payments: payments, properties: properties, maintenance: maintenance,
-                cache: .shared
+            dashboard: LiveDashboardRepository(
+                payments: payments, properties: properties, maintenance: maintenance, tenants: tenants,
+                activity: {
+                    try await (team?.activity(limit: 8) ?? []).map { entry in
+                        ActivityItem(icon: entry.symbol, kind: .info, title: entry.summary, subtitle: entry.actor,
+                                     time: entry.at.formatted(.relative(presentation: .named)),
+                                     isNew: entry.at > Date.now.addingTimeInterval(-10_800))
+                    }
+                }
             ),
             profile: InMemoryProfileRepository(),
             preferences: InMemoryPreferencesRepository(),
             billing: InMemoryBillingRepository(),
             integrations: InMemoryIntegrationsRepository(),
-            copilot: InMemoryCopilotRepository(cache: .shared),
+            copilot: LiveCopilotRepository(properties: properties, tenants: tenants, payments: payments, maintenance: maintenance),
 
             auth: SupabaseAuthService(client: client, store: sessionStore),
             organization: SupabaseOrganizationService(client: client),
@@ -445,10 +452,11 @@ final class AppContainer {
             offline: offlineGate,
             conflicts: ConflictCenter(toasts: toastCenter),
             toasts: toastCenter,
-            // The unported domains still read the mock backend; a real
+            // Settings-side mocks (profile, preferences, billing,
+            // integrations) still read the mock backend; a real
             // organization must not see the demo portfolio in them.
             workspace: MockWorkspace(cache: .shared),
-            lifecycle: .supabase(client: client, projectURL: SupabaseConfig.fromBundle().url),
+            lifecycle: lifecycle,
             legalRecorder: SupabaseLegalRecorder(client: client)
         )
     }

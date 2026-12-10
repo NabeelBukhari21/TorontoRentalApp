@@ -60,6 +60,18 @@ enum RecordPresentation {
         date.formatted(.dateTime.month(.abbreviated).day())
     }
 
+    /// "Today, 2:00 PM", "Tomorrow, 9:30 AM", "Thu, 4:00 PM", else "Dec 18":
+    /// the shape Home's day plan reads back.
+    static func dueLabel(_ date: Date, now: Date = .now) -> String {
+        let calendar = Calendar.current
+        let time = date.formatted(date: .omitted, time: .shortened)
+        if calendar.isDateInToday(date) { return "Today, \(time)" }
+        if calendar.isDateInTomorrow(date) { return "Tomorrow, \(time)" }
+        let days = calendar.dateComponents([.day], from: now, to: date).day ?? 0
+        if days < 7 { return "\(date.formatted(.dateTime.weekday(.abbreviated))), \(time)" }
+        return monthDay(date)
+    }
+
     static func monthYear(_ date: Date) -> String {
         date.formatted(.dateTime.month(.abbreviated).year())
     }

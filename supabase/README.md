@@ -48,6 +48,7 @@ supabase db push
 | `20261220000100_live_rent_roll.sql` | Live rent roll: one rule for what's owed (`lease_month_owing`), counted from when a lease was added; arrears; `record_rent_payment` (the only way the app adds a payment row); reminders noted; the tenant ledger; tenant standing from the same rule |
 | `20261221000100_live_maintenance.sql` | Live maintenance for staff, tenants and vendors: `maintenance_board`; one checked function per action (report, attach photos and video, status, assign, comment, reply sent, book a visit, vendor accept, decline and done); timeline; vendors act only through functions now; tenant and vendor writes no longer blocked by the org-stamp trigger |
 | `20261222000100_live_messages_documents.sql` | Live messaging (one thread per tenant; `inbox()`, send, start a thread, mark read, each checked; tenants' messages no longer blocked by the org-stamp trigger; `landlord_name` for a tenant's own landlord) and the document library (`document_library` view, per-person favourites) |
+| `20261223000100_live_portals.sql` | Live portals: `my_tenant_account` and `my_vendor_account` (linked by sign-in, with the thread to their landlord), `my_participant_role`, the vendor's thread; `resolved_at` on the repair board |
 
 Enum values are copied from the `rawValue` of the Swift `Domain` enums. **If you change one, change both** — a mismatch decodes silently to `.unknown` rather than failing loudly.
 
@@ -333,6 +334,8 @@ deno test -A functions_test.ts
 | Rent roll, recorded payments, ledger | Supabase (`SupabasePaymentRepository`) |
 | Maintenance (with photos and video in storage) | Supabase (`SupabaseMaintenanceRepository`) |
 | Messaging and documents | Supabase (`SupabaseMessageRepository`, `SupabaseDocumentRepository`) |
-| Tenant and vendor portal lookups | schema + RLS ready; repositories still in-memory |
+| Tenant and vendor portals | Supabase (`SupabaseTenantPortalRepository`, `SupabaseVendorPortalRepository`) |
+| Home and Copilot | Built from the live repositories (`LiveDashboardRepository`, `LiveCopilotRepository`) |
+| Profile, preferences, billing (StoreKit) | still in-memory |
 
 The remaining repositories are swapped one line at a time in `AppContainer.supabaseGraph()`. `AppContainer.live(backend: .inMemory)` still returns the full mock graph, and previews always use it.

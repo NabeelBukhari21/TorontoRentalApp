@@ -76,9 +76,11 @@ final class SupabaseMaintenanceRepository: MaintenanceRepositoryProtocol {
         let vendorJobs: Int?
         let vendorResponseHours: Int?
         let comments: [Comment]
+        let resolvedAt: Date?
 
         enum CodingKeys: String, CodingKey {
             case id, title, details, category, priority, status, photos, summary, comments
+            case resolvedAt = "resolved_at"
             case organizationId = "organization_id"
             case unitId = "unit_id"
             case tenantId = "tenant_id"
@@ -156,7 +158,8 @@ final class SupabaseMaintenanceRepository: MaintenanceRepositoryProtocol {
                 propertyAddress: propertyAddress,
                 tenantID: tenantId?.uuidString.lowercased(),
                 createdAt: createdAt,
-                videoURL: videoURL
+                videoURL: videoURL,
+                resolvedAt: resolvedAt
             )
         }
     }

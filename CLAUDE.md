@@ -283,9 +283,14 @@ colourful, for students, on a white background.
     (`WorkspaceArchive`); repairs, messages, documents and notifications
     still reset on relaunch. `-PurrpertyResetMockData YES` starts fresh.
     An invited email that signs up joins that organization.
-  - Supabase isn't configured. Rent roll, tenants, leases, maintenance,
-    messaging and documents still use in-memory repositories in the live
-    graph; Round 2 features have Supabase repositories.
+  - Supabase isn't configured. With it, the live graph reads Supabase for
+    properties, tenants and leases, the rent roll and ledger, maintenance
+    (photos and video in storage), messages, documents and both portals;
+    Home (`LiveDashboardRepository`) and Copilot (`LiveCopilotRepository`,
+    `CopilotFacts`) are built from those repositories. Profile,
+    preferences and billing are still in-memory. Writes go through
+    checked SQL functions (`supabase/migrations/2026121*`–`20261223*`), each
+    with a PGlite test.
   - Provider details to confirm before switching on: Certn's case
     fields, Flinks's token field, FrontLobby's integration fields, Stripe
     Express vs Accounts v2.
