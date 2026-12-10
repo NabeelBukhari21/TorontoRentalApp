@@ -138,7 +138,7 @@ extension FakeBackend {
         var openOfKind: [String: Int] = [:]
         let kept = newestFirst.filter { request in
             guard request.status.isOpen else { return true }
-            let unitKey = "\(request.unitID.description)|\(request.title)"
+            let unitKey = "\(request.unitID?.description ?? "none")|\(request.title)"
             guard seenInUnit.insert(unitKey).inserted else { return false }
             openOfKind[request.title, default: 0] += 1
             return openOfKind[request.title, default: 0] <= 3
