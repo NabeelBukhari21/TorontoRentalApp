@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Observation
+import OSLog
 
 @MainActor
 @Observable
@@ -33,7 +34,13 @@ final class DocumentsViewModel {
     var previewURL: URL?
 
     func open(_ file: DocFile) {
-        previewURL = DocumentFiles.url(for: file)
+        Task {
+            do {
+                previewURL = try await repository.localCopy(of: file)
+            } catch {
+                AppLog.app.failure("Couldn't open a document", error: error)
+            }
+        }
     }
 
     private(set) var list: AsyncListModel<DocFile>!

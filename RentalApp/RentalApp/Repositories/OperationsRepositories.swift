@@ -487,21 +487,9 @@ final class InMemoryMessageRepository: MessageRepositoryProtocol {
     }
 
     static func apply(_ query: MessageQuery, to source: [Conversation]) -> [Conversation] {
-        var result = source
-
-        if let term = query.searchTerm {
-            result = result.filter { $0.name.matches(term) || $0.context.matches(term) || $0.lastMessage.matches(term) }
-        }
-        if let role = query.filter.role {
-            result = result.filter { $0.role == role }
-        }
-        if query.filter.unreadOnly {
-            result = result.filter { $0.unreadCount > 0 }
-        }
-
-        // Pinned first; otherwise keep the incoming (most recent) order.
-        return result.filter(\.isPinned) + result.filter { !$0.isPinned }
+        query.apply(to: source)
     }
+
 }
 
 // MARK: - Documents
@@ -612,30 +600,9 @@ final class InMemoryDocumentRepository: DocumentRepositoryProtocol {
     }
 
     static func apply(_ query: DocumentQuery, to source: [DocFile]) -> [DocFile] {
-        var result = source
-
-        if let folderID = query.filter.folderID {
-            result = result.filter { $0.folderID == folderID }
-        }
-        if let type = query.filter.type {
-            result = result.filter { $0.type == type }
-        }
-        if !query.filter.tags.isEmpty {
-            result = result.filter { !query.filter.tags.isDisjoint(with: $0.tags) }
-        }
-        if let term = query.searchTerm {
-            result = result.filter {
-                $0.name.matches(term) || $0.tags.contains { $0.matches(term) }
-            }
-        }
-
-        if query.sort.field == .name {
-            let ascending = query.sort.direction.isAscending
-            result.sort { ascending ? $0.name < $1.name : $0.name > $1.name }
-        }
-
-        return result
+        query.apply(to: source)
     }
+
 }
 
 // MARK: - Notifications

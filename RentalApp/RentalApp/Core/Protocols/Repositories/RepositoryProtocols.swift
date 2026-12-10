@@ -565,6 +565,14 @@ protocol DocumentRepositoryProtocol: AnyObject {
     func upload(named name: String, type: DocFileType, folderID: String) async throws
     /// Adds a file the user picked (already copied into the app).
     func add(_ file: DocumentFiles.Imported, folderID: String) async throws
+    /// A file on this phone to show: downloaded first when it lives on the server.
+    func localCopy(of file: DocFile) async throws -> URL?
+}
+
+extension DocumentRepositoryProtocol {
+    func localCopy(of file: DocFile) async throws -> URL? {
+        DocumentFiles.url(for: file)
+    }
 }
 
 // MARK: - Notifications

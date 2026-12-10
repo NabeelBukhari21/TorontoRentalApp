@@ -52,7 +52,7 @@ struct DocFolder: Identifiable {
 }
 
 struct DocFile: Identifiable, Sendable {
-    let id = UUID()
+    var id = UUID()
     let name: String
     let type: DocFileType
     let size: String
@@ -64,6 +64,9 @@ struct DocFile: Identifiable, Sendable {
     /// The file on this phone, for one the user imported. Samples have
     /// none; `DocumentFiles.url(for:)` draws them a page.
     var localURL: URL? = nil
+    /// Where the file lives in storage, for one kept on the server. The
+    /// repository downloads it on open (`localCopy(of:)`).
+    var remotePath: String? = nil
 }
 
 struct DocUpload: Identifiable {

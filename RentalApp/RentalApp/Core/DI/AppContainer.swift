@@ -406,17 +406,17 @@ final class AppContainer {
         let properties = SupabasePropertyRepository(client: client, cache: .shared, offline: offlineGate)
         let maintenance = SupabaseMaintenanceRepository(client: client, cache: .shared)
         return AppContainer(
-            // ── Ported to Supabase ──────────────────────────────────
+            // ── Live (Supabase) ─────────────────────────────────────
             properties: properties,
-
-            // ── Still in-memory; each is one file away ──────────────
             tenants: SupabaseTenantRepository(client: client, cache: .shared),
             payments: payments,
+            // ── Still in-memory: the portals' account lookups ───────
             tenantPortal: InMemoryTenantPortalRepository(),
             vendorPortal: InMemoryVendorPortalRepository(),
+            // ── Live (Supabase) ─────────────────────────────────────
             maintenance: maintenance,
-            messages: InMemoryMessageRepository(cache: .shared),
-            documents: InMemoryDocumentRepository(cache: .shared),
+            messages: SupabaseMessageRepository(client: client, cache: .shared),
+            documents: SupabaseDocumentRepository(client: client, cache: .shared),
             notifications: notificationRepo,
             dashboard: InMemoryDashboardRepository(
                 payments: payments, properties: properties, maintenance: maintenance,
