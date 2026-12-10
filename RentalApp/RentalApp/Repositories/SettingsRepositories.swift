@@ -228,14 +228,16 @@ final class InMemoryPreferencesRepository: PreferencesRepositoryProtocol {
 final class InMemoryBillingRepository: BillingRepositoryProtocol {
 
     let planName = "Purrperty Premium"
-    let planPrice = "$49/mo"
-    let unitQuota = 60
-    let unitsUsed = 48
+    /// The same price the paywall sells (the monthly Premium product).
+    let planPrice = "CA$49.99/mo"
+    /// Read from the workspace, so the meter matches the portfolio.
+    var unitQuota: Int { FakeBackend.shared.organization.unitQuota }
+    var unitsUsed: Int { FakeBackend.shared.units.count }
 
     let invoices: [InvoiceItem] = [
-        InvoiceItem(period: "July 2026", amount: "$49.00", status: "Paid"),
-        InvoiceItem(period: "June 2026", amount: "$49.00", status: "Paid"),
-        InvoiceItem(period: "May 2026", amount: "$49.00", status: "Paid")
+        InvoiceItem(period: "November 2026", amount: "CA$49.99", status: "Paid"),
+        InvoiceItem(period: "October 2026", amount: "CA$49.99", status: "Paid"),
+        InvoiceItem(period: "September 2026", amount: "CA$49.99", status: "Paid")
     ]
 }
 

@@ -94,8 +94,11 @@ struct TenantListView: View {
                     } else if viewModel.isEmpty {
                         DSEmptyState(
                             icon: DS.Icons.tenants,
-                            title: "No tenants found",
-                            message: "Try a different search or filter, or add your first tenant.",
+                            // Only blame the search when there is one.
+                            title: isNarrowed ? "No tenants found" : "No tenants yet",
+                            message: isNarrowed
+                                ? "Try a different search or filter."
+                                : "Add your first tenant to track their lease and rent.",
                             mood: .tenants,
                             actionTitle: "Add Tenant",
                             action: { router.present(.newTenant) }
@@ -142,6 +145,11 @@ struct TenantListView: View {
                 }
             }
         }
+    }
+
+    /// True when a search or filter is hiding tenants.
+    private var isNarrowed: Bool {
+        !viewModel.searchText.trimmingCharacters(in: .whitespaces).isEmpty || viewModel.filter != .all
     }
 
     private var divider: some View {

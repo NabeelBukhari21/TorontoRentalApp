@@ -74,6 +74,7 @@ final class HomeModel {
 
     /// Who owes, in words.
     var rentLine: String {
+        if roll.rows.isEmpty { return "No rent due yet. Add a tenant to start." }
         if roll.owingCount == 0 { return "Everyone has paid." }
         if roll.outstanding == 0 { return "This month is in. \(roll.owingCount) still owe \(dollars(roll.arrears)) from before." }
         return "\(roll.owingCount) still to pay, \(dollars(roll.outstanding + roll.arrears)) to come."

@@ -285,7 +285,7 @@ struct PropertyListView: View {
     /// The hero: how much of the portfolio is rented, as a charge gauge.
     private var rentedCard: some View {
         InkBannerCard(title: "Rented · all homes") {
-            Text(emptyUnits == 0 ? "all full" : "\(emptyUnits) empty")
+            Text(viewModel.totalUnits == 0 ? "no units yet" : emptyUnits == 0 ? "all full" : "\(emptyUnits) empty")
                 .foregroundStyle(emptyUnits == 0 ? DS.Ink.gold : DS.Ink.shade)
         } content: {
             VStack(alignment: .leading, spacing: 14) {

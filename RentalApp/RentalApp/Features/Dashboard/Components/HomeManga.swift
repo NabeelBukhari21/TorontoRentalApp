@@ -134,7 +134,7 @@ struct HomeStrip: View {
             // Panel 1: rent.
             NarrationBox(text: Date.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                 .scaleEffect(0.85, anchor: .topLeading)
-            Text(isAllIn ? "Rent's\nall in!" : "\(Int((rate * 100).rounded()))% of\nrent in.")
+            Text(model.roll.rows.isEmpty ? "No rent\ndue yet." : isAllIn ? "Rent's\nall in!" : "\(Int((rate * 100).rounded()))% of\nrent in.")
                 .font(DS.Typography.brandFixed(28, weight: .bold))
                 .foregroundStyle(DS.Colors.textPrimary)
                 .lineSpacing(-4)

@@ -74,7 +74,7 @@ struct DSProgressRing: View {
                 .rotationEffect(.degrees(-90))
 
             VStack(spacing: 0) {
-                Text("\(Int(animatedValue * 100))%")
+                Text("\(Int((animatedValue * 100).rounded()))%")
                     .font(DS.Typography.statValueSmall)
                     .foregroundStyle(DS.Colors.textPrimary)
                     .contentTransition(.numericText())
