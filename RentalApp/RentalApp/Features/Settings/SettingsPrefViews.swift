@@ -211,6 +211,7 @@ struct SettingsAppearancePage: View {
     @State private var viewModel: PreferencesSettingsViewModel
     #if DEBUG
     @State private var showsPurrGallery = false
+    @State private var showsDesignKit = false
     #endif
 
     /// Builds against the app's shared graph.
@@ -306,6 +307,9 @@ struct SettingsAppearancePage: View {
             Button("All of Purr's moods") { showsPurrGallery = true }
                 .font(.footnote.weight(.semibold))
                 .sheet(isPresented: $showsPurrGallery) { PurrGallery() }
+            Button("Design kit") { showsDesignKit = true }
+                .font(.footnote.weight(.semibold))
+                .fullScreenCover(isPresented: $showsDesignKit) { DesignKitGallery() }
             #endif
         }
     }
