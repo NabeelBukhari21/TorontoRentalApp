@@ -375,7 +375,7 @@ enum TorontoSeeds {
     static func vendorUpdates(for status: Domain.MaintenanceRequest.Status) -> [String]? {
         switch status {
         case .scheduled:
-            ["Confirmed for tomorrow between 2 and 4 PM.", "Can you confirm someone will be home to let me in?"]
+            ["Confirmed. I'll be there at the booked time.", "Can you confirm someone will be home to let me in?"]
         case .inProgress:
             ["On my way — should be there in about 20 minutes.",
              "Running about 30 minutes behind, apologies.",

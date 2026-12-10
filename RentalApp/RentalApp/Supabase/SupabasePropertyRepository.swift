@@ -397,7 +397,7 @@ final class SupabasePropertyRepository: PropertyRepositoryProtocol {
     private static func requestStatusLabel(_ raw: String) -> String {
         switch raw {
         case "new":            "New"
-        case "triaged":        "Triaged"
+        case "triaged":        "New"
         case "scheduled":      "Scheduled"
         case "in_progress":    "In Progress"
         case "awaiting_parts": "Awaiting Parts"

@@ -81,10 +81,16 @@ struct ListingListView: View {
 struct ListingCard: View {
     let listing: Domain.Listing
 
+    /// A draft nobody has written yet still says what it's for.
+    static func placeholderTitle(_ listing: Domain.Listing) -> String {
+        let size = listing.bedrooms == 0 ? "Studio" : "\(listing.bedrooms)-bedroom"
+        return "\(size) · not written yet"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text(listing.title.isEmpty ? "Untitled listing" : listing.title)
+                Text(listing.title.isEmpty ? Self.placeholderTitle(listing) : listing.title)
                     .font(DS.Typography.brand(.headline, weight: .bold))
                     .foregroundStyle(DS.Ink.line)
                     .lineLimit(2)
@@ -149,7 +155,7 @@ struct ListingEditorView: View {
             Text(viewModel.errorMessage ?? "")
         }
         .task { await viewModel.load() }
-        .onDisappear { Task { await viewModel.save() } }
+        .onDisappear { viewModel.saveOnLeave() }
     }
 
     @ViewBuilder

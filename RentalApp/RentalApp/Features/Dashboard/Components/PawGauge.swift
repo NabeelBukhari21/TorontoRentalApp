@@ -70,7 +70,9 @@ extension HomeModel {
     func detail(_ toe: PawToe) -> String {
         switch toe {
         case .rent: rentLine
-        case .homes: "\(dashboard.occupiedUnits) of \(dashboard.unitCount) rented. \(dashboard.vacantUnits) empty."
+        // Empty means not rented, vacant or turning over, the same count
+        // Properties and Search show.
+        case .homes: "\(dashboard.occupiedUnits) of \(dashboard.unitCount) rented. \(max(0, dashboard.unitCount - dashboard.occupiedUnits)) empty."
         case .repairs: "\(requests) open. I've sorted them by urgency."
         case .tasks: urgentTasks > 0 ? "\(urgentTasks) urgent today. Let's go!" : "\(openTasks.count) things lined up."
         case .streak: "\(dashboard.streak.count) months of rent on time."

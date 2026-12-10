@@ -62,7 +62,11 @@ extension FakeBackend {
             }()
 
             let matching = vendors.filter { $0.trades.contains(issue.trade) }
-            let vendor = status == .new ? nil : matching.randomElement(using: &rng)
+            // Drawn for every non-new request so the seed stays the same,
+            // but a triaged request has no vendor yet: assigning one moves
+            // it to in progress.
+            let picked = status == .new ? nil : matching.randomElement(using: &rng)
+            let vendor = status == .triaged ? nil : picked
             let suggested = matching.randomElement(using: &rng)
 
             let resolvedAt: Date? = status == .completed
@@ -120,11 +124,27 @@ extension FakeBackend {
             requests.append(request)
             updates.append(contentsOf: Self.makeUpdates(
                 for: request, orgID: orgID, tenant: tenant,
-                vendor: vendor, coordinators: coordinators, rng: &rng
+                vendor: picked, coordinators: coordinators, rng: &rng
             ))
         }
 
-        return (requests.sorted { $0.createdAt > $1.createdAt }, updates)
+        // Twenty kinds of problem over ~130 tickets repeat by chance. Keep
+        // the open ones believable: never the same open problem twice in
+        // one unit, and at most three of a kind open across the portfolio
+        // (the newest stay). Filtered afterwards so every other seeded
+        // value is unchanged.
+        let newestFirst = requests.sorted { $0.createdAt > $1.createdAt }
+        var seenInUnit = Set<String>()
+        var openOfKind: [String: Int] = [:]
+        let kept = newestFirst.filter { request in
+            guard request.status.isOpen else { return true }
+            let unitKey = "\(request.unitID.description)|\(request.title)"
+            guard seenInUnit.insert(unitKey).inserted else { return false }
+            openOfKind[request.title, default: 0] += 1
+            return openOfKind[request.title, default: 0] <= 3
+        }
+        let keptIDs = Set(kept.map(\.id))
+        return (kept, updates.filter { keptIDs.contains($0.requestID) })
     }
 
     /// The append-only history for one request.
@@ -158,19 +178,27 @@ extension FakeBackend {
             createdAt: advance(1)
         ))
 
+        // `vendor` is the one drawn for the request; a triaged request
+        // didn't keep it. The draws happen either way so the rest of the
+        // seed stays the same.
         if let vendor {
-            result.append(.init(
-                organizationID: orgID, requestID: request.id,
-                authorUserID: coordinators.randomElement(using: &rng)?.id,
-                kind: .vendorAssigned,
-                body: "Assigned to \(vendor.contactName ?? vendor.companyName) · \(vendor.companyName)",
-                createdAt: advance(rng.int(20...260))
-            ))
+            let author = coordinators.randomElement(using: &rng)?.id
+            let minutes = rng.int(20...260)
+            if request.assignedVendorID != nil {
+                result.append(.init(
+                    organizationID: orgID, requestID: request.id,
+                    authorUserID: author,
+                    kind: .vendorAssigned,
+                    body: "Assigned to \(vendor.contactName ?? vendor.companyName) · \(vendor.companyName)",
+                    createdAt: advance(minutes)
+                ))
+            }
         }
 
         // A vendor update only once there's a vendor, and one that fits
         // where the job is.
-        if let vendor, let updates = TorontoSeeds.vendorUpdates(for: request.status), rng.chance(0.7) {
+        if let vendor, request.assignedVendorID != nil,
+           let updates = TorontoSeeds.vendorUpdates(for: request.status), rng.chance(0.7) {
             result.append(.init(
                 organizationID: orgID, requestID: request.id,
                 authorVendorID: vendor.id, kind: .comment,

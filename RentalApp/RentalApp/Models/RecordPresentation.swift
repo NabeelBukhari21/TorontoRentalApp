@@ -11,10 +11,12 @@ import Foundation
 
 enum RecordPresentation {
 
+    /// Triaged reads as New: the AI sorting it doesn't move it along the
+    /// app's workflow (New → In progress → Scheduled → Done), and the
+    /// request's own page says New, so the lists do too.
     static func statusLabel(_ status: Domain.MaintenanceRequest.Status) -> String {
         switch status {
-        case .new: "New"
-        case .triaged: "Triaged"
+        case .new, .triaged: "New"
         case .scheduled: "Scheduled"
         case .inProgress: "In progress"
         case .awaitingParts: "Awaiting parts"
@@ -32,7 +34,7 @@ enum RecordPresentation {
         if priority.isCritical { return .danger }
         switch status {
         case .inProgress, .awaitingParts: return .warning
-        case .scheduled, .triaged: return .info
+        case .scheduled: return .info
         default: return .neutral
         }
     }

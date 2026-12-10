@@ -236,51 +236,58 @@ enum Projections {
         guard let tenant = backend.tenants.first(where: { $0.id.description == id }),
               let lease = backend.activeLease(for: tenant.id) else { return [] }
 
-        var events: [TenantEvent] = []
+        // Each event keeps its real date so the list reads newest first.
+        var events: [(date: Date, event: TenantEvent)] = []
 
         for payment in backend.payments(for: lease.id).prefix(4) where payment.status == .paid {
-            events.append(
-                TenantEvent(
-                    icon: DS.Icons.payment, kind: .success,
-                    title: "\(FakeDateFormat.monthYear(payment.dueOn)) rent received",
-                    detail: "\(payment.amount.formatted()) · \(methodLabel(payment.method))",
-                    date: FakeDateFormat.monthDay(payment.paidAt ?? payment.dueOn)
-                )
-            )
+            let paid = payment.paidAt ?? payment.dueOn
+            events.append((paid, TenantEvent(
+                icon: DS.Icons.payment, kind: .success,
+                title: paymentTitle(payment),
+                detail: "\(payment.amount.formatted()) · \(methodLabel(payment.method))",
+                date: FakeDateFormat.monthDay(paid)
+            )))
         }
 
         for request in backend.requests.filter({ $0.reportedByTenantID == tenant.id }).prefix(3) {
-            events.append(
-                TenantEvent(
-                    icon: DS.Icons.maintenance,
-                    kind: request.status == .completed ? .success : .warning,
-                    title: request.title,
-                    detail: request.status == .completed
-                        ? "Resolved in \(request.resolutionHours ?? 0)h"
-                        : statusLabel(request.status),
-                    date: FakeDateFormat.monthDay(request.createdAt)
-                )
-            )
+            events.append((request.createdAt, TenantEvent(
+                icon: DS.Icons.maintenance,
+                kind: request.status == .completed ? .success : .warning,
+                title: request.title,
+                detail: request.status == .completed
+                    ? "Resolved in \(request.resolutionHours ?? 0)h"
+                    : statusLabel(request.status),
+                date: FakeDateFormat.monthDay(request.createdAt)
+            )))
         }
 
-        events.append(
-            TenantEvent(
-                icon: DS.Icons.lease, kind: .neutral,
-                title: "Lease signed",
-                detail: "\(FakeDateFormat.monthYear(lease.term.start)) – \(FakeDateFormat.monthYear(lease.term.end))",
-                date: FakeDateFormat.monthDay(lease.signedAt ?? lease.term.start)
-            )
-        )
-        events.append(
-            TenantEvent(
-                icon: "key.fill", kind: .neutral,
-                title: "Moved in",
-                detail: backend.unitByID[lease.unitID]?.label ?? "Unit",
-                date: FakeDateFormat.monthDay(lease.term.start)
-            )
-        )
+        let signed = lease.signedAt ?? lease.term.start
+        events.append((signed, TenantEvent(
+            icon: DS.Icons.lease, kind: .neutral,
+            title: "Lease signed",
+            detail: "\(FakeDateFormat.monthYear(lease.term.start)) – \(FakeDateFormat.monthYear(lease.term.end))",
+            date: FakeDateFormat.monthDay(signed)
+        )))
+        events.append((lease.term.start, TenantEvent(
+            icon: "key.fill", kind: .neutral,
+            title: "Moved in",
+            detail: backend.unitByID[lease.unitID]?.label ?? "Unit",
+            date: FakeDateFormat.monthDay(lease.term.start)
+        )))
 
-        return events
+        return events.sorted { $0.date > $1.date }.map(\.event)
+    }
+
+    /// Rent is named by its month; anything else by what it was for.
+    private static func paymentTitle(_ payment: Domain.Payment) -> String {
+        switch payment.kind {
+        case .rent: "\(FakeDateFormat.monthYear(payment.dueOn)) rent received"
+        case .deposit: "Last month's rent deposit received"
+        case .utilities: "Utilities paid"
+        case .parking: "Parking paid"
+        case .nsfFee: "Returned-payment charge paid"
+        default: "Payment received"
+        }
     }
 
     static func documents(forTenantID id: String) -> [PropertyDocRow] {

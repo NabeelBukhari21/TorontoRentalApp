@@ -69,7 +69,7 @@ struct TicketPhotoThumb: View {
             VStack {
                 Spacer()
                 HStack {
-                    Text("IMG_0\(index + 1)")
+                    Text("SAMPLE")
                         .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(DS.Colors.onFixedColor)
                     Spacer()

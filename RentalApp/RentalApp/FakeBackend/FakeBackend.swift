@@ -27,7 +27,7 @@ final class FakeBackend {
 
     /// The demo portfolio. Built once, on first access, and kept so going
     /// back to it never regenerates it.
-    private static let demo = FakeBackend()
+    static let demo = FakeBackend()
 
     /// Which world `shared` holds.
     enum Workspace: Equatable {

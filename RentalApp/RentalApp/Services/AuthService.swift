@@ -49,19 +49,19 @@ enum MockAccountDirectory {
             userID: "usr_owner_0001",
             email: "owner@rentos.ca",
             password: "rentos",
-            fullName: "Amara Okonkwo",
+            fullName: "Syed Bukhari",
             role: .owner,
             organizationID: demoOrganizationID,
-            organizationName: "Harbourfront Residential"
+            organizationName: "Bukhari Properties"
         ),
         MockAccount(
             userID: "usr_manager_0002",
             email: "manager@rentos.ca",
             password: "rentos",
-            fullName: "Daniel Chen",
+            fullName: "Sarah Mitchell",
             role: .propertyManager,
             organizationID: demoOrganizationID,
-            organizationName: "Harbourfront Residential",
+            organizationName: "Bukhari Properties",
             mfaEnrolled: true
         ),
         MockAccount(
@@ -99,6 +99,39 @@ extension MockAccount {
     init(_ saved: MockDirectory.Account) {
         self.init(userID: saved.userID, email: saved.email, password: "", fullName: saved.fullName,
                   role: saved.role, organizationID: saved.organizationID, organizationName: saved.organizationName)
+    }
+}
+
+// MARK: - Demo Identity
+
+/// The seeded accounts sign into the seeded workspace, so their names come
+/// from it: the demo owner is the workspace's owner, the demo tenant is the
+/// tenant the portal shows, and the company is the organization's name.
+/// Without this the app had two people and two company names at once.
+@MainActor
+enum DemoIdentity {
+
+    static func aligned(_ session: AuthSession) -> AuthSession {
+        guard let seeded = MockAccountDirectory.account(email: session.email),
+              seeded.userID == session.userID else { return session }
+        let world = FakeBackend.demo
+        var aligned = session
+        switch seeded.role {
+        case .owner:
+            if let user = world.users.first(where: { $0.role == .owner }) { aligned.fullName = user.fullName }
+        case .propertyManager:
+            if let user = world.users.first(where: { $0.role == .propertyManager }) { aligned.fullName = user.fullName }
+        case .tenant:
+            if let tenant = InMemoryTenantPortalRepository.demoTenant(in: world) { aligned.fullName = tenant.fullName }
+        case .vendor:
+            if let name = InMemoryVendorPortalRepository.demoVendor(in: world)?.contactName, !name.isEmpty {
+                aligned.fullName = name
+            }
+        }
+        if aligned.organizationID == MockAccountDirectory.demoOrganizationID {
+            aligned.organizationName = world.organization.name
+        }
+        return aligned
     }
 }
 
@@ -144,10 +177,12 @@ final class MockAuthService: AuthServiceProtocol {
         // a launch check should feel instant, not like loading.
         try? await Task.sleep(for: .milliseconds(450))
 
-        guard let stored = store.load() else { return nil }
+        guard let saved = store.load() else { return nil }
 
+        let stored = DemoIdentity.aligned(saved)
         if stored.isValid() {
             currentSession = stored
+            store.save(stored)
             return stored
         }
 
@@ -409,7 +444,7 @@ final class MockAuthService: AuthServiceProtocol {
     }
 
     private func makeSession(for account: MockAccount) -> AuthSession {
-        AuthSession(
+        DemoIdentity.aligned(AuthSession(
             userID: account.userID,
             email: account.email,
             fullName: account.fullName,
@@ -421,7 +456,7 @@ final class MockAuthService: AuthServiceProtocol {
             expiresAt: .now.addingTimeInterval(sessionLifetime),
             mfaEnrolled: account.mfaEnrolled,
             biometricEnabled: store.load()?.biometricEnabled ?? false
-        )
+        ))
     }
 
     private func reissue(_ session: AuthSession) -> AuthSession {

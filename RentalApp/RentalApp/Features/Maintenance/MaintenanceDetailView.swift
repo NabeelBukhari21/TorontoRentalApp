@@ -17,6 +17,7 @@ struct MaintenanceDetailView: View {
     @State private var viewModel: MaintenanceDetailViewModel
     @FocusState private var commentFocused: Bool
     @State private var isSchedulingVisit = false
+    @State private var viewedPhoto: PhotoSelection?
     /// Stamped when it's finished here, not every time a done one opens.
     @State private var showsStamp = false
     @Environment(\.feedback) private var feedback
@@ -408,16 +409,22 @@ struct MaintenanceDetailView: View {
                         } else {
                             ForEach(Array(ticket.photoData.enumerated()), id: \.offset) { index, data in
                                 if let image = UIImage(data: data) {
-                                    Image(uiImage: image)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: 92, height: 92)
-                                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                                                .strokeBorder(DS.Ink.line, lineWidth: 2.5)
-                                        )
-                                        .accessibilityLabel("Photo \(index + 1)")
+                                    Button {
+                                        viewedPhoto = PhotoSelection(index: index)
+                                    } label: {
+                                        Image(uiImage: image)
+                                            .resizable()
+                                            .scaledToFill()
+                                            .frame(width: 92, height: 92)
+                                            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
+                                                    .strokeBorder(DS.Ink.line, lineWidth: 2.5)
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Photo \(index + 1)")
+                                    .accessibilityHint("Opens it full screen")
                                 }
                             }
                         }
@@ -426,6 +433,9 @@ struct MaintenanceDetailView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .fullScreenCover(item: $viewedPhoto) { selection in
+            PhotoViewer(images: ticket.photoData.compactMap(UIImage.init(data:)), index: selection.index)
         }
     }
 

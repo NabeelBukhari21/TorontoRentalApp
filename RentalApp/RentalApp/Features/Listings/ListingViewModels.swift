@@ -77,6 +77,7 @@ final class ListingEditorViewModel {
     private let links: PublicLinkServiceProtocol
     private let writer: ListingWriting
     private var saveTask: Task<Void, Never>?
+    private var hasUnsavedEdits = false
 
     init(listingID: String, container: AppContainer) {
         self.listingID = listingID
@@ -151,15 +152,19 @@ final class ListingEditorViewModel {
     // MARK: Editing
 
     func edited() {
+        hasUnsavedEdits = true
         saveTask?.cancel()
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
-            await self?.save()
+            await self?.save(quietly: true)
         }
     }
 
-    func save() async {
+    /// Autosave stays quiet about an unfinished draft (no title or rent
+    /// yet): that's a draft being written, not a failure. A save that
+    /// really fails still says so.
+    func save(quietly: Bool = false) async {
         guard let listing else { return }
         isHoldingBack = listing.status == .live && issues.contains(where: \.blocksPublishing)
         guard !isHoldingBack else { return }
@@ -167,8 +172,27 @@ final class ListingEditorViewModel {
         defer { isSaving = false }
         do {
             self.listing = try await repository.save(listing)
+            hasUnsavedEdits = false
+        } catch AppError.validation(let message) {
+            if !quietly { errorMessage = message }
         } catch {
             errorMessage = (error as? AppError)?.errorDescription ?? "Your changes didn't save."
+        }
+    }
+
+    /// Leaving the page saves what changed, without an alert: the page is
+    /// already going, and an alert raised on it would leave the navigation
+    /// stack half-popped (a blank page on Back). Untouched drafts aren't
+    /// saved at all.
+    func saveOnLeave() {
+        saveTask?.cancel()
+        guard hasUnsavedEdits else { return }
+        Task { [weak self] in
+            guard let self, let listing = self.listing else { return }
+            if let saved = try? await self.repository.save(listing) {
+                self.listing = saved
+                self.hasUnsavedEdits = false
+            }
         }
     }
 

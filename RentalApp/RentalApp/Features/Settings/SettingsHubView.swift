@@ -66,7 +66,7 @@ struct SettingsHubView: View {
                         SettingsRowDivider()
                         sectionRow(.integrations, badge: viewModel.connectedIntegrations > 0
                             ? "\(viewModel.connectedIntegrations) active"
-                            : "Coming soon")
+                            : "Not set up")
                     }
                     .dsEntrance(index: 3)
 
