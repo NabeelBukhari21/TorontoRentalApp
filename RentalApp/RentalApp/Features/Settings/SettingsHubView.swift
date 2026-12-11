@@ -15,6 +15,7 @@ struct SettingsHubView: View {
     @State private var showSignOutDialog = false
     @State private var showDeleteAccount = false
     @State private var biometricEnabled = false
+    private let configuration: AppConfiguration
 
     /// Builds against the app's shared graph.
     init() {
@@ -22,6 +23,7 @@ struct SettingsHubView: View {
     }
 
     init(container: AppContainer) {
+        configuration = container.configuration
         _viewModel = State(initialValue: SettingsHubViewModel(
             profile: container.profile,
             billing: container.billing,
@@ -86,6 +88,9 @@ struct SettingsHubView: View {
                             Task { await session.setBiometricEnabled(newValue) }
                         }
                     }
+
+                    HelpAndFeedbackCard(configuration: configuration)
+                        .dsEntrance(index: 5)
 
                     // Sign out.
                     Button {

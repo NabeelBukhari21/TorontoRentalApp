@@ -46,6 +46,11 @@ struct AuthFlowView: View {
     @State private var screen: Screen = .login
     @State private var movesForward = true
     @State private var focus: AuthFocus?
+    @State private var isChoosingDemo = false
+
+    /// Without a backend the app runs on the demo world; testers get a
+    /// way into it without knowing the demo accounts.
+    private let offersDemo = !SupabaseConfig.isConfigured()
     @FocusState private var signUpFocus: OnboardingField?
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -220,6 +225,16 @@ struct AuthFlowView: View {
                 SakugaButton(title: "Sign in", impact: .full, symbol: "chevron.forward", isLoading: viewModel.isLoading, action: logIn)
             }
             StageLink(title: "New to Purrperty? Create account") { navigate(to: .roleSelection) }
+            if offersDemo {
+                StageLink(title: "Just looking? Explore the demo") { isChoosingDemo = true }
+                    .confirmationDialog("Explore the demo as…", isPresented: $isChoosingDemo, titleVisibility: .visible) {
+                        Button("A landlord") { exploreDemo(as: "owner@rentos.ca") }
+                        Button("A tenant") { exploreDemo(as: "tenant@rentos.ca") }
+                        Button("A repair company") { exploreDemo(as: "vendor@rentos.ca") }
+                    } message: {
+                        Text("A made-up Toronto portfolio, kept on this phone. Nothing you change leaves it.")
+                    }
+            }
             #if DEBUG
             // Test builds only: the mock accounts.
             AuthDemoHint()
@@ -267,6 +282,14 @@ struct AuthFlowView: View {
             main()
         }
         .padding(.bottom, 6)
+    }
+
+    /// Signs in to one of the seeded demo accounts through the normal
+    /// sign-in, so the session is a real (mock) one.
+    private func exploreDemo(as email: String) {
+        viewModel.email = email
+        viewModel.password = MockAccountDirectory.demoPassword
+        logIn()
     }
 
     private func logIn() {

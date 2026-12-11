@@ -99,6 +99,8 @@ struct PortalSettingsView: View {
                         .padding(.horizontal, 4)
                     SettingsAppearancePage(container: container, showsHomeOptions: false)
 
+                    HelpAndFeedbackCard(configuration: container.configuration)
+
                     // Account.
                     VStack(spacing: DS.Spacing.md) {
                         DSButton(title: "Sign Out", icon: "rectangle.portrait.and.arrow.right",
