@@ -26,6 +26,8 @@ sections = [
  ("10-sign-in","Sign in","Big Purr, email and password, Apple and Google, demo accounts (debug builds only)."),
  ("10a-sign-in-typing-password","Sign in: typing","The sheet rises above the keyboard. 'Forgot password?' disappears while typing."),
  ("10b-sign-in-error","Sign in: wrong password","Purr looks worried; a clear inline red error."),
+ ("10c-sign-in-release","Sign in (release build)","What testers see: no demo hint, and a new 'Just looking? Explore the demo' link."),
+ ("10d-explore-demo-chooser","Explore the demo","Pick a landlord, a tenant or a repair company; it signs in to that demo account. Only shown when there's no backend."),
  ("11-forgot-password","Forgot password","Blue scene, one field, 'Send the link'."),
  ("12-role-selection","Who are you? (sign-up)","Owner, Manager, Tenant, Vendor tiles."),
  ("13-sign-up","Create your account","Name, email, password with live rules. Note: the email is pre-filled with the last account used."),
@@ -39,6 +41,7 @@ sections = [
 ]),
 ("Home (owner)", "", [
  ("20-home-top","Home: top","Greeting, Purr's brief, the rent panel (CA$96,050, 'PAID IN FULL' stamp) and today's comic strip. Greets the signed-in owner (fixed: used to say the tenant's name)."),
+ ("20b-paid-in-full","Paid in full (once a month)","Shown when every rent is in: Share card or Nice!"),
  ("21-home-scroll1","Home: quick actions and day plan","Record rent, New repair, Message, Add home; week strip; day timeline with checkboxes."),
  ("22-home-scroll2","Home: Your Toronto","Mini map with pins and 'Open map'."),
  ("25-home-map","Explore map","Satellite Toronto with the gauge rail (100%, 47%, 56, 5, 1). Pins take a few seconds to appear."),
@@ -152,6 +155,7 @@ sections = [
 ("Settings", "", [
  ("100-settings-hub","Settings","Profile card, then Account, Workspace and Intelligence groups."),
  ("100a-settings-hub-bottom","Settings: bottom","Integrations says 'Not set up' (fixed: said 'Coming soon'). Sign Out, Delete Account."),
+ ("100c-settings-help-feedback","Help and feedback","New: Send feedback (email with version and device), Terms of Service, Privacy Policy, and a TestFlight tip."),
  ("100b-sign-out-confirm","Sign out confirm",""),
  ("101-delete-account","Delete account","Clear consequences; type DELETE. Names the organisation Bukhari Properties (fixed)."),
  ("10x-settings-profile","Profile",""),

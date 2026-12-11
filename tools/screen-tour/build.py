@@ -67,6 +67,8 @@ FINDINGS = [
     ("U12", "Paywall", "ux", "A decorative paw sticker overlaps the plan's feature list.", "17b-paywall-3-plans", "wontfix", "Not a sticker: the paw puff from tapping Continue on the step before, caught while it faded."),
     ("U13", "Navigation", "ux", "Listings, Money and taxes, Insurance and Vendors are only reachable from the Properties ••• menu.", "40a-properties-menu", "fixed", "Shortcut tiles under the rented card on Properties: Tenants, Listings, Money, Insurance, Vendors."),
     ("U14", "Demo data", "ux", "Demo data looks fake in places: the same repair at 4+ buildings, a 2:00 AM showing, bedrooms in commercial bays.", "30a-maintenance-inbox-scroll", "fixed", "At most three of a kind open; never twice in one unit."),
+    ("R1", "Release", "bug", "The release build crashed at launch: it assumed production and required SUPABASE_URL, so every TestFlight tester would have crashed.", "10c-sign-in-release", "fixed", "Info.plist reads the environment and settings from build settings; Release is staging until Supabase is set up (checked on a fresh install)."),
+    ("R2", "Demo data", "ux", "The demo landlord is the app owner's real name, and the seeded profile uses a real personal email; every tester's phone shows them.", "100-settings-hub", "open", ""),
     ("U15", "Design kit", "ux", "Seven shared components are built but unused: SakugaCheckbox, SakugaInput, SakugaToast, SakugaTooltip, DSChip, DSProgressRing, MascotSpeechBubble (direct).", "kit:k04", "wontfix", "Kept on purpose: shown on the debug Design kit page, ready for future screens."),
 ]
 
