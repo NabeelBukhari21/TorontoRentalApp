@@ -86,7 +86,7 @@ sections = [
  ("46a-edit-unit","Edit unit","Steppers for beds, baths and floor."),
 ]),
 ("Leasing: listings, inquiries, showings, applications", "", [
- ("49-listings","Listings","Live and Drafts. Unwritten drafts are named by size ('2-bedroom · not written yet'); big title (fixed)."),
+ ("49-listings","Listings","Live and Drafts. Big manga title (fixed). An unwritten draft would show as '2-bedroom · not written yet' (fixed); none exists right now."),
  ("49a-listing-live","Listing (live)","Status, photos, title and description, 'Write it from the details'."),
  ("48-listing-editor-draft","Listing (draft)",""),
  ("48a-listing-editor-scroll","Listing: requirements","Move-in date, smoking, occupancy limit, links to Inquiries, Showings, Applications."),
@@ -182,7 +182,9 @@ sections = [
  ("123a-tenant-guide-answer","Guide answer","'Found it in your guide!' with the matching entry."),
  ("124-tenant-payments","Payments (tenant)","Purr on stage with the balance, then inked balance and activity rows (now in the manga look)."),
  ("127-tenant-messages","Messages (tenant)","One thread with the landlord."),
- ("128-tenant-account-menu","Account menu","Old menu. Now: Settings, Sign Out, Delete Account. Settings has who you are, role-specific alerts and Appearance (see 128b)."),
+ ("128b-tenant-settings","Tenant Settings","New: who's signed in, alerts worded for a tenant (repairs, rent, messages, lease and signatures), then Appearance."),
+ ("128c-tenant-settings-appearance","Tenant Settings: bottom","Sound and haptics, Reduce glass, Sign Out, Delete Account. Home's staff-only options are left out. (The two red links are debug builds only.)"),
+ ("128-tenant-account-menu","Account menu","Settings, Sign Out, Delete Account (fixed: had no Settings)."),
  ("129-tenant-sign-document","Sign a document","Read, signer order, Sign, Decline."),
 ]),
 ("Vendor portal (signed in as the demo vendor)", "", [
@@ -196,6 +198,7 @@ sections = [
  ("134-vendor-book-visit","Rebook visit","Plain system sheet style."),
  ("135-vendor-mark-done","Mark done","Work done and final cost."),
  ("136-vendor-messages","Messages (vendor)",""),
+ ("137-vendor-settings","Vendor Settings","New: alerts for new jobs and messages, then Appearance; contact details come from the company that sends the jobs."),
 ]),
 ("Brand-new owner (empty states)", "", [
  ("140-new-owner-home","Home (empty)","Now says 'No rent due yet. Add a tenant to start.' (fixed)."),
