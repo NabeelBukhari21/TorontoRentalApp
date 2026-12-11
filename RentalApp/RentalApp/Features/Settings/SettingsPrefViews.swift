@@ -209,6 +209,9 @@ struct SettingsNotificationsPage: View {
 struct SettingsAppearancePage: View {
 
     @State private var viewModel: PreferencesSettingsViewModel
+    /// Home's weather and dollar-figure options belong to the staff app;
+    /// the tenant and vendor portals turn them off.
+    private let showsHomeOptions: Bool
     #if DEBUG
     @State private var showsPurrGallery = false
     @State private var showsDesignKit = false
@@ -219,8 +222,9 @@ struct SettingsAppearancePage: View {
         self.init(container: .shared)
     }
 
-    init(container: AppContainer) {
+    init(container: AppContainer, showsHomeOptions: Bool = true) {
         _viewModel = State(initialValue: PreferencesSettingsViewModel(repository: container.preferences))
+        self.showsHomeOptions = showsHomeOptions
     }
 
     var body: some View {
@@ -276,14 +280,16 @@ struct SettingsAppearancePage: View {
             }
             .dsEntrance(index: 2)
 
-            SettingsSectionCard(title: "Home") {
-                SettingsToggleRow(
-                    icon: "cloud.sun.fill", title: "Toronto weather",
-                    subtitle: "Beside the date on Home. From Open-Meteo",
-                    accent: .sky, isOn: $viewModel.showsWeather
-                )
+            if showsHomeOptions {
+                SettingsSectionCard(title: "Home") {
+                    SettingsToggleRow(
+                        icon: "cloud.sun.fill", title: "Toronto weather",
+                        subtitle: "Beside the date on Home. From Open-Meteo",
+                        accent: .sky, isOn: $viewModel.showsWeather
+                    )
+                }
+                .dsEntrance(index: 2)
             }
-            .dsEntrance(index: 2)
 
             SettingsSectionCard(title: "Display") {
                 SettingsToggleRow(
@@ -291,12 +297,14 @@ struct SettingsAppearancePage: View {
                     subtitle: "Solid surfaces instead of glass",
                     accent: .sky, isOn: $viewModel.reduceGlassEffects
                 )
-                SettingsRowDivider()
-                SettingsToggleRow(
-                    icon: "eye.fill", title: "Show amounts on Home",
-                    subtitle: "Turn off to hide dollar figures in public",
-                    isOn: $viewModel.showPortfolioValueOnHome
-                )
+                if showsHomeOptions {
+                    SettingsRowDivider()
+                    SettingsToggleRow(
+                        icon: "eye.fill", title: "Show amounts on Home",
+                        subtitle: "Turn off to hide dollar figures in public",
+                        isOn: $viewModel.showPortfolioValueOnHome
+                    )
+                }
             }
             .dsEntrance(index: 2)
 

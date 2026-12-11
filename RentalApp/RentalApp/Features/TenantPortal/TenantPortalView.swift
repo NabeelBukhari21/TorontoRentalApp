@@ -21,6 +21,7 @@ struct TenantPortalView: View {
 
     @Environment(SessionViewModel.self) private var sessionModel
     @State private var showDeleteAccount = false
+    @State private var showSettings = false
     @Environment(\.container) private var container
 
     init(session: AuthSession, container: AppContainer) {
@@ -63,6 +64,11 @@ struct TenantPortalView: View {
         }
         .task { await viewModel.load() }
         .sheet(isPresented: $showDeleteAccount) { DeleteAccountView(session: sessionModel) }
+        .sheet(isPresented: $showSettings) {
+            PortalSettingsView(session: viewModel.session, container: .shared,
+                               onDeleteAccount: { showDeleteAccount = true },
+                               onSignOut: { Task { await sessionModel.signOut() } })
+        }
         .liveUpdates(container.sync) {
             LiveList.reloadSubscription(topic: .maintenanceRequests) { await viewModel.load() }
         }
@@ -139,6 +145,7 @@ struct TenantPortalView: View {
     private var accountMenu: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu("Account", systemImage: AppSymbol.person.rawValue) {
+                Button("Settings", systemImage: "gearshape") { showSettings = true }
                 Section(viewModel.session.email) {
                     Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                         Task { await sessionModel.signOut() }

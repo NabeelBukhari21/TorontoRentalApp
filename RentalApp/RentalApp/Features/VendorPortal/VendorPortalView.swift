@@ -15,6 +15,7 @@ struct VendorPortalView: View {
 
     @Environment(SessionViewModel.self) private var sessionModel
     @State private var showDeleteAccount = false
+    @State private var showSettings = false
     @Environment(\.container) private var container
 
     init(session: AuthSession, container: AppContainer) {
@@ -66,6 +67,11 @@ struct VendorPortalView: View {
         }
         .task { await viewModel.load() }
         .sheet(isPresented: $showDeleteAccount) { DeleteAccountView(session: sessionModel) }
+        .sheet(isPresented: $showSettings) {
+            PortalSettingsView(session: viewModel.session, container: .shared,
+                               onDeleteAccount: { showDeleteAccount = true },
+                               onSignOut: { Task { await sessionModel.signOut() } })
+        }
         .liveUpdates(container.sync) {
             LiveList.reloadSubscription(topic: .maintenanceRequests) { await viewModel.load() }
         }
@@ -120,6 +126,7 @@ struct VendorPortalView: View {
     private var accountMenu: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu("Account", systemImage: AppSymbol.person.rawValue) {
+                Button("Settings", systemImage: "gearshape") { showSettings = true }
                 Section(viewModel.account.map { "\($0.contactName) · \($0.company)" } ?? viewModel.session.email) {
                     Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                         Task { await sessionModel.signOut() }
