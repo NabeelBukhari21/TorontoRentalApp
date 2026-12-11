@@ -20,7 +20,7 @@ LIVE = ROOT / "docs/screen-tour/live"
 # Shared by every board: fitting, pausing, a pop for sound-effect lettering.
 COMMON_CSS = r"""
 html,body{margin:0;overflow:hidden;background:#fff}
-body>div:first-of-type{transform-origin:0 0}
+body>*:first-child{transform-origin:0 0}
 .paused *,.paused *::before,.paused *::after{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @keyframes pop{0%,8%{transform:scale(0) rotate(var(--r,0deg));opacity:0}16%{transform:scale(1.35) rotate(var(--r,0deg));opacity:1}24%,82%{transform:scale(1) rotate(var(--r,0deg));opacity:1}95%,100%{transform:scale(1) rotate(var(--r,0deg));opacity:0}}
@@ -188,6 +188,96 @@ const big=[...panels[3].querySelectorAll("span")].find(s=>/\$96,050/.test(s.text
 panels[4].querySelectorAll(".sfx").forEach((s,i)=>{s.style.setProperty("--r","-8deg");tag(s,"pop",{"--delay":(i*0.5)+"s","--d":"4.8s"})});
 root.lastElementChild.querySelectorAll(".chip").forEach((c,i)=>tag(c,"gone",{"--delay":(i*0.3)+"s"}));
 """)
+
+# ------------------------------------------------------- screen boards
+# The phone-screen boards share one engine: every cycle the screen "loads"
+# the way the app does (panels rise in reading order, bubbles and lettering
+# pop, hero numbers count up, bars fill, the board's own drawn animations
+# replay), then it holds. Purr bobs and focus lines turn the whole time.
+SCREEN_CSS = r"""
+@keyframes gin{from{opacity:0;transform:translateY(22px)}}
+@keyframes gfade{from{opacity:0}}
+@keyframes gpop{0%{opacity:0;transform:scale(.2) rotate(var(--r,0deg))}60%{opacity:1;transform:scale(1.12) rotate(var(--r,0deg))}100%{transform:scale(1) rotate(var(--r,0deg))}}
+@keyframes gbar{from{transform:scaleX(0)}}
+@keyframes gbob{0%,100%{translate:0 0}50%{translate:0 -7px}}
+@keyframes gspin{to{rotate:360deg}}
+.g-in{animation:gin .55s cubic-bezier(.2,.9,.3,1.15) var(--dl,0s) both}
+.g-fade{animation:gfade .5s var(--dl,0s) both}
+.g-pop{animation:gpop .5s cubic-bezier(.3,1.6,.5,1) var(--dl,0s) both}
+.g-bar{transform-origin:0 50%;animation:gbar .9s cubic-bezier(.2,.8,.3,1) var(--dl,0s) both}
+.g-purr{animation:gbob 3s ease-in-out infinite}
+.g-rays{animation:gspin 40s linear infinite}
+"""
+
+SCREEN_JS = r"""
+const CYCLE=(window.BOARD&&BOARD.cycle)||9000, GAP=(window.BOARD&&BOARD.gap)||1.5;
+const H0=root.offsetHeight, tagged=new Set();
+const top=el=>{let y=0,n=el;while(n&&n!==root){y+=n.offsetTop;n=n.offsetParent}return y};
+const delayAt=el=>Math.min(3.2,0.15+top(el)/H0*GAP*(H0/844));
+const own=el=>getComputedStyle(el).animationName!=="none";
+function motionClass(el,kind){const st=el.getAttribute("style")||"";const tr=(st.match(/transform:\s*([^;]+)/)||[])[1]||"";
+ if(tr&&!/^rotate\([^)]*\)\s*$/.test(tr.trim()))return "g-fade";keepRotate(el);return kind}
+function mark(el,kind,dl){if(!el||tagged.has(el)||own(el))return;for(const t of tagged)if(t.contains(el)&&kind==="g-in")return;
+ tagged.add(el);el.classList.add(motionClass(el,kind));el.style.setProperty("--dl",(dl??delayAt(el)).toFixed(2)+"s")}
+// Purr and focus lines
+root.querySelectorAll("img").forEach((im,i)=>{im.classList.add("g-purr");im.style.animationDelay=(-i*0.7)+"s"});
+root.querySelectorAll(".lines,.burst").forEach(l=>l.classList.add("g-rays"));
+// panels in reading order
+const panels=[...root.querySelectorAll("*")].filter(el=>{if(el.closest("svg"))return false;const c=getComputedStyle(el);
+ return parseFloat(c.borderTopWidth)>=2&&el.offsetHeight>34&&el.offsetHeight<H0*0.42&&el.offsetWidth>60&&!el.querySelector(".tbi,.tb")});
+panels.forEach(el=>mark(el,"g-in"));
+(window.BOARD&&BOARD.extraIn||[]).forEach(sel=>root.querySelectorAll(sel).forEach(el=>mark(el,"g-in")));
+// talk and lettering pop a beat after their panel
+root.querySelectorAll(".bub,.say,.think,.nar,.them,.me,.sfx,.word,.dot").forEach(el=>{tagged.delete(el);el.classList.remove("g-in","g-fade");mark(el,"g-pop",delayAt(el)+0.35)});
+[...root.querySelectorAll("svg polygon")].forEach(pg=>{const d=pg.closest("div");if(d&&d!==root){tagged.delete(d);d.classList.remove("g-in","g-fade");mark(d,"g-pop",delayAt(d)+0.3)}});
+root.querySelectorAll(".chip").forEach(el=>mark(el,"g-pop",delayAt(el)+0.45));
+// bars fill: thin coloured fills drawn with a % width
+[...root.querySelectorAll("[style*='width:'][style*='%']")].forEach(el=>{const c=getComputedStyle(el);
+ if(el.offsetHeight>0&&el.offsetHeight<=18&&!/rgba\(0, 0, 0, 0\)|rgb\(255, 255, 255\)/.test(c.backgroundColor)&&!el.classList.contains("ln"))mark(el,"g-bar",delayAt(el)+0.4)});
+// hero numbers count up
+const nums=[...root.querySelectorAll("span,div,b,strong")].filter(el=>el.children.length===0&&parseFloat(getComputedStyle(el).fontSize)>=24&&/^(CA)?\$?\d[\d,]*%?$/.test(el.textContent.trim()));
+const counters=nums.map(el=>{const t=el.textContent.trim(),pre=(t.match(/^(CA)?\$?/)||[""])[0],pct=t.endsWith("%"),to=+t.replace(/[^\d]/g,"");return{el,pre,pct,to,d:delayAt(el)+0.3}});
+function runCounts(){counters.forEach(c=>{const fmt=n=>c.pre+Math.round(n).toLocaleString("en-US")+(c.pct?"%":"");c.el.textContent=fmt(0);
+ setTimeout(()=>{const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/1100);c.el.textContent=fmt(c.to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)},c.d*1000)})}
+const still=()=>document.documentElement.classList.contains("paused")||document.documentElement.classList.contains("offscreen")||matchMedia("(prefers-reduced-motion: reduce)").matches;
+function replay(){if(still())return;document.getAnimations().forEach(a=>{const it=a.effect&&a.effect.getTiming().iterations;if(it!==Infinity){a.currentTime=0;a.play()}});runCounts();window.BOARD&&BOARD.onCycle&&BOARD.onCycle()}
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)runCounts();
+setInterval(replay,CYCLE);
+"""
+
+SCREENS = {
+  "Home": ("", ""), "Maintenance": ("", ""), "Messages": ("", ""), "Search": ("", ""),
+  "PropertyDetail": ("", ""), "RepairDetail": ("", "window.BOARD={gap:2.2,cycle:10000};"),
+  "Properties": ("", "window.BOARD={gap:1.8,cycle:10000};"),
+  "Loading": ("", "window.BOARD={cycle:6400};"),
+  "Chat": ("", "window.BOARD={gap:3,cycle:10000};"),
+  "PaidInFull": (r"""
+@keyframes slam{0%{opacity:0;transform:scale(2.6)}55%{opacity:1;transform:scale(.92)}100%{transform:scale(1)}}
+.word{animation:slam .5s cubic-bezier(.3,1.5,.5,1) var(--dl) both!important}
+""", "window.BOARD={cycle:8000};"),
+  "TabBar": (r"""
+.hl{position:absolute;top:50px;width:48px;height:48px;margin-left:-24px;border-radius:999px;background:#CC2E2E;border:2.5px solid #2B1712;box-sizing:border-box;box-shadow:2px 3px 0 #2B1712;z-index:1;transition:left .45s cubic-bezier(.3,1.4,.5,1),opacity .2s,transform .45s}
+.hl.moving{transform:scaleX(1.35)}
+nav a{z-index:2}nav a span{transition:opacity .2s}nav a.on span{opacity:0}nav a.on svg{translate:0 7px;transition:translate .3s}nav a svg{transition:stroke .2s}
+@keyframes toe{0%,100%{translate:0 0}40%{translate:0 -6px}}
+.pawon .toes{animation:toe .5s cubic-bezier(.3,1.6,.5,1) both}
+""", r"""
+window.BOARD={skipEngine:true};
+const nav=root, links=[...nav.querySelectorAll("a")], svg=nav.querySelector("svg"), toes=svg.querySelector("g[fill]"), pads=[...svg.querySelectorAll(":scope > path")].slice(-1), padIcon=svg.querySelector("g[transform]");
+toes.classList.add("toes");
+const hl=document.createElement("div");hl.className="hl";nav.prepend(hl);
+const stops=[links[0],links[1],"paw",links[2],links[3]];let i=0;
+function setPaw(on){toes.setAttribute("fill",on?"#CC2E2E":"#FFB3A6");pads[0].setAttribute("fill",on?"#CC2E2E":"#FFB3A6");padIcon.setAttribute("stroke",on?"#FFFFFF":"#2B1712");nav.classList.toggle("pawon",on);if(on){toes.style.animation="none";toes.getBoundingClientRect();toes.style.animation=""}}
+function go(){const s=stops[i%stops.length];links.forEach(a=>{a.querySelector("svg").setAttribute("stroke","#2B1712");a.classList.remove("on")});
+ if(s==="paw"){hl.style.opacity=0;setPaw(true)}else{setPaw(false);const x=s.offsetLeft+30;hl.classList.add("moving");hl.style.opacity=1;hl.style.left=x+"px";setTimeout(()=>hl.classList.remove("moving"),220);s.querySelector("svg").setAttribute("stroke","#FFFFFF");s.classList.add("on")}i++}
+go();setInterval(()=>{if(!document.documentElement.classList.contains("paused")&&!document.documentElement.classList.contains("offscreen")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)go()},1300);
+"""),
+}
+for name,(css,js) in SCREENS.items():
+    if name == "TabBar":
+        BOARDS[name] = (css, js)
+    else:
+        BOARDS[name] = (SCREEN_CSS + css, js + SCREEN_JS)
 
 
 def main():

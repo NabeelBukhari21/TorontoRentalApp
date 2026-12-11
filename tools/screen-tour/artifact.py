@@ -257,7 +257,10 @@ document.querySelectorAll(".flow").forEach(fl=>{let h=fl.previousElementSibling;
  const d=document.createElement("div");d.className="flowclips";d.innerHTML=fs.map(f=>`<a href="#m-${f}">Watch: ${CLIPS[f].t.replace(/[&<>"]/g,"")}</a>`).join("");fl.after(d)});
 }</script>"""
 
-LIVE_BOARDS = {"Main": (2270, 900), "Marks": (2270, 720), "Effects": (2270, 900)}
+LIVE_BOARDS = {"Main": (2270, 900), "Marks": (2270, 720), "Effects": (2270, 900), "TabBar": (358, 112),
+               "Home": (390, 1400), "Properties": (390, 1600), "PropertyDetail": (390, 1500), "Maintenance": (390, 1400),
+               "RepairDetail": (390, 1500), "Messages": (390, 1400), "Chat": (390, 844), "Search": (390, 1400),
+               "Loading": (390, 844), "PaidInFull": (390, 844)}
 
 def live_boards(html):
     """Swap the still design boards for their animated pages (live_boards.py)."""
