@@ -23,6 +23,8 @@ struct TenantHomeView: View {
 
     var body: some View {
         List {
+            stage
+            Group {
             if let ledger = viewModel.ledger {
                 rentSection(ledger)
                 TenantRewardsSection(
@@ -59,6 +61,9 @@ struct TenantHomeView: View {
             if let account = viewModel.account {
                 contactSection(account.landlord)
             }
+            }
+            // Every section a paper panel, as in the staff app.
+            .inkFormRows()
         }
         .inkList()
         .listStyle(.insetGrouped)
@@ -92,14 +97,24 @@ struct TenantHomeView: View {
         }
     }
 
+    // MARK: Stage
+
+    /// Purr up top with the one thing that matters: is rent paid.
+    private var stage: some View {
+        let owing = (viewModel.ledger?.balance ?? 0) > 0
+        return PurrStageSection(mood: owing ? .rentDue : .allCaughtUp, mark: owing ? .sweat : .sparkles) {
+            if owing {
+                ShoutBubble { Text("You have rent owing.") }
+            } else {
+                SayBubble { Text(viewModel.ledger == nil ? "Getting your home ready…" : "Your rent is up to date.") }
+            }
+        }
+    }
+
     // MARK: Rent
 
     private func rentSection(_ ledger: TenantLedger) -> some View {
         Section {
-            PurrNote(
-                mood: ledger.balance > 0 ? .rentDue : .allCaughtUp,
-                text: ledger.balance > 0 ? "You have rent owing." : "Your rent is up to date."
-            )
             LabeledContent("Balance") {
                 if ledger.balance > 0 {
                     Text("\(ledger.balance.formatted(.cad)) owing")

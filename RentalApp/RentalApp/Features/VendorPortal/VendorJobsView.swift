@@ -15,10 +15,21 @@ struct VendorJobsView: View {
 
     var body: some View {
         List {
-            section("New", footer: "Accept a job to take it on, or decline it to send it back.", jobs: viewModel.newJobs)
-            section("Booked", footer: nil, jobs: viewModel.bookedJobs)
-            section("To Book", footer: "Accepted, with no visit booked yet.", jobs: viewModel.acceptedJobs)
-            section("Done", footer: nil, jobs: viewModel.doneJobs)
+            PurrStageSection(mood: viewModel.newJobs.isEmpty ? .builder : .vendorAssigned,
+                             mark: viewModel.newJobs.isEmpty ? nil : .exclaim) {
+                if viewModel.newJobs.isEmpty {
+                    SayBubble { Text(quietLine) }
+                } else {
+                    ShoutBubble { Text("\(viewModel.newJobs.count) new \(viewModel.newJobs.count == 1 ? "job" : "jobs") waiting for you!") }
+                }
+            }
+            Group {
+                section("New", footer: "Accept a job to take it on, or decline it to send it back.", jobs: viewModel.newJobs)
+                section("Booked", footer: nil, jobs: viewModel.bookedJobs)
+                section("To Book", footer: "Accepted, with no visit booked yet.", jobs: viewModel.acceptedJobs)
+                section("Done", footer: nil, jobs: viewModel.doneJobs)
+            }
+            .inkFormRows()
         }
         .inkList()
         .listStyle(.insetGrouped)
@@ -34,6 +45,14 @@ struct VendorJobsView: View {
         .navigationTitle("Jobs")
         .navigationSubtitle(viewModel.account?.company ?? "")
         .refreshable { await viewModel.load() }
+    }
+
+    /// What Purr says when nothing new has come in: what's left to do.
+    private var quietLine: String {
+        let toBook = viewModel.acceptedJobs.count, booked = viewModel.bookedJobs.count
+        if toBook > 0 { return "\(toBook) \(toBook == 1 ? "job needs" : "jobs need") a visit booked." }
+        if booked > 0 { return "\(booked) \(booked == 1 ? "visit" : "visits") booked." }
+        return "No new jobs. Enjoy the quiet."
     }
 
     @ViewBuilder

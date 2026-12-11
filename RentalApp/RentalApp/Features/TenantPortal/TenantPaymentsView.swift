@@ -27,6 +27,15 @@ struct TenantPaymentsView: View {
 
     private func list(_ ledger: TenantLedger) -> some View {
         List {
+            PurrStageSection(mood: ledger.balance > 0 ? .rentOverdue : .paymentHistory,
+                             mark: ledger.balance > 0 ? .sweat : nil) {
+                if ledger.balance > 0 {
+                    ShoutBubble { Text("\(ledger.balance.formatted(.cad)) owing.") }
+                } else {
+                    SayBubble { Text("All paid. Swipe a payment for a receipt.") }
+                }
+            }
+            Group {
             Section {
                 LabeledContent("Balance") {
                     if ledger.balance > 0 {
@@ -63,6 +72,8 @@ struct TenantPaymentsView: View {
             } footer: {
                 Text("Swipe a payment for a receipt. Your landlord must give you a receipt for rent if you ask, free of charge.")
             }
+            }
+            .inkFormRows()
         }
         .inkList()
         .listStyle(.insetGrouped)

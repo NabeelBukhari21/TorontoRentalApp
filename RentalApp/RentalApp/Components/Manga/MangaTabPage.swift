@@ -38,6 +38,25 @@ struct PurrHostStage<Bubble: View>: View {
     }
 }
 
+/// Purr's stage as the first section of a system List (the tenant and
+/// vendor portals): clear background, no separator, the same stage the
+/// staff tabs use.
+struct PurrStageSection<Bubble: View>: View {
+    let mood: PurrMood
+    var mark: EmotionMark? = nil
+    var purrSize: CGFloat = 140
+    @ViewBuilder var bubble: () -> Bubble
+
+    var body: some View {
+        Section {
+            PurrHostStage(mood: mood, mark: mark, purrSize: purrSize, bubble: bubble)
+                .padding(.vertical, 8)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        }
+    }
+}
+
 /// A main tab, laid out the manga way.
 struct MangaTabPage<Bubble: View, Trailing: View, Content: View>: View {
     let title: String

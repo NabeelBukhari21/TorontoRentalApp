@@ -16,20 +16,31 @@ struct TenantRequestsView: View {
 
     var body: some View {
         List {
-            if !viewModel.openRequests.isEmpty {
-                Section("Open") {
-                    ForEach(viewModel.openRequests) { ticket in
-                        link(for: ticket)
+            PurrStageSection(mood: viewModel.openRequests.isEmpty ? .noRequests : .maintenanceHome,
+                             mark: viewModel.openRequests.isEmpty ? nil : .exclaim) {
+                SayBubble {
+                    Text(viewModel.openRequests.isEmpty
+                         ? "Nothing broken. Tap + if something is."
+                         : "\(viewModel.openRequests.count) open. Tap one to see where it's at.")
+                }
+            }
+            Group {
+                if !viewModel.openRequests.isEmpty {
+                    Section("Open") {
+                        ForEach(viewModel.openRequests) { ticket in
+                            link(for: ticket)
+                        }
+                    }
+                }
+                if !viewModel.closedRequests.isEmpty {
+                    Section("Done") {
+                        ForEach(viewModel.closedRequests) { ticket in
+                            link(for: ticket)
+                        }
                     }
                 }
             }
-            if !viewModel.closedRequests.isEmpty {
-                Section("Done") {
-                    ForEach(viewModel.closedRequests) { ticket in
-                        link(for: ticket)
-                    }
-                }
-            }
+            .inkFormRows()
         }
         .inkList()
         .listStyle(.insetGrouped)
