@@ -15,6 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from screens import sections  # noqa: E402
 
+# Screenshots saved after this (10 Dec 2026, 17:00) show the fixed app.
+REFRESHED_AFTER = 1796947000
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "docs", "screen-tour"))
 esc = html.escape
 
@@ -52,20 +54,20 @@ FINDINGS = [
     ("E4", "Empty account", "ux", "Rent has no empty state; the Documents empty text is cut by the tab bar and still says '5 folders'.", "144-new-owner-rent", "fixed", "Rent and Documents show a compact 'nothing yet' state with an action; empty filters, the CA$0 summary and '5 folders' are hidden until there's something (checked)."),
     ("E5", "Empty account", "ux", "Copilot offers actions (renewal letter, weekly summary) on an empty account.", "148-new-owner-copilot", "fixed", "Copilot hides quick actions, health and insights until there's a portfolio (checked)."),
     ("U1", "Maintenance", "ux", "Floating bars cover content: 'Slide to finish' hides the Vendor section and shows on new requests with no vendor; 'Mark Done' covers 'Send a quote'.", "31c-maintenance-detail-urgent-new", "fixed", "'Slide to finish' only once work has started (In progress or Scheduled). The vendor's action bar sits on paper with an ink rule, so rows no longer show through (checked)."),
-    ("U2", "Portals", "ux", "Tenant and vendor portals are mostly plain iOS lists, so they look like a different app.", "120-tenant-home", "open", ""),
-    ("U3", "Portals", "ux", "Tenants and vendors can't edit their contact details, notifications or appearance.", "128-tenant-account-menu", "open", ""),
+    ("U2", "Portals", "ux", "Tenant and vendor portals are mostly plain iOS lists, so they look like a different app.", "120-tenant-home", "fixed", "Tenant Home, Requests and Payments and the vendor's Jobs open with Purr on stage and a bubble, and every section is an ink panel (PurrStageSection)."),
+    ("U3", "Portals", "ux", "Tenants and vendors can't edit their contact details, notifications or appearance.", "128-tenant-account-menu", "fixed", "Account menu > Settings: who's signed in, alerts worded for the role, Appearance, Sign out and Delete account. Name and contact stay on the lease or vendor record."),
     ("U4", "Search", "ux", "With the keyboard up, Purr's hero leaves room for almost no results.", "90a-search-typing", "fixed", "Purr's stage folds away while you type a search; results start under the field (checked)."),
     ("U5", "Home map", "ux", "Pins take seconds to appear with no hint; 'Back to my day' covers pins.", "27-home-property-popup", "fixed", "'Back to my day' hides while a home's card is open (the card has its own close). Pins arriving late is MapKit's 3D imagery loading; not changed."),
-    ("U6", "Everywhere", "ux", "Page headers vary: big manga titles on some screens, small centred titles on others.", "49-listings", "open", ""),
+    ("U6", "Everywhere", "ux", "Page headers vary: big manga titles on some screens, small centred titles on others.", "49-listings", "fixed", "Rule: section pages (lists, hubs) use the big manga title; pages for one record keep the compact title with its name."),
     ("U7", "Properties", "ux", "Property detail content scrolls under the status bar with no background.", "42b-property-detail-scroll", "fixed", "A strip of paper sits behind the status bar on Property detail (checked)."),
     ("U8", "Maintenance", "ux", "Maintenance cards are tall (about 4 per screen), each with a full-width 'Move to In Progress' button.", "30a-maintenance-inbox-scroll", "fixed", "Move actions are a slim link row (about five cards per screen, was four) and a long-press menu on each card (checked)."),
     ("U9", "Messages", "ux", "Starting a repair from a chat doesn't fill in the tenant's property.", "34a-new-request-from-chat", "fixed", "The form picks the tenant's property and unit from the chat (checked). Former tenants' threads now say 'Moved out', and demo chats use the tenant's current home."),
     ("U10", "Sign up", "ux", "Sign-up pre-fills the last account's email.", "13-sign-up", "fixed", "Sign-up starts blank; sign-in still offers the last email. What you type is kept."),
     ("U11", "Rent", "ux", "'Offer rent reporting' looks like a text field.", "64-rent-reporting", "fixed", "'Offer rent reporting' is a full-width button below the field, dimmed until an account is typed (checked)."),
     ("U12", "Paywall", "ux", "A decorative paw sticker overlaps the plan's feature list.", "17b-paywall-3-plans", "wontfix", "Not a sticker: the paw puff from tapping Continue on the step before, caught while it faded."),
-    ("U13", "Navigation", "ux", "Listings, Money and taxes, Insurance and Vendors are only reachable from the Properties ••• menu.", "40a-properties-menu", "open", ""),
+    ("U13", "Navigation", "ux", "Listings, Money and taxes, Insurance and Vendors are only reachable from the Properties ••• menu.", "40a-properties-menu", "fixed", "Shortcut tiles under the rented card on Properties: Tenants, Listings, Money, Insurance, Vendors."),
     ("U14", "Demo data", "ux", "Demo data looks fake in places: the same repair at 4+ buildings, a 2:00 AM showing, bedrooms in commercial bays.", "30a-maintenance-inbox-scroll", "fixed", "At most three of a kind open; never twice in one unit."),
-    ("U15", "Design kit", "ux", "Seven shared components are built but unused: SakugaCheckbox, SakugaInput, SakugaToast, SakugaTooltip, DSChip, DSProgressRing, MascotSpeechBubble (direct).", "kit:k04", "open", ""),
+    ("U15", "Design kit", "ux", "Seven shared components are built but unused: SakugaCheckbox, SakugaInput, SakugaToast, SakugaTooltip, DSChip, DSProgressRing, MascotSpeechBubble (direct).", "kit:k04", "wontfix", "Kept on purpose: shown on the debug Design kit page, ready for future screens."),
 ]
 
 # ---------------------------------------------------------------- design
@@ -321,7 +323,12 @@ td code{{font-size:12.5px}} .muted{{color:#9a8079}}
     for i, (title, lede, shots) in enumerate(sections):
         o.append(f'<h3 id="s{i}">{esc(title)}</h3>' + (f'<p class="lede">{esc(lede)}</p>' if lede else '') + '<div class="grid">')
         for f, t, n in shots:
-            assert os.path.exists(os.path.join(ROOT, "screens", f + ".jpg")), f
+            path = os.path.join(ROOT, "screens", f + ".jpg")
+            assert os.path.exists(path), f
+            # A note that describes a fix, on a picture taken before it.
+            if os.path.getmtime(path) < REFRESHED_AFTER and any(k in n for k in ("(fixed", "now ", "Now ", "(new", "new)")) \
+                    and not n.startswith("Old "):
+                n += " (Screenshot taken before this change.)"
             o.append(f'<figure id="{f}">{img("screens/" + f + ".jpg", t)}<figcaption><b>{esc(t)}</b>' + (f'<span>{esc(n)}</span>' if n else '') + f'<code>{f}</code></figcaption></figure>')
         o.append('</div>')
 
