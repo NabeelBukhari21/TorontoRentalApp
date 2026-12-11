@@ -9,7 +9,7 @@ artifact's database (collection "suggestions"), so Claude can read them back.
 
     python3 tools/screen-tour/artifact.py
 
-Publish it as index.html, with screens/, design/, kit/ and motion/ beside it.
+Publish it as index.html, with screens/, design/, kit/, motion/ and live/ beside it.
 """
 import pathlib
 
@@ -117,7 +117,7 @@ function li(s,n,full){const when=s.createdAt?new Date(s.createdAt).toLocaleStrin
 function render(){const by={};items.forEach(s=>(by[s.target]=by[s.target]||[]).push(s));
  targets.forEach(t=>{const mine=by[t.key]||[];const open=mine.filter(s=>s.status!=="done").length;const n=t.btn.querySelector(".n");n.hidden=!mine.length;n.textContent=open||"✓";
   t.ul.innerHTML=mine.map((s,i)=>li(s,i+1,false)).join("");
-  if(t.img){const h=t.img.parentElement;h.querySelectorAll(":scope > .sg-pin").forEach(p=>p.remove());mine.forEach((s,i)=>{if(s.x==null)return;const p=document.createElement("span");p.className="sg-pin"+(s.status==="done"?" done":"");p.style.left=(t.img.offsetLeft+t.img.offsetWidth*s.x/100)+"px";p.style.top=(t.img.offsetTop+t.img.offsetHeight*s.y/100)+"px";p.textContent=i+1;h.append(p)})}});
+  if(t.img&&t.img.offsetWidth){const h=t.img.parentElement;h.querySelectorAll(":scope > .sg-pin").forEach(p=>p.remove());mine.forEach((s,i)=>{if(s.x==null)return;const p=document.createElement("span");p.className="sg-pin"+(s.status==="done"?" done":"");p.style.left=(t.img.offsetLeft+t.img.offsetWidth*s.x/100)+"px";p.style.top=(t.img.offsetTop+t.img.offsetHeight*s.y/100)+"px";p.textContent=i+1;h.append(p)})}});
  const open=items.filter(s=>s.status!=="done").length;$("#sg-count").textContent=open;
  const list=items.filter(s=>filter==="all"||(filter==="done"?s.status==="done":s.status!=="done")).sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
  $("#sg-all").innerHTML=list.length?list.map(s=>li(s,(by[s.target]||[]).indexOf(s)+1,true)).join(""):`<li class="sg-empty" style="border:0;background:none">${items.length?"Nothing here.":"No suggestions yet. Press Suggest under any screenshot, board, flow or finding."}</li>`}
@@ -257,6 +257,38 @@ document.querySelectorAll(".flow").forEach(fl=>{let h=fl.previousElementSibling;
  const d=document.createElement("div");d.className="flowclips";d.innerHTML=fs.map(f=>`<a href="#m-${f}">Watch: ${CLIPS[f].t.replace(/[&<>"]/g,"")}</a>`).join("");fl.after(d)});
 }</script>"""
 
+LIVE_BOARDS = {"Main": (2270, 900), "Marks": (2270, 720), "Effects": (2270, 900)}
+
+def live_boards(html):
+    """Swap the still design boards for their animated pages (live_boards.py)."""
+    import re
+    for name, (w, h) in LIVE_BOARDS.items():
+        pat = re.compile(r'<img loading="lazy" class="" src="design/%s\.jpg" alt="([^"]*)">' % name)
+        m = pat.search(html)
+        if not m:
+            raise SystemExit(f"no still for {name}")
+        alt = m.group(1)
+        live = (f'<img loading="lazy" class="still" src="design/{name}.jpg" alt="{alt}" hidden>'
+                f'<div class="liveboard"><iframe src="live/{name}.html" title="{alt}, animated" loading="lazy" '
+                f'style="aspect-ratio:{w}/{h}"></iframe></div>'
+                '<div class="mctl"><button type="button" data-live="pause">Pause motion</button>'
+                '<button type="button" data-live="still">Show still</button></div>')
+        html = html[:m.start()] + live + html[m.end():]
+    return html
+
+LIVE_CSS = r"""
+<style>
+.liveboard iframe{width:100%;border:2px solid var(--ink);border-radius:12px;display:block;background:#fff}
+figure.showstill .liveboard{display:none} figure.showstill img.still{display:block!important}
+</style>
+"""
+
+LIVE_JS = r"""<script>{
+document.addEventListener("click",e=>{const b=e.target.closest("[data-live]");if(!b)return;const fig=b.closest("figure"),fr=fig.querySelector(".liveboard iframe");
+ if(b.dataset.live==="pause"){const d=fr.contentDocument&&fr.contentDocument.documentElement;if(!d)return;const p=d.classList.toggle("paused");b.textContent=p?"Play motion":"Pause motion"}
+ else{const s=fig.classList.toggle("showstill");b.textContent=s?"Show it moving":"Show still"}});
+}</script>"""
+
 def main():
     html = SRC.read_text()
     html = html.replace("<title>Purrperty super document</title>",
@@ -264,12 +296,13 @@ def main():
     # The lightbox click handler must not swallow pin clicks inside the dialog.
     html = html.replace('document.querySelectorAll("main img, .wrap img")',
                         'document.querySelectorAll(".wrap img:not(#sg-dlg img)")', 1)
-    html = html.replace("</style></head>", "</style>" + MOTION_CSS + "</head>", 1)
+    html = html.replace("</style></head>", "</style>" + MOTION_CSS + LIVE_CSS + "</head>", 1)
+    html = live_boards(html)
     html = html.replace('<a href="#flows">User flows</a>', '<a href="#flows">User flows</a><a href="#motion">Live motion</a>', 1)
     html = html.replace('<h2 class="part" id="screens">', motion_section() + '\n<h2 class="part" id="screens">', 1)
     html = html.replace('<h2 class="part" id="kit">Design kit: the shared components</h2>',
         '<h2 class="part" id="kit">Design kit: the shared components</h2><a class="sg-btn motion-callout" href="#m-sakuga-controls">See the controls move</a>', 1)
-    html = html.replace("</body></html>", motion_js() + BODY + "</body></html>", 1)
+    html = html.replace("</body></html>", motion_js() + LIVE_JS + BODY + "</body></html>", 1)
     out = SRC.with_name("review.html")
     out.write_text(html)
     print("wrote", out, len(html), "bytes")
