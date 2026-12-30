@@ -88,6 +88,7 @@ struct MoveTenantView: View {
             Section {
                 NavigationLink {
                     VacantUnitPicker(groups: viewModel.unitsByProperty, selection: unitSelection)
+                        .inkBackButton()
                 } label: {
                     LabeledContent("Unit", value: viewModel.target?.unitName ?? "Choose")
                 }

@@ -96,7 +96,7 @@ Deno.test("seal: original pages, then signatures, then certificate", async () =>
   }));
   const sealed = await buildSealedPdf(bytes, {
     envelopeId: "66666666-0000-0000-0000-000000000001", title: "Lease · Unit 101 – Maple Court",
-    organization: "Bukhari Properties", documentSha256: await sha256Hex(bytes),
+    organization: "Hart Properties", documentSha256: await sha256Hex(bytes),
     signers: [
       { position: 2, name: "Owner A", role: "landlord", typed_name: "Owner A", signed_at: "2026-12-01T15:00:00Z",
         signed_ip: "198.51.100.1", signed_user_agent: null, signature: PNG },
@@ -121,7 +121,7 @@ Deno.test("reminders: locked without the cron secret; plain text email", async (
   const r = await remindersHandle(new Request("http://x", { method: "POST" }));
   assert(r.status === 401, "no secret, no reminders");
   const { subject, text } = reminderText({ signer_id: "s", envelope_id: "e", organization_id: "o", name: "Gus",
-    email: "g@example.com", title: "Lease", organization: "Bukhari Properties" }, "https://pages.example/#abc");
+    email: "g@example.com", title: "Lease", organization: "Hart Properties" }, "https://pages.example/#abc");
   assert(subject.includes("Lease") && text.includes("https://pages.example/#abc") && !text.includes("<"), "text email");
 });
 

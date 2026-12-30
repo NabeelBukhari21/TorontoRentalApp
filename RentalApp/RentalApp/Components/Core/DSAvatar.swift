@@ -144,7 +144,7 @@ struct DSAvatarStack: View {
                 DSAvatar(name: "Sarah Chen", size: .small)
                 DSAvatar(name: "Marcus Johnson", size: .medium, status: .success)
                 DSAvatar(name: "Priya Patel", size: .large, status: .warning)
-                DSAvatar(name: "Syed Bukhari", size: .xlarge)
+                DSAvatar(name: "Olivia Hart", size: .xlarge)
             }
 
             DSAvatarStack(names: ["Sarah Chen", "Marcus Johnson", "Priya Patel", "Ada Lovelace", "Grace Hopper", "Alan Kay"])

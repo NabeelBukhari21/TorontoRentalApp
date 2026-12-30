@@ -154,12 +154,12 @@ enum TorontoSeeds {
     /// The organization's own staff. Fixed rather than generated so the
     /// team screen stays stable and recognisable.
     static let staff: [(name: String, role: String, email: String)] = [
-        ("Syed Bukhari", "Owner", "nabeelbukhari21@gmail.com"),
-        ("Sarah Mitchell", "Property Manager", "sarah.m@bukhariproperties.ca"),
-        ("David Park", "Maintenance Coordinator", "d.park@bukhariproperties.ca"),
-        ("Alex Rivera", "Property Manager", "alex.r@bukhariproperties.ca"),
-        ("Nadia Haddad", "Leasing Specialist", "n.haddad@bukhariproperties.ca"),
-        ("Tom Wallace", "Accountant", "t.wallace@bukhariproperties.ca")
+        ("Olivia Hart", "Owner", "olivia@hartproperties.example"),
+        ("Sarah Mitchell", "Property Manager", "sarah.m@hartproperties.example"),
+        ("David Park", "Maintenance Coordinator", "d.park@hartproperties.example"),
+        ("Alex Rivera", "Property Manager", "alex.r@hartproperties.example"),
+        ("Nadia Haddad", "Leasing Specialist", "n.haddad@hartproperties.example"),
+        ("Tom Wallace", "Accountant", "t.wallace@hartproperties.example")
     ]
 
     // MARK: - Vendors

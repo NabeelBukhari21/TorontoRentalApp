@@ -95,7 +95,7 @@ struct DSTextField: View {
     struct Demo: View {
         @State private var email = ""
         @State private var password = ""
-        @State private var name = "Syed"
+        @State private var name = "Olivia"
 
         var body: some View {
             ZStack {

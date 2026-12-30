@@ -105,6 +105,7 @@ struct VendorPortalView: View {
                         .toolbar(usesPawBar ? .hidden : .automatic, for: .tabBar)
                         .navigationDestination(for: String.self) { id in
                             VendorJobDetailView(jobID: id, viewModel: viewModel)
+                                .inkBackButton()
                         }
                 }
             }

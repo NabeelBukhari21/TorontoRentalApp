@@ -118,6 +118,7 @@ struct RootNavigationView: View {
                 .toolbar(usesPawBar ? .hidden : .automatic, for: .tabBar)
                 .navigationDestination(for: AppRoute.self) { route in
                     RouteDestinationView(route: route)
+                        .inkBackButton()
                         .zoomDestination(for: route)
                         // The bar is solid paper (BrandNavigationBar); the
                         // soft edge fade would only wash out its title.

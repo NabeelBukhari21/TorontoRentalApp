@@ -127,14 +127,14 @@ final class FakeBackend {
         let orgID = Domain.Identifier<Domain.Organization>(rng.uuid())
         organization = Domain.Organization(
             id: orgID,
-            name: "Bukhari Properties",
-            slug: "bukhari-properties",
+            name: "Hart Properties",
+            slug: "hart-properties",
             address: Domain.Address(
                 line1: "48 Maple Grove Ave",
                 city: "Toronto",
                 postalCode: "M4M 2K7"
             ),
-            supportEmail: "hello@bukhariproperties.ca",
+            supportEmail: "hello@hartproperties.example",
             phone: "(416) 555-0100",
             plan: .premium,
             unitQuota: 250

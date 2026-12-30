@@ -20,6 +20,7 @@ struct MaintenanceDetailView: View {
     @State private var viewedPhoto: PhotoSelection?
     /// Stamped when it's finished here, not every time a done one opens.
     @State private var showsStamp = false
+    @State private var isFinishing = false
     @Environment(\.feedback) private var feedback
 
     /// Builds against the app's shared graph.
@@ -99,6 +100,11 @@ struct MaintenanceDetailView: View {
             }
         }
         .task { await viewModel.load() }
+        // As soon as it's done: `move` also waits for every other screen to
+        // refresh, which would land the stamp seconds late.
+        .onChange(of: viewModel.ticket?.status) { _, status in
+            if isFinishing, status == .done { stamp() }
+        }
         .liveUpdates(container.sync) {
             LiveList.reloadSubscription(topic: .maintenanceUpdates) {
                 await viewModel.refresh()
@@ -121,15 +127,19 @@ struct MaintenanceDetailView: View {
     // MARK: Finish
 
     private func finish() async {
+        isFinishing = true
         await viewModel.move(to: .done)
-        guard viewModel.ticket?.status == .done else {
-            feedback?.play(.error)
-            return
-        }
+        isFinishing = false
+        if viewModel.ticket?.status != .done { feedback?.play(.error) }
+    }
+
+    private func stamp() {
         feedback?.play(.stamp)
         showsStamp = true
-        try? await Task.sleep(for: .seconds(2.6))
-        withAnimation(DS.Motion.gentle) { showsStamp = false }
+        Task {
+            try? await Task.sleep(for: .seconds(2.6))
+            withAnimation(DS.Motion.gentle) { showsStamp = false }
+        }
     }
 
     // MARK: Header

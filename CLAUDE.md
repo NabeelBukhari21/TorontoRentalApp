@@ -121,7 +121,8 @@ colourful, for students, on a white background.
   Both portals get their bar from `.pawBar(...)`. Medals turn only in the
   trophy room (`isLively`). Signing anywhere is `HoldToSignButton`.
 - Header buttons are ink: `InkToolbarItem` with `InkIconButton` or an
-  `InkIcon`-labelled Menu, never the system's glass bubble. Short tasks
+  `InkIcon`-labelled Menu, never the system's glass bubble. Pushed pages take
+  `.inkBackButton()` on the navigation destination (it keeps swipe-back). Short tasks
   open in a `PurrSheet` with `InkField`s. `PawBar` draws any odd number
   of tabs (staff and tenant five, vendor three).
 - Effects: `ChargeHoldButton` (hold to fire), `shakeOnce` (an arrival),

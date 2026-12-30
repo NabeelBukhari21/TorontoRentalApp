@@ -49,10 +49,10 @@ enum MockAccountDirectory {
             userID: "usr_owner_0001",
             email: "owner@rentos.ca",
             password: "rentos",
-            fullName: "Syed Bukhari",
+            fullName: "Olivia Hart",
             role: .owner,
             organizationID: demoOrganizationID,
-            organizationName: "Bukhari Properties"
+            organizationName: "Hart Properties"
         ),
         MockAccount(
             userID: "usr_manager_0002",
@@ -61,7 +61,7 @@ enum MockAccountDirectory {
             fullName: "Sarah Mitchell",
             role: .propertyManager,
             organizationID: demoOrganizationID,
-            organizationName: "Bukhari Properties",
+            organizationName: "Hart Properties",
             mfaEnrolled: true
         ),
         MockAccount(

@@ -163,6 +163,7 @@ struct SettingsTeamPage: View {
 
             NavigationLink {
                 ActivityLogView(container: .shared)
+                    .inkBackButton()
             } label: {
                 HStack {
                     Label("Activity log", systemImage: "list.bullet.rectangle")

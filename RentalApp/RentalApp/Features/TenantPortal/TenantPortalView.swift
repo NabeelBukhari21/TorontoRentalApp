@@ -131,7 +131,7 @@ struct TenantPortalView: View {
             Tab("Repairs", systemImage: AppSymbol.maintenance.rawValue, value: PortalTab.repairs) {
                 NavigationStack(path: $repairsPath) {
                     root(TenantRequestsView(viewModel: viewModel, onReportProblem: reportProblem))
-                        .navigationDestination(for: Page.self, destination: page)
+                        .navigationDestination(for: Page.self) { page($0).inkBackButton() }
                 }
             }
             Tab("Rent", systemImage: AppSymbol.rent.rawValue, value: PortalTab.rent) {
@@ -145,7 +145,7 @@ struct TenantPortalView: View {
                                         onOpen: { homePath.append($0) }, onTab: { tab = $0 },
                                         onReportProblem: reportProblem, onAccount: { showAccount = true },
                                         onRefresh: { await load() }))
-                        .navigationDestination(for: Page.self, destination: page)
+                        .navigationDestination(for: Page.self) { page($0).inkBackButton() }
                 }
             }
             Tab("Guide", systemImage: "book.pages.fill", value: PortalTab.guide) {

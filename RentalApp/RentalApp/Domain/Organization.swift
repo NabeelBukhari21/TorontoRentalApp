@@ -25,7 +25,7 @@ extension Domain {
         // Identity
         let id: Identifier<Organization>
         var name: String
-        /// URL-safe handle, e.g. `bukhari-properties`. Unique per install.
+        /// URL-safe handle, e.g. `hart-properties`. Unique per install.
         var slug: String
         /// Storage path of the logo, if uploaded.
         var logoPath: String?
