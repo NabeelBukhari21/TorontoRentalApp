@@ -284,7 +284,8 @@ struct SearchDesk: View {
 
     /// Nothing typed and nothing counted: Purr has the page to himself.
     private var isBare: Bool {
-        viewModel.presentation == .suggestions && !isFocused && viewModel.filterCounts.values.allSatisfy { $0 == 0 }
+        viewModel.presentation == .suggestions && !isFocused
+            && viewModel.filterCounts.count == SearchFilter.allCases.count && viewModel.filterCounts.values.allSatisfy { $0 == 0 }
     }
 
     var body: some View {

@@ -77,6 +77,9 @@ final class ConversationListViewModel {
 
     var filteredConversations: [Conversation] { list.items }
     var isLoading: Bool { list.state.isLoading }
+    /// Something came back, even if it's nothing. False before and during
+    /// the first load, when "you have none" would be a guess.
+    var hasLoaded: Bool { list.state.isLoaded }
     var isRefreshing: Bool { list.isRefreshing }
     var error: AppError? { list.error }
     var isEmpty: Bool { list.isEmpty }

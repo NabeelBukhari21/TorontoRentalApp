@@ -77,7 +77,7 @@ struct RentCollectionView: View {
 
     /// Nobody has a lease yet, so there's no rent to list.
     private var isBare: Bool {
-        !viewModel.isLoading && viewModel.loadError == nil && viewModel.roll.rows.isEmpty
+        viewModel.hasLoaded && !viewModel.isLoading && viewModel.loadError == nil && viewModel.roll.rows.isEmpty
     }
 
     /// Before the first lease: Purr, his empty pockets and one button.

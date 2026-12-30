@@ -106,7 +106,7 @@ struct PurrPlayStage<Bubble: View>: View {
                 .zIndex(1)
             floor
             // Always there, so the page below never jumps.
-            score.frame(maxWidth: .infinity, minHeight: 26)
+            Color.clear.frame(height: 28).overlay { score }
         }
         .frame(maxWidth: .infinity)
         .background { FocusLines().padding(.horizontal, -16).padding(.vertical, -24) }
@@ -127,11 +127,6 @@ struct PurrPlayStage<Bubble: View>: View {
     private var floor: some View {
         ZStack(alignment: .bottom) {
             Color.clear
-            // His shadow stays on the floor when he jumps.
-            Ellipse().fill(DS.Ink.line.opacity(0.1))
-                .frame(width: purrSize * 0.5, height: purrSize * 0.07)
-                .scaleEffect(1 + lift / 260)
-                .offset(x: x, y: -4)
             PurrMascot(mood: act ?? mood, size: purrSize, isInteractive: false, isWalking: isWalking)
                 .scaleEffect(x: facing, y: 1)
                 .overlay(alignment: .topTrailing) {

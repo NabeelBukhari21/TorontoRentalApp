@@ -143,8 +143,8 @@ struct TenantPortalView: View {
 
     @ToolbarContentBuilder
     private var accountMenu: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu("Account", systemImage: AppSymbol.person.rawValue) {
+        InkToolbarItem {
+            Menu {
                 Button("Settings", systemImage: "gearshape") { showSettings = true }
                 Section(viewModel.session.email) {
                     Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
@@ -154,7 +154,10 @@ struct TenantPortalView: View {
                         showDeleteAccount = true
                     }
                 }
+            } label: {
+                InkIcon(symbol: "person.fill", size: 38)
             }
+            .accessibilityLabel("Account")
         }
     }
 }

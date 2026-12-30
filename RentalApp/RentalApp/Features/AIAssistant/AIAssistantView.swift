@@ -132,7 +132,7 @@ struct AIAssistantView: View {
     private var composer: some View {
         let isBlank = draft.trimmingCharacters(in: .whitespaces).isEmpty
         return HStack(alignment: .bottom, spacing: 10) {
-            TextField("Ask Purr anything", text: $draft, axis: .vertical)
+            TextField("Ask about rent, repairs or leases", text: $draft, axis: .vertical)
                 .font(DS.Typography.brand(.body))
                 .foregroundStyle(DS.Colors.textPrimary)
                 .lineLimit(1...4)
@@ -165,7 +165,7 @@ struct AIAssistantView: View {
 
     /// Purr, thinking or telling: the briefing types itself in his bubble.
     private var stage: some View {
-        PurrPlayStage(mood: stageMood, mark: stageMark, game: .ideas, purrSize: viewModel.turns.isEmpty ? 230 : 170) {
+        PurrPlayStage(mood: stageMood, mark: stageMark, game: .ideas, purrSize: stageSize) {
             SayBubble {
                 switch viewModel.phase {
                 case .analyzing: Text("Hmm, let me read everything…")
@@ -176,6 +176,11 @@ struct AIAssistantView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 6)
+    }
+
+    /// Smaller once there's more to read: a long briefing, or answers.
+    private var stageSize: CGFloat {
+        viewModel.turns.isEmpty ? (viewModel.healthFactors.isEmpty ? 176 : 150) : 140
     }
 
     private var stageMood: PurrMood {

@@ -138,9 +138,8 @@ struct UnitDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let unit = viewModel.detail?.unit {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Edit") { isEditing = true }
-                        .accessibilityHint("Edit \(unit.displayName)")
+                InkToolbarItem {
+                    InkIconButton(symbol: "pencil", label: "Edit \(unit.displayName)", isHot: false, size: 38) { isEditing = true }
                 }
             }
         }

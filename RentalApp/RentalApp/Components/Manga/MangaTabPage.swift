@@ -58,6 +58,7 @@ struct MangaTabPage<Bubble: View, Trailing: View, Content: View>: View {
                 header
                 if !hidesStage {
                     PurrPlayStage(mood: mood, mark: mark, game: game, purrSize: isRoomy ? 260 : 196, bubble: bubble)
+                        .zIndex(-1)
                         .padding(.top, 4)
                         .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .top)))
                 }
@@ -160,7 +161,9 @@ struct InkIcon: View {
             .frame(width: size, height: size)
             .background(Circle().fill(isHot ? DS.Colors.brand : DS.Colors.surfaceRaised))
             .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
-            .background(Circle().fill(DS.Ink.line).offset(x: 2, y: 3))
+            // Flat while there's nothing to press; faded, the shadow would
+            // show through the face.
+            .background(Circle().fill(isEnabled ? DS.Ink.line : .clear).offset(x: 2, y: 3))
             .opacity(isEnabled ? 1 : 0.45)
     }
 }

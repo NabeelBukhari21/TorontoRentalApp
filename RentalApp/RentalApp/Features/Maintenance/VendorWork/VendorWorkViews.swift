@@ -66,8 +66,8 @@ struct VendorDirectoryView: View {
         .listStyle(.plain)
         .navigationTitle("Vendors")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Add vendor", systemImage: "plus") { adding = true }
+            InkToolbarItem {
+                InkIconButton(symbol: "plus", label: "Add vendor", isHot: true, size: 38) { adding = true }
             }
         }
         .task { await viewModel.load() }

@@ -50,14 +50,20 @@ struct ListingListView: View {
         .navigationTitle("Listings")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                NavigationLink(value: AppRoute.showings(listingID: nil)) { Label("Showings", systemImage: "calendar.badge.clock") }
-                NavigationLink(value: AppRoute.leads(listingID: nil)) { Label("Inquiries", systemImage: "tray.full") }
-                NavigationLink(value: AppRoute.applications(listingID: nil)) { Label("Applications", systemImage: "doc.text.magnifyingglass") }
+            InkToolbarItem {
+                headerLink("Showings", symbol: "calendar", to: .showings(listingID: nil))
+                headerLink("Inquiries", symbol: "tray.full.fill", to: .leads(listingID: nil))
+                headerLink("Applications", symbol: "doc.text.fill", to: .applications(listingID: nil))
             }
         }
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
+    }
+
+    private func headerLink(_ title: String, symbol: String, to route: AppRoute) -> some View {
+        NavigationLink(value: route) { InkIcon(symbol: symbol, size: 38) }
+            .buttonStyle(SquishStyle(scale: 0.9))
+            .accessibilityLabel(title)
     }
 
     @ViewBuilder

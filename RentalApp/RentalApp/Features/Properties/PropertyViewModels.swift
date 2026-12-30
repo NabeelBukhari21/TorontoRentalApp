@@ -85,6 +85,9 @@ final class PropertyListViewModel {
     var filteredProperties: [Property] { list.items }
 
     var isLoading: Bool { list.state.isLoading }
+    /// Something came back, even if it's nothing. False before and during
+    /// the first load, when "you have none" would be a guess.
+    var hasLoaded: Bool { list.state.isLoaded }
     var isRefreshing: Bool { list.isRefreshing }
     var isLoadingMore: Bool { list.isLoadingMore }
     var error: AppError? { list.error }

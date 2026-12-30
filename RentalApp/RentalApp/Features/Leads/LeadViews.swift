@@ -125,9 +125,8 @@ struct LeadsInboxView: View {
         .navigationTitle("Inquiries")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { isAdding = true } label: { Image(systemName: "person.badge.plus") }
-                    .accessibilityLabel("Add someone who asked")
+            InkToolbarItem {
+                InkIconButton(symbol: "plus", label: "Add someone who asked", isHot: true, size: 38) { isAdding = true }
             }
         }
         .sheet(item: $open) { lead in

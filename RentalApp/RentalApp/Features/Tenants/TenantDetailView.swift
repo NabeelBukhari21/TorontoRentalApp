@@ -117,8 +117,8 @@ struct TenantDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if tenant != nil {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu("Lease", systemImage: AppSymbol.lease.rawValue) {
+                InkToolbarItem {
+                    Menu {
                         Button("Renew Lease", systemImage: "arrow.clockwise") { leaseSheet = .renew }
                         Button("Move to Another Unit", systemImage: "arrow.left.arrow.right") { leaseSheet = .move }
                         Button("Ontario Standard Lease", systemImage: "signature") { leaseSheet = .standardLease }
@@ -126,7 +126,10 @@ struct TenantDetailView: View {
                         Button("Payments", systemImage: AppSymbol.rent.rawValue) {
                             router.push(.tenantLedger(tenantID: tenantID))
                         }
+                    } label: {
+                        InkIcon(symbol: "doc.text.fill", size: 38)
                     }
+                    .accessibilityLabel("Lease")
                 }
             }
         }

@@ -84,6 +84,8 @@ struct AccountingView: View {
                 if isBare(report) {
                     // Zeros and a blank chart say nothing: an empty jar to fill does.
                     EmptyJarStage()
+                        // Its rays pass behind the filters.
+                        .zIndex(-1)
                     SakugaButton(title: "Add an Expense", symbol: "plus", isFullWidth: true) {
                         editing = EditingExpense(draft: ExpenseDraft())
                     }

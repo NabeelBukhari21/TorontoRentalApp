@@ -63,6 +63,9 @@ struct NotchedBar: Shape {
 
     func path(in r: CGRect) -> Path {
         let c = r.midX, half: CGFloat = 58
+        // Never rounder than it is tall: the shrunken bar's ends would
+        // cross themselves and leave nubs.
+        let radius = min(radius, r.height / 2)
         var path = Path()
         path.move(to: CGPoint(x: r.minX + radius, y: r.minY))
         path.addLine(to: CGPoint(x: c - half, y: r.minY))

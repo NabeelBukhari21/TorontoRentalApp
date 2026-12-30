@@ -39,9 +39,8 @@ struct ShowingsView: View {
         .navigationSubtitle(viewModel.listing?.title ?? "")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { isAdding = true } label: { Image(systemName: "calendar.badge.plus") }
-                    .accessibilityLabel("Add viewing times")
+            InkToolbarItem {
+                InkIconButton(symbol: "plus", label: "Add viewing times", isHot: true, size: 38) { isAdding = true }
                     .disabled(viewModel.openListings.isEmpty)
             }
         }

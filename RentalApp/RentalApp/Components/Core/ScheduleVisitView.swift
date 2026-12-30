@@ -31,6 +31,9 @@ struct ScheduleVisitView: View {
     let job: MaintenanceTicket
     let viewModel: any VisitScheduling
 
+    /// Fixed when it opens: booking changes the job under the sheet, and
+    /// the title shouldn't flip as it closes.
+    @State private var isRebooking: Bool
     @State private var date: Date
     @State private var note = ""
     /// Declared by whoever books it. Only a real emergency (a flood, no
@@ -43,6 +46,7 @@ struct ScheduleVisitView: View {
     init(job: MaintenanceTicket, viewModel: any VisitScheduling) {
         self.job = job
         self.viewModel = viewModel
+        _isRebooking = State(initialValue: job.scheduledVisit != nil)
         _date = State(initialValue: job.scheduledVisit ?? Self.suggestedStart(for: job))
     }
 
@@ -80,9 +84,9 @@ struct ScheduleVisitView: View {
     }
 
     var body: some View {
-        PurrSheet(title: job.scheduledVisit == nil ? "Book a visit" : "Change the visit", mood: .scheduledVisit,
+        PurrSheet(title: isRebooking ? "Change the visit" : "Book a visit", mood: .scheduledVisit,
                   line: "\(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())), \(date.formatted(.dateTime.hour().minute())). Good?",
-                  actionTitle: job.scheduledVisit == nil ? "Book It" : "Save Visit",
+                  actionTitle: isRebooking ? "Save Visit" : "Book It",
                   canSubmit: problem == nil, isWorking: viewModel.isWorking, action: book) {
             VStack(alignment: .leading, spacing: 10) {
                 heading("Which day?")

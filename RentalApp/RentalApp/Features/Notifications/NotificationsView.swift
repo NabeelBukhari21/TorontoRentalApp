@@ -66,8 +66,8 @@ struct NotificationsView: View {
         .navigationSubtitle(viewModel.unreadCount > 0 ? "\(viewModel.unreadCount) unread" : "All caught up")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Mark all as read", systemImage: "checkmark.circle") {
+            InkToolbarItem {
+                InkIconButton(symbol: "checkmark", label: "Mark all as read", size: 38) {
                     Task { await viewModel.markAllRead() }
                 }
                 .disabled(viewModel.unreadCount == 0)

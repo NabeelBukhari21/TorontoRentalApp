@@ -185,7 +185,7 @@ struct MessagesInbox: View {
     var body: some View {
         if showsHeader {
             MangaTabPage(title: "Messages", eyebrow: unreadLine, mood: viewModel.totalUnread > 0 ? .newMessage : .allCaughtUp,
-                         mark: viewModel.totalUnread > 0 ? .exclaim : isBare ? nil : .sleepy, game: .letters,
+                         mark: viewModel.totalUnread > 0 ? .exclaim : isBare || !viewModel.hasLoaded ? nil : .sleepy, game: .letters,
                          isRoomy: isBare, onRefresh: { await viewModel.refresh() }) {
                 SayBubble { Text(stageLine).lineLimit(3) }
             } trailing: {
@@ -217,14 +217,18 @@ struct MessagesInbox: View {
             && viewModel.searchText.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
-    private var unreadLine: String {
-        viewModel.totalUnread > 0 ? "\(viewModel.totalUnread) unread" : "All caught up"
+    private var unreadLine: String? {
+        guard viewModel.hasLoaded else { return nil }
+        return viewModel.totalUnread > 0 ? "\(viewModel.totalUnread) unread" : "All caught up"
     }
 
     /// What Purr says: the newest unread message, or that there's none.
     private var stageLine: String {
         guard let first = viewModel.filteredConversations.first(where: { $0.unreadCount > 0 }),
-              viewModel.totalUnread > 0 else { return isBare ? "No mail yet. Play while we wait?" : "You've read every message." }
+              viewModel.totalUnread > 0 else {
+            if !viewModel.hasLoaded { return "One sec, checking the mail…" }
+            return isBare ? "No mail yet. Play while we wait?" : "You've read every message."
+        }
         let name = first.name.split(separator: " ").first.map(String.init) ?? first.name
         return "\(name) wrote: \u{201C}\(first.lastMessage)\u{201D}"
     }

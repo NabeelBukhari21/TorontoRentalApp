@@ -40,6 +40,8 @@ final class RentCollectionViewModel {
 
     private(set) var roll: RentRoll
     private(set) var isLoading = false
+    /// A rent roll came back, even an empty one.
+    private(set) var hasLoaded = false
     private(set) var loadError: AppError?
     var month: Date {
         didSet { if oldValue != month { Task { await load() } } }
@@ -85,6 +87,9 @@ final class RentCollectionViewModel {
         do {
             roll = try await payments.rentRoll(for: month, forceRefresh: false)
             loadError = nil
+            hasLoaded = true
+        } catch is CancellationError {
+            // Left mid-load; the next visit loads again.
         } catch {
             loadError = error as? AppError ?? .unknown
         }

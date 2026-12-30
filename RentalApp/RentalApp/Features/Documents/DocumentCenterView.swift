@@ -215,7 +215,7 @@ struct DocumentCenterView: View {
 
     /// Loaded, and not one file.
     private var isBare: Bool {
-        !viewModel.isLoading && viewModel.error == nil && viewModel.totalFileCount == 0 && !isNarrowed
+        viewModel.isEmpty && viewModel.totalFileCount == 0 && !isNarrowed
     }
 
     @ViewBuilder

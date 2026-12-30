@@ -62,8 +62,8 @@ struct TenantLedgerView: View {
         .navigationSubtitle(viewModel.ledger?.tenantName ?? "")
         .toolbar {
             if viewModel.ledger != nil {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Record Payment", systemImage: AppSymbol.add.rawValue) { isRecording = true }
+                InkToolbarItem {
+                    InkIconButton(symbol: "plus", label: "Record Payment", isHot: true, size: 38) { isRecording = true }
                 }
             }
         }

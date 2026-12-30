@@ -90,6 +90,15 @@ struct PropertyDetailView: View {
                 DSCardSkeleton(cards: 2).padding(DS.Spacing.lg)
             }
         }
+        // The hero carries the way back; without one (loading, or a home
+        // that's gone) the page still needs it.
+        .overlay(alignment: .topLeading) {
+            if viewModel.property == nil {
+                InkIconButton(symbol: "chevron.left", label: "Back") { dismiss() }
+                    .padding(.leading, DS.Spacing.lg)
+                    .padding(.top, 6)
+            }
+        }
         // The hero scrolls up under the status bar; a strip of paper keeps
         // the clock readable over it.
         .overlay(alignment: .top) {
@@ -214,6 +223,8 @@ struct PropertyDetailView: View {
                 }
                 .accessibilityLabel("More")
             }
+            // Clear of the paper strip under the clock.
+            .padding(.top, 6)
             HStack(alignment: .center, spacing: 16) {
                 BuildingPicture(kind: property.kind, size: 112)
                 VStack(alignment: .leading, spacing: 6) {

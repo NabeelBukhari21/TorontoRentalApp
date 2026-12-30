@@ -102,7 +102,18 @@ colourful, for students, on a white background.
   or floats).
 - Main tabs use `MangaTabPage`: Purr big on stage with a bubble
   (`SayBubble`, `ShoutBubble` for urgent, `ThinkBubble` for Purr's
-  guesses, `NarrationBox` for time) and an `EmotionMark`.
+  guesses, `NarrationBox` for time) and an `EmotionMark`. His stage is
+  `PurrPlayStage`: he walks, hops and does skits, and you toss him a
+  `PurrGame` toy to catch. It stops off screen and under Reduce Motion;
+  it's the one thing that may move while idle. Moves that leave his frame
+  (rockets, sprints) don't go on it.
+- One big Purr per page. A page with nothing on it yet is a
+  `PurrBarePage` (or `isRoomy`), never a small Purr over grey text; show
+  it only once something has loaded (`hasLoaded`), not while loading.
+- Header buttons are ink: `InkToolbarItem` with `InkIconButton` or an
+  `InkIcon`-labelled Menu, never the system's glass bubble. Short tasks
+  open in a `PurrSheet` with `InkField`s. `PawBar` draws any odd number
+  of tabs (staff five, vendor portal three).
 - Effects: `ChargeHoldButton` (hold to fire), `shakeOnce` (an arrival),
   `leaveEffect` (claw-slash archive, paper-tear delete), `PowerCounter`
   ("CHING!"), `PaidInFullFrame` (once a month), pencil-sketch

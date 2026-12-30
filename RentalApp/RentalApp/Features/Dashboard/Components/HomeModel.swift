@@ -37,9 +37,15 @@ final class HomeModel {
 
     func load() async {
         await dashboard.load()
-        properties = (try? await propertyRepository.properties(matching: PropertyQuery(filter: .all, sort: SortOrder(.name)), forceRefresh: false).items) ?? []
-        roll = (try? await payments.rentRoll(for: .now, forceRefresh: false)) ?? .empty(.now)
-        hasLoaded = true
+        let homes = try? await propertyRepository.properties(matching: PropertyQuery(filter: .all, sort: SortOrder(.name)), forceRefresh: false).items
+        let rent = try? await payments.rentRoll(for: .now, forceRefresh: false)
+        // Left mid-load: nothing was learned, so don't call it empty. The
+        // next visit loads again.
+        guard !Task.isCancelled else { return }
+        properties = homes ?? properties
+        roll = rent ?? roll
+        // Failed isn't empty either; the page shows the error instead.
+        hasLoaded = homes != nil
         // Pins first: weather is a network call, and the map shouldn't wait
         // on it (on a slow connection it never showed its pins).
         await locate()

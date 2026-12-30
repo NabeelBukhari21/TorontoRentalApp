@@ -189,7 +189,7 @@ struct MaintenanceInbox: View {
                         .lineLimit(3)
                 }
             } else {
-                SayBubble { Text(viewModel.openCount > 0 ? "Nothing urgent. \(viewModel.openCount) open, all in hand." : "Nothing broken. Enjoy it.") }
+                SayBubble { Text(!viewModel.hasLoaded ? "One sec, checking the pipes…" : viewModel.openCount > 0 ? "Nothing urgent. \(viewModel.openCount) open, all in hand." : "Nothing broken. Enjoy it.") }
             }
         } trailing: {
             InkIconButton(symbol: "plus", label: "New request", isHot: true, action: onNew)
@@ -222,8 +222,9 @@ struct MaintenanceInbox: View {
             && viewModel.searchText.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
-    private var eyebrow: String {
-        viewModel.openCount == 0 ? "Nothing open" : "\(viewModel.openCount) open · \(viewModel.averageResolutionText) to fix"
+    private var eyebrow: String? {
+        guard viewModel.hasLoaded else { return nil }
+        return viewModel.openCount == 0 ? "Nothing open" : "\(viewModel.openCount) open · \(viewModel.averageResolutionText) to fix"
     }
 
     private var mood: PurrMood {

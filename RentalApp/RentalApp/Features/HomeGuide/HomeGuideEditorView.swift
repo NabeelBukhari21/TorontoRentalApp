@@ -40,11 +40,8 @@ struct HomeGuideEditorView: View {
         .navigationSubtitle(viewModel.placeName)
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { viewModel.newEntry() } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityLabel("Add to the guide")
+            InkToolbarItem {
+                InkIconButton(symbol: "plus", label: "New entry", isHot: true, size: 38) { viewModel.newEntry() }
             }
         }
         .sheet(item: $viewModel.draft) { draft in

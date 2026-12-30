@@ -80,6 +80,9 @@ struct VendorJobDetailView: View {
                             .foregroundStyle(DS.Colors.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if job.photoCount > 0 {
+                        InkChip(text: "\(job.photoCount) \(job.photoCount == 1 ? "photo" : "photos") sent", symbol: "camera.fill")
+                    }
                 }
 
                 VendorStepTrack(step: step)
@@ -197,7 +200,7 @@ struct VendorJobDetailView: View {
                     .buttonStyle(SquishStyle(scale: 0.97))
                     .accessibilityLabel("Directions to \(address)")
                 }
-                entry(job)
+                if job.status != .done { entry(job) }
             }
         }
     }

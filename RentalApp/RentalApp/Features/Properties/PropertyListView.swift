@@ -66,8 +66,12 @@ struct PropertyListView: View {
                         .padding(.bottom, 6)
                     PortfolioShortcuts()
                 } else {
-                rentedCard
-                    .padding(.top, -10)
+                if viewModel.hasLoaded {
+                    rentedCard
+                        .padding(.top, -10)
+                } else {
+                    DSSkeleton(shape: .rect(height: 190, cornerRadius: 16)).padding(.top, -10)
+                }
 
                 // The places that run the portfolio, one tap away.
                 PortfolioShortcuts()
@@ -84,7 +88,7 @@ struct PropertyListView: View {
                     .padding(.top, 14).padding(.trailing, 5)
 
                 // Cards.
-                if viewModel.isLoading {
+                if viewModel.isLoading || (!viewModel.hasLoaded && viewModel.error == nil) {
                     DSCardSkeleton(cards: 3)
                 } else if let error = viewModel.error {
                     DSErrorView(error: error) { await viewModel.retry() }
@@ -246,17 +250,19 @@ struct PropertyListView: View {
 
     /// Loaded, and not one property: a new account.
     private var isBare: Bool {
-        !viewModel.isLoading && viewModel.error == nil && viewModel.propertyCount == 0
+        viewModel.hasLoaded && viewModel.isEmpty && viewModel.propertyCount == 0
     }
 
-    private var eyebrow: String {
-        "\(viewModel.propertyCount) \(viewModel.propertyCount == 1 ? "home" : "homes") · \(viewModel.totalUnits) \(viewModel.totalUnits == 1 ? "unit" : "units")"
+    private var eyebrow: String? {
+        guard viewModel.hasLoaded else { return nil }
+        return "\(viewModel.propertyCount) \(viewModel.propertyCount == 1 ? "home" : "homes") · \(viewModel.totalUnits) \(viewModel.totalUnits == 1 ? "unit" : "units")"
     }
 
     private var emptyUnits: Int { max(0, viewModel.totalUnits - viewModel.totalOccupied) }
 
     /// What Purr says: how many units sit empty, and where most of them are.
     private var stageLine: String {
+        guard viewModel.hasLoaded else { return "One sec, counting your homes…" }
         guard viewModel.totalUnits > 0 else { return "Add your first home and I'll keep an eye on it." }
         guard emptyUnits > 0 else { return "Every unit is rented. Nice!" }
         let most = viewModel.filteredProperties.max { $0.vacantCount < $1.vacantCount }

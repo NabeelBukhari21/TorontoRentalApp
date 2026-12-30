@@ -58,8 +58,8 @@ struct TenantRequestsView: View {
         }
         .navigationTitle("Requests")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Report a Problem", systemImage: AppSymbol.add.rawValue, action: onReportProblem)
+            InkToolbarItem {
+                InkIconButton(symbol: "plus", label: "Report a Problem", isHot: true, size: 38) { onReportProblem() }
             }
         }
         .refreshable { await viewModel.load() }

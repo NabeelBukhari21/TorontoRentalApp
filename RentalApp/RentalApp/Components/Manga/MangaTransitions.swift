@@ -111,6 +111,9 @@ private struct PaperTearEffect: ViewModifier, Animatable {
 
     func body(content: Content) -> some View {
         let fade = max(0, progress * 1.6 - 0.6)
+        // Whole until it tears: the halves' ragged edges nick the shadow,
+        // and drawing every card twice costs.
+        if progress == 0 { content } else {
         ZStack {
             content
                 .mask(TornHalf(isLeft: true))
@@ -122,6 +125,7 @@ private struct PaperTearEffect: ViewModifier, Animatable {
                 .offset(x: 30 * progress, y: 46 * progress * progress)
         }
         .opacity(1 - fade)
+        }
     }
 }
 

@@ -41,9 +41,8 @@ struct EnvelopeListView: View {
         .navigationTitle("Signatures")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { isComposing = true } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("Send a document to sign")
+            InkToolbarItem {
+                InkIconButton(symbol: "plus", label: "Send a document to sign", isHot: true, size: 38) { isComposing = true }
             }
         }
         .sheet(isPresented: $isComposing) {
