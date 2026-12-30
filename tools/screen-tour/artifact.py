@@ -174,8 +174,9 @@ MOTION = [
     ("theme-switch", "Theme", "Dark and back to System: the whole screen switches instantly.", ["10x-settings-appearance", "08a-onb-make-it-yours-dark"], []),
   ]),
   ("Tenant and vendor portals", [
-    ("tenant-home", "Tenant home", "Launch, Amara's home with Purr on stage, rewards, insurance and how to pay.", ["120-tenant-home", "120a-tenant-home-scroll", "120b-tenant-home-mid"], []),
-    ("tenant-tabs", "Tenant tabs", "Requests, Home Guide, Payments, Messages.", ["121-tenant-requests", "123-tenant-guide", "124-tenant-payments", "127-tenant-messages"], []),
+    ("tenant-home", "Tenant home and trophies", "Toss Purr a key, scroll to the trophies, open the trophy room: medals turn and Purr wears his unlocked headphones.", ["120-tenant-home", "120a-tenant-home-scroll", "125-tenant-rewards"], []),
+    ("tenant-tabs", "Tenant tabs", "Rent, Home Guide, Messages and Home, with the same paw bar as the main app.", ["121-tenant-requests", "123-tenant-guide", "124-tenant-payments", "127-tenant-messages"], []),
+    ("tenant-sign", "Hold to sign", "Ink floods the button as you hold, then SIGNED! with confetti. (Recorded just before a fix: the form no longer shows through.)", ["129-tenant-sign-document"], []),
     ("vendor-book", "Vendor books a visit", "Jobs, open the urgent one, Book Visit (with the Ontario entry-notice line), confirm: status becomes Visit booked.", ["130-vendor-jobs", "132-vendor-job-booked", "134-vendor-book-visit"], []),
   ]),
 ]
