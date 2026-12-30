@@ -139,6 +139,26 @@ final class TenantPortalViewModel {
     var openRequests: [MaintenanceTicket] { requests.filter { $0.status != .done } }
     var closedRequests: [MaintenanceTicket] { requests.filter { $0.status == .done } }
 
+    // MARK: Paperwork
+
+    /// Documents waiting on this tenant's signature.
+    var envelopesToSign: [EnvelopeDetail] {
+        guard let me = signerID else { return [] }
+        return envelopes.filter { $0.currentSigner?.tenantID?.rawValue == me }
+    }
+
+    var reportsToSign: [Domain.Inspection] { conditionReports.filter { $0.tenantSignedAt == nil } }
+
+    /// Everything they've signed in the app.
+    var documentsSigned: Int {
+        let mine = signerID.map { me in
+            envelopes.count { $0.signers.contains { $0.tenantID?.rawValue == me && $0.status == .signed } }
+        } ?? 0
+        return mine + conditionReports.count { $0.tenantSignedAt != nil }
+    }
+
+    private var signerID: UUID? { account.map { SignerIdentity.uuid(for: $0.tenantID) } }
+
     /// The next date rent falls due, on the lease's usual day.
     var nextRentDue: Date? {
         guard let lease else { return nil }

@@ -248,6 +248,7 @@ final class TenantPayOnlineViewModel {
     var page: StripeLink?
     var choosingDemoMethod: Bool = false
     var demoAutopay = false
+    var confirmingStop = false
     var errorMessage: String?
     private let repository: OnlinePaymentRepositoryProtocol
     let isDemo: Bool
@@ -297,48 +298,21 @@ final class TenantPayOnlineViewModel {
     }
 }
 
-/// The tenant home owns the view model and loads it with the rest of the
-/// page (a section with no rows yet would never run its own `.task`).
-struct TenantPayOnlineSection: View {
+/// Stripe's page (or the demo's stand-in), and turning AutoPay off, for
+/// the tenant's Rent page.
+struct TenantPayOnlineSheets: ViewModifier {
     @Bindable var viewModel: TenantPayOnlineViewModel
-    /// The rent balance above changed (a payment was recorded).
+    /// The rent balance changed (a payment was recorded).
     var onRecorded: () -> Void = {}
 
-    var body: some View {
-        Group {
-            if let options = viewModel.options, options.acceptsOnline {
-                Section {
-                    if let processing = viewModel.processing {
-                        Label("\(processing.amount.formatted(.currency(code: "CAD"))) by bank debit is on its way. It takes a few business days.",
-                              systemImage: "hourglass")
-                    }
-                    if options.owing > 0 {
-                        Button {
-                            Task { await viewModel.pay() }
-                        } label: {
-                            Label("Pay \(options.owing.formatted(.currency(code: "CAD")))", systemImage: "creditcard")
-                                .font(DS.Typography.brand(.headline, weight: .bold))
-                        }
-                        .disabled(viewModel.isWorking)
-                    } else if viewModel.processing == nil {
-                        Label("This month's rent is paid.", systemImage: "checkmark.seal.fill").foregroundStyle(DS.Colors.success)
-                    }
-                    if let autopay = options.autopay {
-                        LabeledContent("AutoPay", value: autopay.description ?? autopay.method.title)
-                        Button("Turn off AutoPay", role: .destructive) { Task { await viewModel.stopAutopay() } }
-                    } else if options.allowAutopay {
-                        Button("Set up AutoPay", systemImage: "arrow.triangle.2.circlepath") { Task { await viewModel.setUpAutopay() } }
-                            .disabled(viewModel.isWorking)
-                    }
-                } header: {
-                    Text("Pay online")
-                } footer: {
-                    Text("Free: you pay just the rent, by \([options.allowCard ? "card" : nil, options.allowPAD ? "bank debit" : nil].compactMap { $0 }.joined(separator: " or ")), on Stripe's secure page. It's your choice; e-Transfer works as always.\(viewModel.isDemo ? " (Demo: no real money moves.)" : "")")
-                }
-                .inkFormRows()
-            }
-        }
+    func body(content: Content) -> some View {
+        content
         .sheet(item: $viewModel.page, onDismiss: { Task { await viewModel.load(); onRecorded() } }) { StripePage(url: $0.url).ignoresSafeArea() }
+        .confirmationDialog("Turn off AutoPay?", isPresented: $viewModel.confirmingStop, titleVisibility: .visible) {
+            Button("Turn off AutoPay", role: .destructive) { Task { await viewModel.stopAutopay() } }
+        } message: {
+            Text("You'll pay each month yourself.")
+        }
         .confirmationDialog(viewModel.demoAutopay ? "AutoPay with…" : "Pay with…", isPresented: $viewModel.choosingDemoMethod, titleVisibility: .visible) {
             if viewModel.options?.allowCard == true { Button("Card") { Task { await viewModel.demo(.card); onRecorded() } } }
             if viewModel.options?.allowPAD == true { Button("Bank debit (PAD)") { Task { await viewModel.demo(.acssDebit); onRecorded() } } }

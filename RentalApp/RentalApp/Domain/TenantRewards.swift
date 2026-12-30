@@ -2,9 +2,9 @@
 //  TenantRewards.swift
 //  RentalApp (Purrperty)
 //
-//  Domain — Tenant rewards: badges and milestones for paying rent on time,
-//  worked out from the tenant's own ledger, so they're the same on any
-//  backend and nothing new is stored. Just for fun: there are no partner
+//  Domain — Tenant rewards: badges for paying rent on time and for looking
+//  after the home, worked out from the tenant's own records, so they're
+//  the same on any backend and nothing new is stored. Just for fun: there are no partner
 //  perks, so Purr never promises any.
 //
 
@@ -14,7 +14,7 @@ struct TenantRewards: Equatable, Sendable {
 
     struct Badge: Identifiable, Equatable, Sendable {
         enum ID: String, CaseIterable, Sendable {
-            case firstOnTime, threeInARow, halfYear, fullYear, twoYears, earlyBird, covered
+            case firstOnTime, threeInARow, halfYear, fullYear, twoYears, earlyBird, covered, fixer, signed, settled
         }
         let id: ID
         let title: String
@@ -24,6 +24,8 @@ struct TenantRewards: Equatable, Sendable {
         let earnedOn: Date?
         /// 0...1 toward earning it.
         let progress: Double
+        /// False when `earnedOn` only means "has it", with no real date.
+        var isDated = true
 
         var isEarned: Bool { earnedOn != nil }
     }
@@ -44,6 +46,14 @@ struct TenantRewards: Equatable, Sendable {
     static let none = TenantRewards(currentStreak: 0, longestStreak: 0, onTimeMonths: 0, badges: [])
 }
 
+/// What the tenant has done besides paying rent.
+struct TenantDeeds: Equatable, Sendable {
+    var insuranceCovered = false
+    var repairsFixed = 0
+    var documentsSigned = 0
+    var movedIn: Date?
+}
+
 enum TenantRewardsCalculator {
 
     static let streakMilestones: [(months: Int, id: TenantRewards.Badge.ID, title: String, detail: String, symbol: String)] = [
@@ -61,7 +71,7 @@ enum TenantRewardsCalculator {
     /// Works out the rewards. A month counts once it's settled: its due
     /// date has passed, or it's already paid in full. A month is on time
     /// when everything charged up to it was paid by its due date.
-    static func rewards(from ledger: TenantLedger, insuranceCovered: Bool = false,
+    static func rewards(from ledger: TenantLedger, deeds: TenantDeeds = TenantDeeds(),
                         today: Date = .now, calendar: Calendar = .current) -> TenantRewards {
         let charges = ledger.entries
             .filter { if case .rentCharge = $0.kind { return true } else { return false } }
@@ -127,8 +137,18 @@ enum TenantRewardsCalculator {
         badges.append(.init(id: .earlyBird, title: "Early bird",
                             detail: "Paid \(earlyDays) or more days early, \(earlyBirdMonths) times.", symbol: "sunrise.fill",
                             earnedOn: earlyDate, progress: min(1, Double(earlyCount) / Double(earlyBirdMonths))))
-        badges.append(.init(id: .covered, title: "Covered", detail: "Tenant insurance on file.", symbol: "checkmark.shield.fill",
-                            earnedOn: insuranceCovered ? today : nil, progress: insuranceCovered ? 1 : 0))
+        func deed(_ id: TenantRewards.Badge.ID, _ title: String, _ detail: String, _ symbol: String, done: Bool) {
+            badges.append(.init(id: id, title: title, detail: detail, symbol: symbol,
+                                earnedOn: done ? today : nil, progress: done ? 1 : 0, isDated: false))
+        }
+        deed(.covered, "Covered", "Tenant insurance on file.", "checkmark.shield.fill", done: deeds.insuranceCovered)
+        deed(.fixer, "Good eye", "Reported a repair that got fixed.", "wrench.adjustable.fill", done: deeds.repairsFixed > 0)
+        deed(.signed, "Signed, sealed", "Signed a document in the app.", "signature", done: deeds.documentsSigned > 0)
+        if let movedIn = deeds.movedIn, let anniversary = calendar.date(byAdding: .year, value: 1, to: movedIn) {
+            let days = max(0, calendar.dateComponents([.day], from: movedIn, to: today).day ?? 0)
+            badges.append(.init(id: .settled, title: "Home sweet home", detail: "A year in your home.", symbol: "house.fill",
+                                earnedOn: anniversary <= today ? anniversary : nil, progress: min(1, Double(days) / 365)))
+        }
         return TenantRewards(currentStreak: current, longestStreak: longest,
                              onTimeMonths: months.filter(\.onTime).count, badges: badges)
     }

@@ -40,9 +40,9 @@ struct PortalSettingsView: View {
 
         NavigationStack {
             ScrollView(showsIndicators: false) {
-                VStack(spacing: DS.Spacing.lg) {
+                VStack(spacing: DS.Spacing.xl) {
                     header
-                    PurrPlayStage(mood: .settings, game: isTenant ? .hearts : .tools, purrSize: 170) {
+                    PurrPlayStage(mood: .settings, game: isTenant ? .hearts : .tools, purrSize: 210) {
                         SayBubble { Text("Make it yours, \(session.fullName.split(separator: " ").first.map(String.init) ?? "friend").") }
                     }
                     account
@@ -102,6 +102,7 @@ struct PortalSettingsView: View {
                 .padding(.bottom, DS.Spacing.huge)
             }
             .background(DS.Colors.background)
+            .sakugaScreen()
             .toolbar(.hidden, for: .navigationBar)
         }
     }
@@ -125,9 +126,15 @@ struct PortalSettingsView: View {
                     DSAvatar(name: session.fullName, size: .large)
                         .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(session.fullName)
-                            .font(DS.Typography.brand(.title3, weight: .bold))
-                            .foregroundStyle(DS.Colors.textPrimary)
+                        HStack(spacing: 0) {
+                            Text(session.fullName)
+                                .font(DS.Typography.brand(.title3, weight: .bold))
+                                .foregroundStyle(DS.Colors.textPrimary)
+                            SakugaHint(text: isTenant
+                                       ? "Your name and contact details are on your lease. To change them, message your landlord."
+                                       : "The company that sends you jobs keeps your name and contact details. To change them, message them.", glyph: "i")
+                                .padding(.vertical, -10)
+                        }
                         Text(session.email)
                             .font(DS.Typography.brand(.subheadline))
                             .foregroundStyle(DS.Colors.textSecondary)
@@ -135,12 +142,6 @@ struct PortalSettingsView: View {
                             .minimumScaleFactor(0.8)
                     }
                 }
-                Text(isTenant
-                     ? "Your name and contact details are on your lease. To change them, message your landlord."
-                     : "The company that sends you jobs keeps your name and contact details. To change them, message them.")
-                    .font(DS.Typography.brand(.footnote))
-                    .foregroundStyle(DS.Colors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

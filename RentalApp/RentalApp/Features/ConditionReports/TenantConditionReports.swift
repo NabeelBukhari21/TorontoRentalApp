@@ -9,44 +9,6 @@
 
 import SwiftUI
 
-/// The tenant portal's list of reports. The portal's view model loads them,
-/// so this has nothing to fetch.
-struct TenantConditionReportsSection: View {
-
-    let reports: [Domain.Inspection]
-    /// Opens a report. The page presents it: a sheet on a List section
-    /// doesn't reliably present.
-    let onOpen: (Domain.Inspection) -> Void
-
-    var body: some View {
-        Section("Condition reports") {
-            ForEach(reports) { report in
-                Button { onOpen(report) } label: {
-                    HStack(spacing: DS.Spacing.md) {
-                        Image(systemName: report.tenantSignedAt == nil ? "signature" : "checkmark.seal.fill")
-                            .font(DS.Typography.brandFixed(16, weight: .bold))
-                            .foregroundStyle(report.tenantSignedAt == nil ? DS.Colors.brandInk : DS.Colors.success)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(report.kind == .moveOut ? "Move-out report" : "Move-in report")
-                                .font(DS.Typography.brand(.headline, weight: .bold))
-                                .foregroundStyle(DS.Ink.line)
-                            Text(subtitle(report))
-                                .font(DS.Typography.brand(.caption, weight: .medium))
-                                .foregroundStyle(DS.Colors.textSecondary)
-                        }
-                    }
-                }
-            }
-        }
-        .inkFormRows()
-    }
-
-    private func subtitle(_ report: Domain.Inspection) -> String {
-        guard let signed = report.tenantSignedAt else { return "Ready for you to read and sign" }
-        return "You signed \(signed.formatted(date: .abbreviated, time: .omitted))"
-    }
-}
-
 /// One report, read-only, with the tenant's sign-off.
 struct TenantConditionReportView: View {
 

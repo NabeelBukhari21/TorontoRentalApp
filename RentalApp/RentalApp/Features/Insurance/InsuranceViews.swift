@@ -337,135 +337,73 @@ final class TenantInsuranceViewModel {
     }
 }
 
-/// The tenant home owns the view model and loads it with the page.
-struct TenantInsuranceSection: View {
-    @Bindable var viewModel: TenantInsuranceViewModel
-
-    var body: some View {
-        Group {
-            if let status = viewModel.status {
-                Section {
-                    statusRow(status)
-                    if status.state != .submitted {
-                        Button {
-                            viewModel.startAdding()
-                        } label: {
-                            Label(status.policy == nil ? "Add proof of insurance" : "Add new proof", systemImage: "doc.badge.plus")
-                                .font(DS.Typography.brand(.headline, weight: .bold))
-                        }
-                    }
-                    if let url = InsurancePartners.tenantQuoteURL, status.state == .missing || status.state == .expired || status.state == .optional {
-                        Link(destination: url) {
-                            Label("Get a quote from \(InsurancePartners.tenantPartnerName)", systemImage: "arrow.up.right.square")
-                        }
-                    }
-                } header: {
-                    Text("Tenant insurance")
-                } footer: {
-                    Text(footer(status))
-                }
-                .inkFormRows()
-            }
-        }
-        .sheet(isPresented: $viewModel.isAdding) {
-            NavigationStack { TenantInsuranceFormView(viewModel: viewModel) }
-        }
-        .quickLookPreview($viewModel.previewURL)
-    }
-
-    @ViewBuilder private func statusRow(_ status: TenantInsuranceStatus) -> some View {
-        if let policy = status.policy {
-            Button {
-                Task { await viewModel.preview() }
-            } label: {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(headline(status.state)).foregroundStyle(DS.Colors.textPrimary)
-                        Text("\(policy.insurer) · \(policy.isExpired() ? "ended" : "ends") \(policy.expiresOn.formatted(.dateTime.month(.wide).day().year()))")
-                            .font(.caption).foregroundStyle(DS.Colors.textSecondary)
-                        if status.state == .rejected, let note = policy.reviewNote {
-                            Text("Your landlord: \(note)").font(.caption).foregroundStyle(DS.Colors.brandInk)
-                        }
-                    }
-                } icon: {
-                    Image(systemName: status.state.symbol)
-                        .foregroundStyle(status.state == .ok ? DS.Colors.success : status.state.needsAttention ? DS.Colors.brandInk : DS.Colors.textSecondary)
-                }
-            }
-        } else {
-            Label(status.required ? "Your lease requires tenant insurance" : "Tenant insurance protects your things",
-                  systemImage: status.state.symbol)
-        }
-    }
-
-    private func headline(_ state: InsuranceState) -> String {
-        switch state {
-        case .submitted: "Sent; your landlord will check it"
-        case .rejected: "Your landlord asked for it again"
-        case .expiring: "Covered; renew soon"
-        case .expired: "Your insurance has ended"
-        default: "Covered"
-        }
-    }
-
-    private func footer(_ status: TenantInsuranceStatus) -> String {
-        var parts: [String] = []
-        if status.required, let minimum = status.minLiability {
-            parts.append("Your lease asks for at least \(minimum.formatted(.currency(code: "CAD").precision(.fractionLength(0)))) in personal liability.")
-        }
-        parts.append("We'll remind you before it ends.")
-        if status.state == .missing || status.state == .expired || status.state == .optional {
-            parts.append("Any insurer works; \(InsurancePartners.tenantPartnerName) is one option.")
-        }
-        return parts.joined(separator: " ")
-    }
-}
-
-/// Hand in proof: who insures you, until when, and the document.
+/// Hand in proof: the document first, then who insures you and until when.
 struct TenantInsuranceFormView: View {
     @Bindable var viewModel: TenantInsuranceViewModel
     @State private var photo: PhotosPickerItem?
     @State private var importing = false
-    @Environment(\.dismiss) private var dismiss
+    @State private var isOtherInsurer = false
+
+    /// Ones Ontario tenants often have; any insurer works.
+    private static let insurers = ["APOLLO", "Square One", "Sonnet", "TD Insurance", "Intact"]
 
     var body: some View {
-        Form {
-            Section("Policy") {
-                TextField("Insurer", text: $viewModel.draft.insurer).textContentType(.organizationName)
-                TextField("Policy number (optional)", text: $viewModel.draft.policyNumber).textInputAutocapitalization(.characters)
-                Picker("Personal liability", selection: $viewModel.draft.liability) {
-                    Text("Not sure").tag(Decimal?.none)
-                    ForEach(InsurancePartners.liabilityChoices, id: \.self) { amount in
-                        Text(amount.formatted(.currency(code: "CAD").precision(.fractionLength(0)))).tag(Decimal?.some(amount))
+        // Read here; PhotosPicker's label closure isn't on the main actor.
+        let hasPhoto = viewModel.draft.file != nil && viewModel.draft.contentType == "image/jpeg"
+        let hasPDF = viewModel.draft.file != nil && !hasPhoto
+
+        PurrSheet(title: "Your insurance", mood: .rainyDay, line: line, actionTitle: "Send It",
+                  canSubmit: viewModel.draft.isReady, isWorking: viewModel.isWorking,
+                  action: { Task { await viewModel.submit() } }) {
+            VStack(alignment: .leading, spacing: 10) {
+                InkLabel(text: "Your proof", info: "The page of your policy that shows your name, address and dates. Only you and your landlord can see it.")
+                HStack(spacing: 16) {
+                    PhotosPicker(selection: $photo, matching: .images) {
+                        InkTileFace(symbol: hasPhoto ? "checkmark" : "camera.fill", accent: hasPhoto ? .mint : .sky, title: hasPhoto ? "Photo added" : "Photo")
+                    }
+                    InkTile(symbol: hasPDF ? "checkmark" : "doc.fill", accent: hasPDF ? .mint : .gold,
+                            title: hasPDF ? "PDF added" : "PDF", detail: hasPDF ? viewModel.draft.fileName : nil) { importing = true }
+                }
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                InkLabel(text: "Who with?")
+                LazyVGrid(columns: Self.pair, spacing: 12) {
+                    ForEach(Self.insurers, id: \.self) { name in
+                        InkPick(title: name, isOn: !isOtherInsurer && viewModel.draft.insurer == name) {
+                            isOtherInsurer = false
+                            viewModel.draft.insurer = name
+                        }
+                    }
+                    InkPick(title: "Someone else", isOn: isOtherInsurer) {
+                        isOtherInsurer = true
+                        viewModel.draft.insurer = ""
                     }
                 }
-                DatePicker("Starts", selection: $viewModel.draft.startsOn, displayedComponents: .date)
-                DatePicker("Ends", selection: $viewModel.draft.expiresOn, in: Date.now..., displayedComponents: .date)
-            }
-            .inkFormRows()
-
-            Section {
-                if viewModel.draft.file != nil {
-                    Label(viewModel.draft.fileName.isEmpty ? "Proof added" : viewModel.draft.fileName, systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(DS.Colors.success)
+                if isOtherInsurer {
+                    InkField(label: "Their name") {
+                        TextField("Insurer", text: $viewModel.draft.insurer).textContentType(.organizationName)
+                    }
                 }
-                Button("Choose a PDF", systemImage: "doc") { importing = true }
-                PhotosPicker(selection: $photo, matching: .images) { Label("Choose a photo", systemImage: "photo") }
-            } header: {
-                Text("Proof")
-            } footer: {
-                Text("Your policy's declarations page or certificate. Only you and your landlord can see it.")
             }
-            .inkFormRows()
-        }
-        .inkList()
-        .navigationTitle("Proof of insurance")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Send") { Task { await viewModel.submit() } }
-                    .disabled(!viewModel.draft.isReady || viewModel.isWorking)
+            HStack(spacing: 14) {
+                InkField(label: "Starts") {
+                    DatePicker("Starts", selection: $viewModel.draft.startsOn, displayedComponents: .date).labelsHidden()
+                }
+                InkField(label: "Ends") {
+                    DatePicker("Ends", selection: $viewModel.draft.expiresOn, in: Date.now..., displayedComponents: .date).labelsHidden()
+                }
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                InkLabel(text: "Personal liability", info: liabilityHelp)
+                HStack(spacing: 12) {
+                    ForEach(liabilityChoices, id: \.self) { amount in
+                        InkPick(title: short(amount), isOn: viewModel.draft.liability == amount) { viewModel.draft.liability = amount }
+                    }
+                    InkPick(title: "Not sure", isOn: viewModel.draft.liability == nil) { viewModel.draft.liability = nil }
+                }
+            }
+            InkField(label: "Policy number", help: "Optional. It's near the top of your policy.") {
+                TextField("Policy number", text: $viewModel.draft.policyNumber, prompt: Text("Optional")).textInputAutocapitalization(.characters)
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf]) { result in
@@ -493,5 +431,31 @@ struct TenantInsuranceFormView: View {
         .alert("Something went wrong", isPresented: Binding(
             get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.errorMessage = nil } }
         )) { Button("OK", role: .cancel) {} } message: { Text(viewModel.errorMessage ?? "") }
+    }
+
+    private static let pair = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    /// What the landlord said last time matters more than a hello.
+    private var line: String {
+        if viewModel.status?.state == .rejected, let note = viewModel.status?.policy?.reviewNote { return "Your landlord said: \(note)" }
+        return "Snap your policy and I'll keep it dry!"
+    }
+
+    private var liabilityChoices: [Decimal] {
+        var choices = InsurancePartners.liabilityChoices
+        if let minimum = viewModel.status?.minLiability, !choices.contains(minimum) { choices.insert(minimum, at: 0) }
+        return choices
+    }
+
+    private var liabilityHelp: String {
+        let what = "What your policy pays if you're responsible for damage or someone getting hurt."
+        guard viewModel.status?.required == true, let minimum = viewModel.status?.minLiability else { return what }
+        return "\(what) Your lease asks for at least \(short(minimum))."
+    }
+
+    /// "$1 million": short enough for a button, and how people say it.
+    private func short(_ amount: Decimal) -> String {
+        let millions = amount / 1_000_000
+        return millions >= 1 ? "$\(millions.formatted()) million" : amount.formatted(.currency(code: "CAD").precision(.fractionLength(0)))
     }
 }

@@ -110,10 +110,20 @@ colourful, for students, on a white background.
 - One big Purr per page. A page with nothing on it yet is a
   `PurrBarePage` (or `isRoomy`), never a small Purr over grey text; show
   it only once something has loaded (`hasLoaded`), not while loading.
+- Say less: a page shows what's needed now; the rest waits behind a tap or
+  an "i" (`InkLabel(info:)`, `InkField(help:)`, `SakugaHint(glyph: "i")`).
+  Prefer a choice to typing: `InkTile` / `InkTileGrid` (big pictures),
+  `InkPick` (short choices), `InkConsent`, then `InkField`. Progress is
+  an `InkStepTrack`. Consent and legal wording stays in full view.
+- Tenant portal: tabs Repairs, Rent, Home (the paw), Guide, Messages.
+  Badges (`TenantRewards`, from records, no perks) unlock costumes
+  (`TenantCloset`); the lease and papers live in `TenantMyHomeView`.
+  Both portals get their bar from `.pawBar(...)`. Medals turn only in the
+  trophy room (`isLively`). Signing anywhere is `HoldToSignButton`.
 - Header buttons are ink: `InkToolbarItem` with `InkIconButton` or an
   `InkIcon`-labelled Menu, never the system's glass bubble. Short tasks
   open in a `PurrSheet` with `InkField`s. `PawBar` draws any odd number
-  of tabs (staff five, vendor portal three).
+  of tabs (staff and tenant five, vendor three).
 - Effects: `ChargeHoldButton` (hold to fire), `shakeOnce` (an arrival),
   `leaveEffect` (claw-slash archive, paper-tear delete), `PowerCounter`
   ("CHING!"), `PaidInFullFrame` (once a month), pencil-sketch

@@ -9,42 +9,6 @@
 
 import SwiftUI
 
-/// The portal Home's list. Opening one is the page's job (sheets on List
-/// sections don't present reliably).
-struct TenantSignaturesSection: View {
-    let envelopes: [EnvelopeDetail]
-    let tenantID: String?
-    let onOpen: (EnvelopeDetail) -> Void
-
-    var body: some View {
-        Section("To sign") {
-            ForEach(envelopes) { detail in
-                Button { onOpen(detail) } label: {
-                    HStack(spacing: DS.Spacing.md) {
-                        Image(systemName: needsMe(detail) ? "signature" : detail.envelope.status == .completed ? "checkmark.seal.fill" : "hourglass")
-                            .font(DS.Typography.brandFixed(16, weight: .bold))
-                            .foregroundStyle(needsMe(detail) ? DS.Colors.brandInk : DS.Colors.textSecondary)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(detail.envelope.title)
-                                .font(DS.Typography.brand(.headline, weight: .bold))
-                                .foregroundStyle(DS.Ink.line)
-                            Text(needsMe(detail) ? "Ready for you to read and sign" : detail.envelope.status.title)
-                                .font(DS.Typography.brand(.caption, weight: .medium))
-                                .foregroundStyle(DS.Colors.textSecondary)
-                        }
-                    }
-                }
-            }
-        }
-        .inkFormRows()
-    }
-
-    private func needsMe(_ detail: EnvelopeDetail) -> Bool {
-        guard let current = detail.currentSigner, let tenantID else { return false }
-        return current.tenantID?.rawValue == SignerIdentity.uuid(for: tenantID)
-    }
-}
-
 /// One document, for the tenant.
 struct TenantEnvelopeView: View {
 
@@ -72,17 +36,16 @@ struct TenantEnvelopeView: View {
         Group {
             switch viewModel.state {
             case .idle, .loading:
-                DSListSkeleton(rows: 3).padding(DS.Spacing.lg).frame(maxHeight: .infinity, alignment: .top)
+                PurrPlayStage(mood: .loading, game: .papers, purrSize: 220) { SayBubble { Text("Fetching your papers…") } }
+                    .padding(.horizontal, 20)
+                    .frame(maxHeight: .infinity)
             case .failed(let error):
                 DSErrorView(error: error) { await viewModel.load() }
             case .loaded(let detail):
-                content(detail)
+                page(detail)
             }
         }
         .background(DS.Colors.background)
-        .navigationTitle(viewModel.detail?.envelope.title ?? "Document")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         .sheet(isPresented: Binding(get: { viewModel.previewURL != nil },
                                     set: { if !$0 { viewModel.previewURL = nil } })) {
             if let url = viewModel.previewURL {
@@ -127,40 +90,56 @@ struct TenantEnvelopeView: View {
         }
     }
 
-    private func content(_ detail: EnvelopeDetail) -> some View {
+    private func page(_ detail: EnvelopeDetail) -> some View {
         let me = mine(detail)
         let myTurn = me.map(detail.isTurn(of:)) ?? false
-        return ScrollView {
-            VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                MascotGuide(mood: myTurn ? .help : detail.envelope.status == .completed ? .success : .assistantIdle,
-                            message: myTurn
-                                ? "Open the document and read it all. When you're ready, sign below. If something's wrong, decline and say why."
-                                : detail.envelope.status == .completed ? "Everyone signed. The sealed copy has every signature and its history."
-                                : me?.status == .signed ? "You've signed. Waiting for the others." : "Not your turn yet.",
-                            mascotSize: 80)
-                DSButton(title: detail.envelope.sealedPath == nil ? "Read the document" : "Open the signed copy",
-                         icon: "doc.text", variant: myTurn ? .secondary : .primary, isFullWidth: true) {
-                    hasOpened = true
-                    Task { await viewModel.openDocument() }
-                }
-                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+        let isDone = detail.envelope.status == .completed
+        return PurrSheetPage(title: detail.envelope.title,
+                             mood: isDone ? .leaseSigned : myTurn ? (hasOpened ? .signLease : .help) : .assistantIdle,
+                             line: line(detail, me: me, myTurn: myTurn)) {
+            InkStepTrack(names: ["Read", "Sign", "Sealed"], current: me?.status == .signed ? 2 : hasOpened ? 1 : 0, isComplete: isDone)
+            // Until it's read, reading it is the button below.
+            if hasOpened || !myTurn {
+                InkTile(symbol: "doc.text.fill", accent: .sky, title: isDone ? "Open the signed copy" : "Read it again", action: read)
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                InkLabel(text: "Who signs", info: "In this order. Once everyone has signed, you get a sealed copy.")
+                VStack(alignment: .leading, spacing: 12) {
                     ForEach(detail.signers) { signer in
                         SignerRow(signer: signer, isTurn: detail.isTurn(of: signer), isMe: signer.id == me?.id)
                     }
                 }
                 .padding(14)
-                .inkPanel(radius: 16, lift: .soft)
-                if myTurn, let me {
-                    DSButton(title: "Sign", icon: "signature", isFullWidth: true, isLoading: viewModel.isWorking) { signing = me }
-                    if !hasOpened {
-                        Text("Read the document before you sign.")
-                            .font(DS.Typography.brand(.caption, weight: .medium))
-                            .foregroundStyle(DS.Colors.textSecondary)
-                    }
-                    DSButton(title: "Decline", variant: .ghost, isFullWidth: true) { isDeclining = true }
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .inkPanel(radius: 18)
             }
-            .padding(DS.Spacing.lg)
+            if myTurn {
+                Button("Something's wrong? Decline") { isDeclining = true }
+                    .font(DS.Typography.brand(.subheadline, weight: .semibold))
+                    .foregroundStyle(DS.Colors.brandInk)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+        } footer: {
+            if myTurn, let me {
+                if hasOpened {
+                    SakugaButton(title: "Sign It", symbol: "signature", isFullWidth: true, isLoading: viewModel.isWorking) { signing = me }
+                } else {
+                    SakugaButton(title: "Read It First", impact: .light, symbol: "doc.text.fill", isFullWidth: true, action: read)
+                }
+            } else {
+                SakugaButton(title: "Done", impact: .light, isFullWidth: true) { dismiss() }
+            }
         }
+    }
+
+    private func read() {
+        hasOpened = true
+        Task { await viewModel.openDocument() }
+    }
+
+    private func line(_ detail: EnvelopeDetail, me: Domain.SignatureSigner?, myTurn: Bool) -> String {
+        if detail.envelope.status == .completed { return "All signed and sealed!" }
+        if myTurn { return hasOpened ? "Happy with it? Let's sign!" : "Read it all first. Paws off the pen!" }
+        return me?.status == .signed ? "You've signed. Waiting for the others." : "Not your turn yet."
     }
 }

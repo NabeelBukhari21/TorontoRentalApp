@@ -103,9 +103,11 @@ extension View {
 
 // MARK: - Hints
 
-/// A "?" that explains something, in a speech bubble.
+/// A "?" that explains something, in a speech bubble. In front of a field
+/// it's an "i": the help is there when wanted and out of the way when not.
 struct SakugaHint: View {
     let text: String
+    var glyph = "?"
     @State private var frame: CGRect = .zero
     @State private var id = UUID()
     @Environment(\.sakuga) private var stage
@@ -116,7 +118,7 @@ struct SakugaHint: View {
             feedback?.play(.tap)
             if stage?.hint?.id == id { stage?.hint = nil } else { stage?.hint = .init(id: id, text: text, anchor: frame) }
         } label: {
-            Text(verbatim: "?")
+            Text(verbatim: glyph)
                 .font(DS.Typography.brand(15, weight: .bold, relativeTo: .footnote))
                 .foregroundStyle(SakugaInk.fill)
                 .frame(width: 26, height: 26)

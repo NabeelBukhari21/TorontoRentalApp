@@ -178,50 +178,19 @@ final class TenantRentReportingViewModel {
     }
 }
 
-/// The tenant home owns the view model and loads it with the page.
-struct TenantRentReportingSection: View {
+/// The consent, and stopping, for the tenant's Rent page.
+struct TenantRentReportingSheets: ViewModifier {
     @Bindable var viewModel: TenantRentReportingViewModel
 
-    var body: some View {
-        Group {
-            if let status = viewModel.status, status.isOffered || status.enrollment != nil {
-                Section {
-                    if let enrollment = status.enrollment {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("On since \(enrollment.consentedAt.formatted(.dateTime.month(.wide).year()))")
-                                Text(sentText(status)).font(.caption).foregroundStyle(DS.Colors.textSecondary)
-                            }
-                        } icon: {
-                            Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(DS.Colors.success)
-                        }
-                        Button("Stop reporting", role: .destructive) { viewModel.confirmingStop = true }
-                            .disabled(viewModel.isWorking)
-                    } else {
-                        Button {
-                            viewModel.isShowingConsent = true
-                        } label: {
-                            Label("Build credit with on-time rent", systemImage: "chart.line.uptrend.xyaxis")
-                                .font(DS.Typography.brand(.headline, weight: .bold))
-                        }
-                    }
-                } header: {
-                    Text("Rent reporting")
-                } footer: {
-                    Text(status.enrollment == nil
-                         ? "Optional and free. Only months you pay on time are sent to \(status.providerName)."
-                         : "Only months you pay in full by the due date are sent. You can stop any time.")
-                }
-                .inkFormRows()
-            }
-        }
+    func body(content: Content) -> some View {
+        content
         .sheet(isPresented: $viewModel.isShowingConsent) {
-            NavigationStack { RentReportingConsentView(viewModel: viewModel) }
+            RentReportingConsentView(viewModel: viewModel)
         }
         .confirmationDialog("Stop rent reporting?", isPresented: $viewModel.confirmingStop, titleVisibility: .visible) {
             Button("Stop reporting", role: .destructive) { Task { await viewModel.stop() } }
         } message: {
-            Text("Nothing more will be sent. Months already reported stay on your credit file.")
+            Text((viewModel.status.map(sentText) ?? "") + " Nothing more will be sent. Months already reported stay on your credit file.")
         }
         .alert("Something went wrong", isPresented: Binding(
             get: { viewModel.errorMessage != nil && !viewModel.isShowingConsent },
@@ -243,38 +212,31 @@ struct TenantRentReportingSection: View {
 struct RentReportingConsentView: View {
     @Bindable var viewModel: TenantRentReportingViewModel
     @State private var agreed = false
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Form {
-            Section {
-                PurrNote(mood: .paymentHistory, text: "Paying rent on time is a good habit. This lets it count toward your credit.")
-            }
-            .inkFormRows()
-            Section("How it works") {
+        PurrSheet(title: "Build credit", mood: .paymentHistory, line: "Your on-time rent can count toward your credit!",
+                  actionTitle: "Turn It On", canSubmit: agreed, isWorking: viewModel.isWorking,
+                  action: { Task { await viewModel.start() } }) {
+            // The whole of what they're agreeing to stays in view.
+            VStack(alignment: .leading, spacing: 14) {
                 ForEach(RentReportingConsent.points, id: \.self) { point in
-                    Label(point, systemImage: "checkmark.circle").font(.subheadline)
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image(systemName: "pawprint.fill")
+                            .font(DS.Typography.brandFixed(13, weight: .bold))
+                            .foregroundStyle(DS.Colors.brandInk)
+                            .accessibilityHidden(true)
+                        Text(point)
+                            .font(DS.Typography.brand(.subheadline))
+                            .foregroundStyle(DS.Colors.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
-            .inkFormRows()
-            Section {
-                Toggle("I agree to Purrperty sending my on-time rent to FrontLobby for credit reporting", isOn: $agreed)
-                Button {
-                    Task { await viewModel.start() }
-                } label: {
-                    Text("Turn on rent reporting").font(DS.Typography.brand(.headline, weight: .bold))
-                }
-                .disabled(!agreed || viewModel.isWorking)
-            } footer: {
-                if viewModel.isDemo { Text("Demo: nothing is sent to FrontLobby.") }
-            }
-            .inkFormRows()
-        }
-        .inkList()
-        .navigationTitle("Rent reporting")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Not now") { dismiss() } }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .inkPanel(radius: 18)
+            InkConsent(text: "I agree to Purrperty sending my on-time rent to FrontLobby for credit reporting", isOn: $agreed)
+            if viewModel.isDemo { InkHelp(text: "Demo: nothing is sent to FrontLobby.") }
         }
         .alert("Something went wrong", isPresented: Binding(
             get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.errorMessage = nil } }

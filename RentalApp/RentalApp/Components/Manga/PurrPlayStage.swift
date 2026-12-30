@@ -40,11 +40,13 @@ struct PurrGame: Equatable {
     static let keys = PurrGame(symbol: "key.fill", accent: .gold, toy: "a key", cheer: "MINE!",
                                skits: [.builder, .dab, .peekaboo, .drumRoll, .floss, .royalWave])
     static let coins = PurrGame(symbol: "dollarsign", accent: .gold, toy: "a coin", cheer: "CHING!",
-                                skits: [.moneyDance, .begging, .drumRoll, .dramaticFaint, .hiccups, .floss])
+                                skits: [.moneyDance, .begging, .drumRoll, .clapping, .hiccups, .floss])
     static let letters = PurrGame(symbol: "envelope.fill", accent: .sky, toy: "a letter", cheer: "POSTED!",
                                   skits: [.typing, .blowKiss, .royalWave, .peekaboo, .clapping, .vibing])
     static let papers = PurrGame(symbol: "doc.fill", accent: .sky, toy: "a page", cheer: "FILED!",
                                  skits: [.scanDocument, .sneeze, .drumRoll, .vibing, .boxSurprise, .clapping])
+    static let trophies = PurrGame(symbol: "star.fill", accent: .gold, toy: "a star", cheer: "SHINY!",
+                                   skits: [.victoryLap, .clapping, .royalWave, .partyTime, .dab, .drumRoll])
     static let hearts = PurrGame(symbol: "heart.fill", accent: .blush, toy: "a heart", cheer: "AWW!",
                                  skits: [.blowKiss, .royalWave, .partyTime, .vibing, .clapping, .floss])
     static let tools = PurrGame(symbol: "wrench.adjustable.fill", accent: .sky, toy: "a wrench", cheer: "CLANK!",
@@ -53,6 +55,14 @@ struct PurrGame: Equatable {
                                 skits: [.searching, .peekaboo, .hiccups, .sneeze, .dab, .assistantIdea])
     static let ideas = PurrGame(symbol: "lightbulb.fill", accent: .gold, toy: "an idea", cheer: "BING!",
                                 skits: [.assistantIdea, .assistantThinking, .meditate, .stargazing, .vibing, .yogaStretch])
+}
+
+// MARK: - Locked moves
+
+extension EnvironmentValues {
+    /// Moves Purr keeps to himself: a costume still to be unlocked isn't
+    /// given away in a skit.
+    @Entry var purrLockedMoves: Set<PurrMood> = []
 }
 
 // MARK: - Stage
@@ -91,6 +101,7 @@ struct PurrPlayStage<Bubble: View>: View {
     @Environment(\.feedback) private var feedback
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.purrLockedMoves) private var locked
 
     /// How far from the middle he can go without leaving the page.
     private var reach: CGFloat { max(0, width / 2 - purrSize * 0.36) }
@@ -114,6 +125,8 @@ struct PurrPlayStage<Bubble: View>: View {
         .onScrollVisibilityChange(threshold: 0.15) { isOnScreen = $0 }
         .task(id: Beat(toss: toss, isPlaying: isPlaying)) { await play() }
         .animation(DS.Motion.bouncy, value: mark)
+        // A new mood (a costume put on) is shown at once, not after the skit.
+        .onChange(of: mood) { _, _ in act = nil }
     }
 
     /// Restarts the routine for a new throw, and when it comes into view.
@@ -132,7 +145,8 @@ struct PurrPlayStage<Bubble: View>: View {
                 .overlay(alignment: .topTrailing) {
                     if let mark, act == nil {
                         EmotionMarkView(mark: mark)
-                            .offset(x: -purrSize * 0.04, y: purrSize * 0.14)
+                            // Tucks in when he's by the edge, so it stays on the page.
+                            .offset(x: -purrSize * 0.04 - max(0, x + purrSize / 2 - width / 2 + 6), y: purrSize * 0.14)
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
@@ -178,7 +192,7 @@ struct PurrPlayStage<Bubble: View>: View {
         // Purr himself: a trick, not a throw.
         if abs(away - x) < purrSize * 0.24, point.y > floorHeight - purrSize * 0.8 {
             feedback?.play(.purr)
-            let trick = PurrGame.tricks.randomElement() ?? .tapReaction
+            let trick = pick(PurrGame.tricks) ?? .tapReaction
             Task {
                 act = trick
                 try? await Task.sleep(for: .seconds(3))
@@ -235,7 +249,7 @@ struct PurrPlayStage<Bubble: View>: View {
         withAnimation(DS.Motion.bouncy) { handled = toss.id }
         isWalking = false
         let isBig = (caught + 1).isMultiple(of: 5)
-        land(in: isBig ? (PurrGame.tricks.randomElement() ?? .celebrate) : .celebrate)
+        land(in: isBig ? (pick(PurrGame.tricks) ?? .celebrate) : .celebrate)
         try await Task.sleep(for: .seconds(isBig ? 1.6 : 0.9))
         withAnimation(.easeOut(duration: 0.25)) { shout = nil }
         try await Task.sleep(for: .seconds(isBig ? 1.6 : 0.5))
@@ -281,9 +295,13 @@ struct PurrPlayStage<Bubble: View>: View {
 
     private func skit() async throws {
         facing = 1
-        act = game.skits.randomElement()
+        act = pick(game.skits)
         try await Task.sleep(for: .seconds(3))
         act = nil
+    }
+
+    private func pick(_ moves: [PurrMood]) -> PurrMood? {
+        moves.filter { !locked.contains($0) }.randomElement()
     }
 
     private func hop() async throws {

@@ -47,13 +47,14 @@ struct SayShape: Shape {
             t.addLine(to: CGPoint(x: r.midX - 2, y: r.maxY + 15))
             t.addLine(to: CGPoint(x: r.midX + 10, y: r.maxY - 1))
         case .leading:
-            t.move(to: CGPoint(x: r.minX + 1, y: r.midY - 9))
+            // Rooted well inside, so a one-line pill's round end has no gap.
+            t.move(to: CGPoint(x: r.minX + 10, y: r.midY - 12))
             t.addLine(to: CGPoint(x: r.minX - 14, y: r.midY + 2))
-            t.addLine(to: CGPoint(x: r.minX + 1, y: r.midY + 9))
+            t.addLine(to: CGPoint(x: r.minX + 10, y: r.midY + 11))
         case .trailing:
-            t.move(to: CGPoint(x: r.maxX - 1, y: r.midY - 9))
+            t.move(to: CGPoint(x: r.maxX - 10, y: r.midY - 12))
             t.addLine(to: CGPoint(x: r.maxX + 14, y: r.midY + 2))
-            t.addLine(to: CGPoint(x: r.maxX - 1, y: r.midY + 9))
+            t.addLine(to: CGPoint(x: r.maxX - 10, y: r.midY + 11))
         case .none:
             break
         }

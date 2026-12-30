@@ -97,6 +97,7 @@ struct TenantGuideView: View {
     /// Opens the conversation with the landlord.
     let onMessageLandlord: () -> Void
 
+    @State private var openTopic: Domain.HomeGuideEntry.Section?
     @FocusState private var isTyping: Bool
     @Environment(\.feedback) private var feedback
 
@@ -111,18 +112,20 @@ struct TenantGuideView: View {
             eyebrow: "\(viewModel.location.unitName) · \(viewModel.location.propertyName)".uppercased(),
             mood: viewModel.mood,
             mark: viewModel.mark,
+            game: .clues,
+            isRoomy: true,
             onRefresh: { await viewModel.load() }
         ) {
             bubble
-        } trailing: {
-            EmptyView()
         } content: {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
                 askField
                 if let answer = viewModel.answer {
+                    // The answer has the page to itself; the topics come back
+                    // with "Ask something else".
                     answerCard(answer)
                         .transition(.scale(scale: 0.96).combined(with: .opacity))
-                }
+                } else {
                 switch viewModel.state {
                 case .idle, .loading:
                     DSListSkeleton(rows: 3)
@@ -130,12 +133,13 @@ struct TenantGuideView: View {
                     DSErrorView(error: error) { await viewModel.load() }
                 case .loaded(let guide):
                     if guide.isEmpty {
-                        DSEmptyState(icon: "book.pages", title: "No guide yet",
-                                     message: "Your landlord hasn't written one. You can still ask: Purr passes your question on.",
-                                     mood: .help)
+                        Text("Your landlord hasn't written a guide yet. Ask anyway: I'll pass it on.")
+                            .font(DS.Typography.brand(.subheadline))
+                            .foregroundStyle(DS.Colors.textSecondary)
                     } else {
-                        sections(guide)
+                        topics(guide)
                     }
+                }
                 }
             }
             .animation(DS.Motion.bouncy, value: viewModel.answer)
@@ -161,7 +165,7 @@ struct TenantGuideView: View {
                 SayBubble { Text("That's not in your guide yet. I've passed it to your landlord.") }
             }
         } else {
-            SayBubble { Text("Ask me about your home: Wi-Fi, garbage day, who to call.") }
+            SayBubble { Text("Wi-Fi? Garbage day? I know it all.") }
         }
     }
 
@@ -210,44 +214,53 @@ struct TenantGuideView: View {
                     .font(DS.Typography.brand(.subheadline, weight: .semibold))
                     .foregroundStyle(DS.Colors.textSecondary)
             }
-            switch answer.kind {
-            case .urgent:
-                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                    Text("Call 911 if anyone is hurt, or for fire or a gas smell. Then tell your landlord.")
-                        .font(DS.Typography.brand(.headline, weight: .bold))
-                        .foregroundStyle(DS.Ink.line)
-                    if let entry = answer.entry {
-                        HomeGuideEntryCard(entry: entry, lift: .hot)
-                    }
-                    DSButton(title: "Message your landlord", icon: "bubble.left.and.bubble.right.fill",
-                             variant: .destructive, isFullWidth: true, action: onMessageLandlord)
-                }
-            case .fromGuide, .fromPurr:
-                if let entry = answer.entry {
-                    HomeGuideEntryCard(entry: entry, lift: .hot)
-                }
-            case .notFound:
-                DSButton(title: "Message your landlord", icon: "bubble.left.and.bubble.right.fill",
-                         variant: .secondary, isFullWidth: true, action: onMessageLandlord)
+            if answer.kind == .urgent {
+                Text("Call 911 if anyone is hurt, or for fire or a gas smell. Then tell your landlord.")
+                    .font(DS.Typography.brand(.headline, weight: .bold))
+                    .foregroundStyle(DS.Ink.line)
             }
-            Button("Clear") { viewModel.clear() }
-                .font(DS.Typography.brand(.subheadline, weight: .semibold))
-                .foregroundStyle(DS.Colors.brandInk)
+            if let entry = answer.entry { HomeGuideEntryCard(entry: entry, lift: .hot) }
+            HStack(spacing: 16) {
+                InkTile(symbol: "magnifyingglass", accent: .gold, title: "Ask something else") {
+                    viewModel.clear()
+                    isTyping = true
+                }
+                InkTile(symbol: "bubble.left.and.bubble.right.fill", accent: answer.kind == .urgent ? .cherry : .sky,
+                        title: "Message landlord", action: onMessageLandlord)
+            }
         }
     }
 
     // MARK: The guide
 
-    private func sections(_ guide: HomeGuide) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-            ForEach(guide.sections, id: \.section) { group in
+    /// A picture per topic; the one you tap opens above them, in view.
+    private func topics(_ guide: HomeGuide) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            if let open = guide.sections.first(where: { $0.section == openTopic }) {
                 VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                    HomeGuideSectionHeader(section: group.section)
-                    ForEach(group.entries) { entry in
-                        HomeGuideEntryCard(entry: entry)
+                    ForEach(open.entries) { HomeGuideEntryCard(entry: $0, lift: .hot) }
+                }
+                .id(open.section)
+                .transition(.scale(scale: 0.94, anchor: .top).combined(with: .opacity))
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 16) {
+                ForEach(guide.sections, id: \.section) { group in
+                    InkTile(symbol: group.section.symbol, accent: accent(group.section), title: group.section.title, isOn: openTopic == group.section) {
+                        feedback?.play(.tap)
+                        withAnimation(DS.Motion.bouncy) { openTopic = openTopic == group.section ? nil : group.section }
                     }
                 }
             }
+        }
+    }
+
+    private func accent(_ section: Domain.HomeGuideEntry.Section) -> DSAccent {
+        switch section {
+        case .emergency: .cherry
+        case .internet, .utilities, .contacts: .sky
+        case .garbage, .moveOut: .mint
+        case .appliances, .welcome, .rules: .gold
+        case .parking, .other, .unknown: .blush
         }
     }
 }

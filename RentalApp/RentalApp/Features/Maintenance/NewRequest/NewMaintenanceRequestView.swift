@@ -78,18 +78,14 @@ struct NewMaintenanceRequestView: View {
                 }
             }
             .sheet(item: $viewModel.troubleshooting) { tips in
-                NavigationStack {
-                    TryThisFirstView(tips: tips, onFixed: {
-                        viewModel.troubleshooting = nil
-                        toasts.success("Glad that sorted it", mood: .resolved)
-                        dismiss()
-                    }, onSend: {
-                        viewModel.troubleshooting = nil
-                        send()
-                    })
-                }
-                .presentationDetents([.large])
-                .tint(DS.Colors.brand)
+                TryThisFirstView(tips: tips, onFixed: {
+                    viewModel.troubleshooting = nil
+                    toasts.success("Glad that sorted it", mood: .resolved)
+                    dismiss()
+                }, onSend: {
+                    viewModel.troubleshooting = nil
+                    send()
+                })
             }
             .interactiveDismissDisabled(viewModel.hasChanges)
             .confirmationDialog("Discard this request?", isPresented: $showsDiscardPrompt, titleVisibility: .visible) {

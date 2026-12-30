@@ -208,6 +208,15 @@ struct ChatView: View {
                             .id("typing-indicator")
                     }
 
+                    // A portal's thread is often a line or two: Purr plays in
+                    // the room that's left.
+                    if isCounterpart, messages.count < 5, !isTyping {
+                        PurrPlayStage(mood: .inbox, game: .letters, purrSize: 190) {
+                            SayBubble { Text("Write something! I'll run it over.") }
+                        }
+                        .padding(.top, DS.Spacing.lg)
+                    }
+
                     Color.clear
                         .frame(height: 1)
                         .id("thread-bottom")

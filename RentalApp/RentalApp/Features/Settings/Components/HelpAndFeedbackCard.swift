@@ -36,7 +36,6 @@ struct HelpAndFeedbackCard: View {
             Text("Testing with TestFlight? Take a screenshot and tap Share Beta Feedback to send it with a note.")
                 .font(DS.Typography.footnote)
                 .foregroundStyle(DS.Colors.textSecondary)
-                .padding(.horizontal, 4)
         }
     }
 

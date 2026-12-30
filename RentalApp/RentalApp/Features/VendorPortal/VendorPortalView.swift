@@ -7,9 +7,7 @@
 //  as the staff app. Nothing else from the management app is reachable.
 //
 
-import Combine
 import SwiftUI
-import UIKit
 
 struct VendorPortalView: View {
 
@@ -23,7 +21,6 @@ struct VendorPortalView: View {
     @State private var tabBar = TabBarModel()
     @State private var isKeyboardUp = false
     @Environment(\.container) private var container
-    @Environment(\.feedback) private var feedback
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -120,23 +117,11 @@ struct VendorPortalView: View {
                     .toolbar(usesPawBar ? .hidden : .automatic, for: .tabBar)
             }
         }
-        .overlay { if usesPawBar { PanelCut(trigger: tab) } }
-        .overlay(alignment: .bottom) {
-            if showsPawBar {
-                PawBar(items: [
-                    PawBarItem(title: "Messages", icon: AppSymbol.messages.rawValue),
-                    PawBarItem(title: "Jobs", icon: AppSymbol.vendor.rawValue, badge: viewModel.newJobs.count),
-                    PawBarItem(title: "Settings", icon: "gearshape"),
-                ], selection: tabIndex, model: tabBar)
-                .ignoresSafeArea(.keyboard)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(DS.Motion.smooth, value: showsPawBar)
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
-        .onAppear { tabBar.feedback = feedback }
-        .onChange(of: tab) { _, _ in tabBar.reset() }
+        .pawBar([
+            PawBarItem(title: "Messages", icon: AppSymbol.messages.rawValue),
+            PawBarItem(title: "Jobs", icon: AppSymbol.vendor.rawValue, badge: viewModel.newJobs.count),
+            PawBarItem(title: "Settings", icon: "gearshape"),
+        ], selection: tabIndex, isUsed: usesPawBar, isShown: showsPawBar, isKeyboardUp: $isKeyboardUp, model: tabBar)
     }
 
     /// Picking the tab you're on goes back to its start, as in the staff app.

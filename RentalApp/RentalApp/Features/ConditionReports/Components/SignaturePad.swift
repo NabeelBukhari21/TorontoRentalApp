@@ -106,80 +106,61 @@ struct SignReportSheet: View {
     @State private var strokes: [[CGPoint]] = []
     @State private var isSigning = false
     @State private var hasConsented = false
+    @State private var hasSigned = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.feedback) private var feedback
 
+    private var hasName: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty }
     private var canSign: Bool {
-        !isSigning && !name.trimmingCharacters(in: .whitespaces).isEmpty && !strokes.isEmpty
-            && (!requiresConsent || hasConsented)
+        !isSigning && hasName && !strokes.isEmpty && (!requiresConsent || hasConsented)
+    }
+
+    /// The next thing to do, so a quiet button explains itself.
+    private var line: String {
+        if !hasName { return "Start with your full name." }
+        if strokes.isEmpty { return "Draw your signature. Claws in, I promise." }
+        if requiresConsent && !hasConsented { return "Lovely! Now press the paw to agree." }
+        return "Ready. Hold the button to sign!"
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-                    Text(statement)
-                        .font(DS.Typography.brand(.subheadline, weight: .medium))
-                        .foregroundStyle(DS.Colors.textSecondary)
-
-                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                        Text("FULL NAME").dsOverline()
-                        TextField("Your full name", text: $name)
-                            .textContentType(.name)
-                            .font(DS.Typography.brand(.body, weight: .medium))
-                            .padding(.horizontal, DS.Spacing.lg)
-                            .frame(height: 52)
-                            .inkPanel(radius: 14, lift: .soft, line: 2.5, drop: CGSize(width: 3, height: 4))
+        PurrSheetPage(title: title, mood: canSign ? .clapping : .signLease, line: line) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    InkLabel(text: "Your signature")
+                    Spacer()
+                    if !strokes.isEmpty {
+                        Button("Clear") { withAnimation(DS.Motion.snappy) { strokes = [] } }
+                            .font(DS.Typography.brand(.subheadline, weight: .bold))
+                            .foregroundStyle(DS.Colors.brandInk)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .padding(.vertical, -12)
                     }
-
-                    if allowsComments {
-                        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                            Text("COMMENTS").dsOverline()
-                            TextField("Anything you disagree with, or that was already there", text: $comments, axis: .vertical)
-                                .lineLimit(3...6)
-                                .font(DS.Typography.brand(.body, weight: .medium))
-                                .padding(DS.Spacing.md)
-                                .inkPanel(radius: 14, lift: .soft, line: 2.5, drop: CGSize(width: 3, height: 4))
-                        }
-                    }
-
-                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                        HStack {
-                            Text("SIGNATURE").dsOverline()
-                            Spacer()
-                            if !strokes.isEmpty {
-                                Button("Clear") { strokes = [] }
-                                    .font(DS.Typography.brand(.caption, weight: .bold))
-                                    .foregroundStyle(DS.Colors.brandInk)
-                            }
-                        }
-                        SignaturePad(strokes: $strokes)
-                    }
-
-                    if requiresConsent {
-                        Toggle(isOn: $hasConsented) {
-                            Text("I agree to sign this electronically, and that my electronic signature is as valid as one on paper.")
-                                .font(DS.Typography.brand(.subheadline, weight: .medium))
-                                .foregroundStyle(DS.Ink.line)
-                        }
-                        .tint(DS.Colors.brand)
-                    }
-
-                    DSButton(title: isSigning ? "Signing…" : "Sign", icon: "signature", isFullWidth: true, isLoading: isSigning) {
-                        sign()
-                    }
-                    .disabled(!canSign)
                 }
-                .padding(DS.Spacing.lg)
+                SignaturePad(strokes: $strokes)
             }
-            .background(DS.Colors.background)
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            InkField(label: "Full name") {
+                TextField("Your full name", text: $name).textContentType(.name)
             }
-            .onAppear { if name.isEmpty { name = suggestedName } }
+            if allowsComments {
+                InkField(label: "Comments", help: "Anything you disagree with, or that was already there.") {
+                    TextField("Comments", text: $comments, prompt: Text("Optional"), axis: .vertical).lineLimit(2...6)
+                }
+            }
+            if requiresConsent {
+                InkConsent(text: "I agree to sign this electronically, and that my electronic signature is as valid as one on paper.",
+                           isOn: $hasConsented)
+            }
+            Text(statement)
+                .font(DS.Typography.brand(.footnote))
+                .foregroundStyle(DS.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } footer: {
+            HoldToSignButton(isEnabled: canSign, isWorking: isSigning, action: sign)
         }
+        .overlay { if hasSigned { SignedCelebration() } }
+        .interactiveDismissDisabled(isSigning)
+        .onAppear { if name.isEmpty { name = suggestedName } }
     }
 
     private func sign() {
@@ -188,7 +169,9 @@ struct SignReportSheet: View {
         Task {
             let note = comments.trimmingCharacters(in: .whitespacesAndNewlines)
             if await onSign(name.trimmingCharacters(in: .whitespaces), note.isEmpty ? nil : note, png) {
-                feedback?.play(.stamp)
+                feedback?.play(.celebrate)
+                withAnimation(.easeOut(duration: 0.15)) { hasSigned = true }
+                try? await Task.sleep(for: .seconds(1.9))
                 dismiss()
             }
             isSigning = false

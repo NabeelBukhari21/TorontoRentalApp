@@ -72,7 +72,6 @@ struct SettingsSectionCard<Content: View>: View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             if let title {
                 Text(title).dsOverline()
-                    .padding(.horizontal, DS.Spacing.xs)
             }
 
             VStack(spacing: 0) {
@@ -84,13 +83,14 @@ struct SettingsSectionCard<Content: View>: View {
     }
 }
 
-/// Hairline divider aligned past the icon column.
+/// Hairline divider from the titles to the switches, in line with both.
 struct SettingsRowDivider: View {
     var body: some View {
         Rectangle()
             .fill(DS.Ink.line.opacity(0.18))
             .frame(height: 1.5)
-            .padding(.leading, 62)
+            .padding(.leading, DS.Spacing.md + 2 + 34 + DS.Spacing.md)
+            .padding(.trailing, DS.Spacing.md + 2)
     }
 }
 
@@ -192,7 +192,10 @@ struct SettingsToggleRow: View {
 
             SakugaToggle(isOn: $isOn, label: title, scale: 0.6)
         }
-        .padding(DS.Spacing.md + 2)
+        .padding(.horizontal, DS.Spacing.md + 2)
+        .padding(.vertical, DS.Spacing.md)
+        // One height with or without a second line, so the rows keep time.
+        .frame(minHeight: 66)
     }
 }
 

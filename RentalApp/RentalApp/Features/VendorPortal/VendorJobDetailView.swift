@@ -85,7 +85,7 @@ struct VendorJobDetailView: View {
                     }
                 }
 
-                VendorStepTrack(step: step)
+                InkStepTrack(names: ["Accept", "Book", "Visit", "Done"], current: step.rawValue, isComplete: step == .done)
 
                 if let error = viewModel.errorMessage {
                     InkHelp(text: error, isProblem: true)
@@ -366,52 +366,5 @@ struct CompleteJobView: View {
                 dismiss()
             }
         }
-    }
-}
-
-// MARK: - Track
-
-/// How far along a job is: four stops, a paw on the one it's at.
-struct VendorStepTrack: View {
-    let step: VendorJobStep
-    private static let names = ["Accept", "Book", "Visit", "Done"]
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            ForEach(VendorJobStep.allCases, id: \.self) { stop in
-                let isPast = stop.rawValue < step.rawValue || step == .done
-                let isHere = stop == step && step != .done
-                VStack(spacing: 6) {
-                    ZStack {
-                        Circle().fill(isPast ? DS.Colors.accentMint : isHere ? DS.Colors.brand : DS.Colors.surfaceRaised)
-                        Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5)
-                        Image(systemName: isPast ? "checkmark" : "pawprint.fill")
-                            .font(DS.Typography.brandFixed(14, weight: .bold))
-                            .foregroundStyle(isPast ? Color(hex: 0x2B1712) : isHere ? DS.Colors.textOnBrand : DS.Ink.tone)
-                    }
-                    .frame(width: 38, height: 38)
-                    .scaleEffect(isHere ? 1.15 : 1)
-                    Text(Self.names[stop.rawValue])
-                        .font(DS.Typography.brand(.caption, weight: isHere ? .bold : .medium))
-                        .foregroundStyle(isHere ? DS.Colors.textPrimary : DS.Colors.textSecondary)
-                }
-                .frame(maxWidth: .infinity)
-                // The line to the next stop, behind both.
-                .background(alignment: .top) {
-                    if stop != .done {
-                        GeometryReader { proxy in
-                            Capsule()
-                                .fill(isPast ? DS.Colors.accentMint : DS.Ink.tone)
-                                .frame(width: proxy.size.width - 38, height: 5)
-                                .offset(x: proxy.size.width / 2 + 19, y: 16.5)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(.vertical, 14)
-        .inkPanel(radius: 18)
-        .accessibilityElement()
-        .accessibilityLabel("Step \(step.rawValue + 1) of 4: \(Self.names[step.rawValue])")
     }
 }
