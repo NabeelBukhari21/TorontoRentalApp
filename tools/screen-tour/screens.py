@@ -116,7 +116,7 @@ sections = [
  ("51f-tenant-lease-menu","Lease menu","Renew, Move to another unit, Ontario Standard Lease, Payments."),
  ("53-renew-lease","Renew lease","Current lease, fixed or monthly, dates, rent with 'Use Guideline Maximum (CA$2,292)'."),
  ("54-move-tenant","Move to another unit","Choose unit, move date, new rent, carry over deposit."),
- ("55-standard-lease-builder","Ontario Standard Lease","Form 2229E sections. Landlord is now the organisation's name, Bukhari Properties (fixed); the unit field is still truncated."),
+ ("55-standard-lease-builder","Ontario Standard Lease","Form 2229E sections. Landlord is now the organisation's name (fixed); the unit field is still truncated."),
  ("55a-standard-lease-check-alert","Lease check","Alert for a missing landlord notice address."),
 ]),
 ("Rent and money", "", [
@@ -145,8 +145,8 @@ sections = [
  ("85-documents","Documents","Drop zone, folders, search, grid or list, type tabs, tags."),
  ("85a-document-preview-blank","Document preview","QuickLook shows a blank page for a few seconds the first time, then the sample PDF (not a bug)."),
  ("85b-import-file-picker","Import a file","System Files picker."),
- ("86-signatures","Signatures","Out for signature, with a progress bar per signer."),
- ("86a-envelope-detail","Signature request","0 of 2 signed, open the document, signers in order, history."),
+ ("86-signatures","Signatures","Waiting on you, with a progress bar per signer."),
+ ("86a-envelope-detail","Signature request","1 of 2 signed and your turn, open the document, signers in order, history."),
  ("86b-new-envelope","Send to sign","Choose PDF, title, note, signers, reminders."),
  ("90-search","Search","Big Purr, search field, 'Jump to' tiles (41 empty, 18 urgent, 4 leases ending, 4 overdue)."),
  ("90a-search-typing","Search: typing","Old screenshot: Purr's stage took the room. Now the stage folds away while typing and results start under the field (fixed)."),
@@ -157,7 +157,7 @@ sections = [
  ("100a-settings-hub-bottom","Settings: bottom","Integrations says 'Not set up' (fixed: said 'Coming soon'). Sign Out, Delete Account."),
  ("100c-settings-help-feedback","Help and feedback","New: Send feedback (email with version and device), Terms of Service, Privacy Policy, and a TestFlight tip."),
  ("100b-sign-out-confirm","Sign out confirm",""),
- ("101-delete-account","Delete account","Clear consequences; type DELETE. Names the organisation Bukhari Properties (fixed)."),
+ ("101-delete-account","Delete account","Clear consequences; type DELETE. Names the organisation (fixed)."),
  ("10x-settings-profile","Profile",""),
  ("10x-settings-organization","Organization",""),
  ("10x-settings-organization-b","Organization: portfolio","Counts and Save."),
@@ -223,8 +223,8 @@ sections = [
 ]
 
 findings_bugs = [
- "Home greets the owner as <b>Amara</b> (the demo tenant) while signed in as Syed Bukhari (20, 100).",
- "The organisation has two names: <b>Bukhari Properties</b> in Settings, but <b>Harbourfront Residential</b> on Delete Account and in the Ontario lease (101, 55).",
+ "Home greets the owner as <b>Amara</b> (the demo tenant) while signed in as the owner (20, 100).",
+ "The organisation has two names: one in Settings, but <b>Harbourfront Residential</b> on Delete Account and in the Ontario lease (101, 55).",
  "Empty-unit counts disagree: Properties and Search say <b>41</b>; the map lens says '37 of 78 rented, <b>37</b> empty' (26, 40, 90).",
  "Repair status disagrees: the list says Triaged, the detail stepper says New, and the timeline says a vendor is assigned (43c, 31, 31b).",
  "Going back after a link changed screens leads to a <b>blank page</b> (99).",

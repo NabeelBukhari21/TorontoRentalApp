@@ -157,7 +157,7 @@ MOTION = [
   ]),
   ("Repairs", [
     ("maintenance-tabs-open", "Tabs and opening a repair", "The cat-ear tab moves to In Progress; a repair opens with a zoom and a sketch skeleton.", ["30-maintenance-inbox", "30a-maintenance-inbox-scroll", "31-maintenance-detail"], []),
-    ("repair-slide", "Slide to finish", "Drag the paw: the track fills green and ticks, the workflow jumps to Done and the rating appears. The DONE paw stamp never shows (finding R3).", ["31-maintenance-detail", "31b-maintenance-detail-scroll2"], []),
+    ("repair-slide", "Slide to finish", "Drag the paw: the track fills green and ticks, Purr's DONE paw stamp lands on the card and the rating appears.", ["31-maintenance-detail", "31b-maintenance-detail-scroll2"], []),
     ("repair-rating", "Rating the repair", "Paw rating: 'NICE!' at four, 'PURRFECT!' at five.", ["31-maintenance-detail"], []),
   ]),
   ("Money", [
