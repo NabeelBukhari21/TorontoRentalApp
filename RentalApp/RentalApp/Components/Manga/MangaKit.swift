@@ -513,19 +513,22 @@ struct InkLinkCard<Value: Hashable, Content: View>: View {
 }
 
 /// The ink edge behind one row of a system Form section.
+///
+/// The system clips a row to its own rounded cell, so the card sits inside
+/// that curve with a corner to match. Any closer to the edge, or any
+/// squarer, and the clip bites the ink off the corners.
 private struct InkFormRowBackground: View {
+    private let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+
     var body: some View {
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
+        shape
             .fill(DS.Ink.paper)
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.Ink.line, lineWidth: 2.5))
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.Ink.shade).offset(x: 3, y: 4))
-            // Each row is clipped to its cell, so keep the ink edge and the
-            // drop inside it: a hair in on the left, the drop's width on the
-            // right and its height below.
-            .padding(.leading, 1.5)
-            .padding(.trailing, 4.5)
-            .padding(.top, 2)
-            .padding(.bottom, 5.5)
+            .overlay(shape.strokeBorder(DS.Ink.line, lineWidth: 2.5))
+            .background(shape.fill(DS.Ink.shade).offset(x: 2.5, y: 3.5))
+            .padding(.leading, 3)
+            .padding(.trailing, 6)
+            .padding(.top, 3)
+            .padding(.bottom, 7)
     }
 }
 

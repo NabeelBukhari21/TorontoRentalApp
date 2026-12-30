@@ -63,6 +63,8 @@ final class PurrController {
 
     let style: PurrStyle
     private(set) var mood: PurrMood
+    /// On his feet: the walking pose, with the mood's own face.
+    private(set) var isWalking = false
     var isPaused = false
 
     fileprivate private(set) var rive: Rive?
@@ -98,16 +100,17 @@ final class PurrController {
         }
     }
 
-    func set(_ mood: PurrMood) {
-        guard mood != self.mood else { return }
+    func set(_ mood: PurrMood, isWalking: Bool = false) {
+        guard mood != self.mood || isWalking != self.isWalking else { return }
         self.mood = mood
+        self.isWalking = isWalking
         apply(mood)
     }
 
     private func apply(_ mood: PurrMood) {
         guard let instance else { return }
         let parts = mood.parts
-        instance.setValue(of: NumberProperty(path: "pose"), to: Float(parts.pose))
+        instance.setValue(of: NumberProperty(path: "pose"), to: Float(isWalking ? PurrPose.walk.rawValue : parts.pose))
         instance.setValue(of: NumberProperty(path: "face"), to: Float(parts.face))
         instance.setValue(of: NumberProperty(path: "prop"), to: Float(parts.prop))
         instance.setValue(of: NumberProperty(path: "fx"), to: Float(parts.fx))

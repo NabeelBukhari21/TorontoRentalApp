@@ -52,13 +52,15 @@ struct PurrMascot: View {
     var isInteractive: Bool = true
     /// A tap plays a random signature move instead of the usual reaction.
     var surprisesOnTap: Bool = false
+    /// Walks on the spot, for a stage that moves him along.
+    var isWalking: Bool = false
     var onTap: (() -> Void)? = nil
 
     @Environment(\.purrStyle) private var style
 
     var body: some View {
         // A new look is a new .riv file, so it needs a fresh controller.
-        PurrCanvas(mood: mood, style: style, isInteractive: isInteractive, surprisesOnTap: surprisesOnTap, onTap: onTap)
+        PurrCanvas(mood: mood, style: style, isInteractive: isInteractive, surprisesOnTap: surprisesOnTap, isWalking: isWalking, onTap: onTap)
             .id(style)
             .frame(width: size, height: size)
             .accessibilityHidden(true)
@@ -71,6 +73,7 @@ private struct PurrCanvas: View {
     let mood: PurrMood
     let isInteractive: Bool
     let surprisesOnTap: Bool
+    let isWalking: Bool
     let onTap: (() -> Void)?
 
     @State private var controller: PurrController
@@ -79,16 +82,22 @@ private struct PurrCanvas: View {
     @Environment(\.feedback) private var feedback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(mood: PurrMood, style: PurrStyle, isInteractive: Bool, surprisesOnTap: Bool, onTap: (() -> Void)?) {
+    init(mood: PurrMood, style: PurrStyle, isInteractive: Bool, surprisesOnTap: Bool, isWalking: Bool, onTap: (() -> Void)?) {
         self.mood = mood
         self.isInteractive = isInteractive
         self.surprisesOnTap = surprisesOnTap
+        self.isWalking = isWalking
         self.onTap = onTap
         _controller = State(initialValue: PurrController(mood: mood, style: style))
     }
 
     /// What Purr is doing right now: a reaction if one is playing.
     private var current: PurrMood { reaction ?? mood }
+
+    private struct Moment: Equatable {
+        let mood: PurrMood
+        let isWalking: Bool
+    }
 
     var body: some View {
         PurrRigView(controller: controller)
@@ -101,10 +110,12 @@ private struct PurrCanvas: View {
                 onTap?()
             }
             .sensoryFeedback(.impact(weight: .light), trigger: taps)
+            // Inside a button, the tap belongs to the button.
+            .allowsHitTesting(isInteractive)
             // Blend into the new moment; under Reduce Motion, settle and hold.
-            .task(id: current) {
+            .task(id: Moment(mood: current, isWalking: isWalking)) {
                 controller.isPaused = false
-                controller.set(current)
+                controller.set(current, isWalking: isWalking)
                 guard reduceMotion else { return }
                 // Loads before the timer starts, so there is a pose to hold.
                 await controller.load()

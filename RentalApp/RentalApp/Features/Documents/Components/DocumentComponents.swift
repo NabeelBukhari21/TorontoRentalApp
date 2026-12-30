@@ -319,50 +319,32 @@ struct DocDropZone: View {
     var isTargeted: Bool
     let onBrowse: () -> Void
 
-    @State private var dashPhase: CGFloat = 0
-
     var body: some View {
-        VStack(spacing: DS.Spacing.sm) {
-            Image(systemName: isTargeted ? "arrow.down.doc.fill" : "square.and.arrow.up.on.square.fill")
-                .font(DS.Typography.brandFixed(24, weight: .medium))
-                .foregroundStyle(
-                    isTargeted
-                        ? AnyShapeStyle(DS.Gradients.brand)
-                        : AnyShapeStyle(DS.Colors.textTertiary)
-                )
-                .contentTransition(.symbolEffect(.replace))
-                .scaleEffect(isTargeted ? 1.2 : 1)
-
-            Text(isTargeted ? "Release to upload" : "Drop files here")
-                .font(DS.Typography.brandFixed(13.5, weight: .semibold))
-                .foregroundStyle(isTargeted ? DS.Colors.brand : DS.Colors.textPrimary)
-
-            Button(action: onBrowse) {
-                Text("or browse")
-                    .font(DS.Typography.brandFixed(12, weight: .semibold))
-                    .foregroundStyle(DS.Colors.brandInk)
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        Button(action: onBrowse) {
+            HStack(spacing: 14) {
+                IconTile(symbol: isTargeted ? "arrow.down" : "plus", accent: .cherry, size: 52)
+                    .scaleEffect(isTargeted ? 1.15 : 1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(isTargeted ? "Let go!" : "Add files")
+                        .font(DS.Typography.brand(.title3, weight: .bold))
+                        .foregroundStyle(DS.Colors.textPrimary)
+                    Text(isTargeted ? "Purr has them" : "Leases, receipts, photos. Tap, or drop them here.")
+                        .font(DS.Typography.brand(.subheadline))
+                        .foregroundStyle(DS.Colors.textSecondary)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
             }
-            .buttonStyle(DSPressStyle(scale: 0.95))
+            .padding(16)
+            .background(shape.fill(isTargeted ? DS.Ink.goldLight : DS.Ink.paper))
+            // Dashed in ink: a place to put something.
+            .overlay(shape.strokeBorder(DS.Ink.line, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: isTargeted ? [] : [10, 8])))
+            .background(shape.fill(isTargeted ? DS.Ink.line : DS.Ink.shade).offset(x: 5, y: 6))
+            .contentShape(shape)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, DS.Spacing.xl)
-        .background(
-            RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                .fill(isTargeted ? DS.Colors.brand.opacity(0.08) : DS.Colors.background.opacity(0.001))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                .strokeBorder(
-                    isTargeted ? DS.Colors.brand : DS.Colors.brand.opacity(0.35),
-                    style: StrokeStyle(lineWidth: 1.5, dash: [7, 5], dashPhase: dashPhase)
-                )
-        )
+        .buttonStyle(SquishStyle(scale: 0.97))
         .animation(DS.Motion.bouncy, value: isTargeted)
-        .onAppear {
-            withAnimation(.linear(duration: 1.6).repeatForever(autoreverses: false)) {
-                dashPhase = -24
-            }
-        }
     }
 }
 

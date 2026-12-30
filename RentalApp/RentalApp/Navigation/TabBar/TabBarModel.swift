@@ -19,8 +19,8 @@ extension AppTab {
 @Observable
 final class TabBarModel {
 
-    /// The tab under a finger that's down on the bar.
-    var hovered: AppTab?
+    /// The tab under a finger that's down on the bar, by position.
+    var hovered: Int?
     /// Scrolled down: the bar gets out of the way.
     private(set) var isCollapsed = false
     /// -1…1, how fast and which way the screen is scrolling.

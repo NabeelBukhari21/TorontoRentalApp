@@ -3,7 +3,7 @@
 //  RentalApp (Purrperty)
 //
 //  Components/Manga — A tab's page: a caps eyebrow and the title, then Purr
-//  big in the middle on focus lines, saying the one thing that matters in
+//  big on focus lines, playing (`PurrPlayStage`), saying the one thing that matters in
 //  a bubble, with a mark by his head for how things are. The content
 //  scrolls under; once Purr is off screen a compact ink header (a small
 //  Purr and the title) takes his place.
@@ -11,45 +11,19 @@
 
 import SwiftUI
 
-/// Purr on stage: focus lines, his bubble above him, his mark beside him.
-struct PurrHostStage<Bubble: View>: View {
-    let mood: PurrMood
-    var mark: EmotionMark? = nil
-    var purrSize: CGFloat = 176
-    @ViewBuilder var bubble: () -> Bubble
-
-    var body: some View {
-        VStack(spacing: 2) {
-            bubble()
-                .frame(maxWidth: 300)
-                .zIndex(1)
-            PurrMascot(mood: mood, size: purrSize)
-                .overlay(alignment: .topTrailing) {
-                    if let mark {
-                        EmotionMarkView(mark: mark)
-                            .offset(x: -purrSize * 0.06, y: purrSize * 0.14)
-                            .transition(.scale.combined(with: .opacity))
-                    }
-                }
-        }
-        .frame(maxWidth: .infinity)
-        .background { FocusLines().padding(.horizontal, -16).padding(.vertical, -24) }
-        .animation(DS.Motion.bouncy, value: mark)
-    }
-}
-
 /// Purr's stage as the first section of a system List (the tenant and
 /// vendor portals): clear background, no separator, the same stage the
 /// staff tabs use.
 struct PurrStageSection<Bubble: View>: View {
     let mood: PurrMood
     var mark: EmotionMark? = nil
-    var purrSize: CGFloat = 140
+    var game: PurrGame = .yarn
+    var purrSize: CGFloat = 180
     @ViewBuilder var bubble: () -> Bubble
 
     var body: some View {
         Section {
-            PurrHostStage(mood: mood, mark: mark, purrSize: purrSize, bubble: bubble)
+            PurrPlayStage(mood: mood, mark: mark, game: game, purrSize: purrSize, bubble: bubble)
                 .padding(.vertical, 8)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -63,6 +37,10 @@ struct MangaTabPage<Bubble: View, Trailing: View, Content: View>: View {
     var eyebrow: String? = nil
     let mood: PurrMood
     var mark: EmotionMark? = nil
+    /// What Purr plays with on this page.
+    var game: PurrGame = .yarn
+    /// A page with little on it yet gives Purr the room.
+    var isRoomy = false
     var onRefresh: (() async -> Void)? = nil
     /// Folds Purr's stage away, for when the page needs the room (typing
     /// a search with the keyboard up).
@@ -79,7 +57,7 @@ struct MangaTabPage<Bubble: View, Trailing: View, Content: View>: View {
             VStack(alignment: .leading, spacing: 18) {
                 header
                 if !hidesStage {
-                    PurrHostStage(mood: mood, mark: mark, bubble: bubble)
+                    PurrPlayStage(mood: mood, mark: mark, game: game, purrSize: isRoomy ? 260 : 196, bubble: bubble)
                         .padding(.top, 4)
                         .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .top)))
                 }
@@ -148,9 +126,9 @@ struct MangaTabPage<Bubble: View, Trailing: View, Content: View>: View {
 
 extension MangaTabPage where Trailing == EmptyView {
     init(title: String, eyebrow: String? = nil, mood: PurrMood, mark: EmotionMark? = nil,
-         onRefresh: (() async -> Void)? = nil, hidesStage: Bool = false,
+         game: PurrGame = .yarn, isRoomy: Bool = false, onRefresh: (() async -> Void)? = nil, hidesStage: Bool = false,
          @ViewBuilder bubble: @escaping () -> Bubble, @ViewBuilder content: @escaping () -> Content) {
-        self.init(title: title, eyebrow: eyebrow, mood: mood, mark: mark, onRefresh: onRefresh,
+        self.init(title: title, eyebrow: eyebrow, mood: mood, mark: mark, game: game, isRoomy: isRoomy, onRefresh: onRefresh,
                   hidesStage: hidesStage, bubble: bubble, trailing: { EmptyView() }, content: content)
     }
 }
@@ -168,24 +146,54 @@ private struct OptionalRefresh: ViewModifier {
     }
 }
 
+/// The round ink face of a header button. Also a Menu's label.
+struct InkIcon: View {
+    let symbol: String
+    var isHot = false
+    var size: CGFloat = 44
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(DS.Typography.brandFixed(size * 0.41, weight: .bold))
+            .foregroundStyle(isHot ? DS.Colors.textOnBrand : DS.Colors.textPrimary)
+            .frame(width: size, height: size)
+            .background(Circle().fill(isHot ? DS.Colors.brand : DS.Colors.surfaceRaised))
+            .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+            .background(Circle().fill(DS.Ink.line).offset(x: 2, y: 3))
+            .opacity(isEnabled ? 1 : 0.45)
+    }
+}
+
 /// A round ink button for a page's header: new, notifications, profile.
 struct InkIconButton: View {
     let symbol: String
     let label: String
     var isHot = false
+    var size: CGFloat = 44
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(DS.Typography.brandFixed(18, weight: .bold))
-                .foregroundStyle(isHot ? DS.Colors.textOnBrand : DS.Colors.textPrimary)
-                .frame(width: 44, height: 44)
-                .background(Circle().fill(isHot ? DS.Colors.brand : DS.Colors.surfaceRaised))
-                .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
-                .background(Circle().fill(DS.Ink.line).offset(x: 2, y: 3))
+        Button(action: action) { InkIcon(symbol: symbol, isHot: isHot, size: size) }
+            .buttonStyle(SquishStyle(scale: 0.9))
+            .accessibilityLabel(label)
+    }
+}
+
+/// Ink buttons in a navigation bar, without the system's glass bubble
+/// around them. Holds `InkIconButton`s, or Menus labelled with `InkIcon`;
+/// size them 38 so they sit level with the system's back button.
+struct InkToolbarItem<Content: View>: ToolbarContent {
+    var placement: ToolbarItemPlacement = .topBarTrailing
+    @ViewBuilder var content: () -> Content
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: placement) {
+            HStack(spacing: 10) { content() }
+                // Room for the hard shadow, which the bar would clip.
+                .padding(.trailing, 3)
+                .padding(.bottom, 4)
         }
-        .buttonStyle(SquishStyle(scale: 0.9))
-        .accessibilityLabel(label)
+        .sharedBackgroundVisibility(.hidden)
     }
 }

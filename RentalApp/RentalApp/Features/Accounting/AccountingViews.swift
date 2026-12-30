@@ -47,14 +47,14 @@ struct AccountingView: View {
         .navigationTitle("Money and taxes")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            InkToolbarItem {
                 Menu {
                     Button("Scan a receipt", systemImage: "doc.viewfinder") {
                         editing = EditingExpense(draft: ExpenseDraft(), startsWithScan: true)
                     }
                     Button("Type it in", systemImage: "square.and.pencil") { editing = EditingExpense(draft: ExpenseDraft()) }
                 } label: {
-                    Image(systemName: "plus")
+                    InkIcon(symbol: "plus", isHot: true, size: 38)
                 }
                 .accessibilityLabel("Add an expense")
             }
@@ -81,17 +81,37 @@ struct AccountingView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.lg) {
                 filters
-                summary(report)
-                chart(report)
-                t776Card
-                ProToolsSection(viewModel: viewModel)
-                linesCard(report)
-                expensesList(report)
-                exports
+                if isBare(report) {
+                    // Zeros and a blank chart say nothing: an empty jar to fill does.
+                    EmptyJarStage()
+                    SakugaButton(title: "Add an Expense", symbol: "plus", isFullWidth: true) {
+                        editing = EditingExpense(draft: ExpenseDraft())
+                    }
+                    Text("Rent you collect and repairs you pay for land here on their own.")
+                        .font(DS.Typography.brand(.subheadline))
+                        .foregroundStyle(DS.Colors.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                    t776Card(showsPurr: false)
+                    ProToolsSection(viewModel: viewModel)
+                } else {
+                    summary(report)
+                    chart(report)
+                    t776Card(showsPurr: true)
+                    ProToolsSection(viewModel: viewModel)
+                    linesCard(report)
+                    expensesList(report)
+                    exports
+                }
             }
             .padding(DS.Spacing.lg)
             .padding(.bottom, DS.Spacing.huge)
         }
+    }
+
+    /// Nothing earned, owed or spent in the year picked.
+    private func isBare(_ report: AccountingReport) -> Bool {
+        report.grossIncome == 0 && report.totalExpenses == 0 && report.capitalSpent == 0 && report.expenses.isEmpty
     }
 
     // MARK: Pieces
@@ -199,12 +219,16 @@ struct AccountingView: View {
         .inkPanel(radius: 18, lift: .soft)
     }
 
-    private var t776Card: some View {
+    private func t776Card(showsPurr: Bool) -> some View {
         Button {
             viewModel.premium.require(.accountingReports) { isShowingT776 = true }
         } label: {
             HStack(spacing: DS.Spacing.md) {
-                PurrMascot(mood: .receipt, size: 52)
+                if showsPurr {
+                    PurrMascot(mood: .receipt, size: 52)
+                } else {
+                    IconTile(symbol: "doc.text.fill", accent: .gold, size: 46)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Text("T776 summary").font(DS.Typography.brand(.headline, weight: .bold))

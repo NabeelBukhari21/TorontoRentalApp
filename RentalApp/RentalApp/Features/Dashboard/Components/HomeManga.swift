@@ -142,9 +142,14 @@ struct HomeStrip: View {
             if isAllIn {
                 SFXText(text: "YAY!", size: 22, tilt: -10).position(x: 0.5 * w, y: 0.09 * h)
             }
-            PurrMascot(mood: isAllIn ? .celebrate : .rentDue, size: 140, isInteractive: false)
-                .position(x: 0.83 * w, y: 0.05 * h)
-                .allowsHitTesting(false)
+            if model.properties.isEmpty {
+                // Purr has the big stage to himself above.
+                SFXText(text: "SOON!", size: 40, tilt: -10).position(x: 0.74 * w, y: 0.16 * h)
+            } else {
+                PurrMascot(mood: isAllIn ? .celebrate : .rentDue, size: 140, isInteractive: false)
+                    .position(x: 0.83 * w, y: 0.05 * h)
+                    .allowsHitTesting(false)
+            }
 
             // Panel 2: the worst repairs.
             ZStack {

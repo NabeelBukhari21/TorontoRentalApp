@@ -136,13 +136,17 @@ struct DashboardView: View {
         ZStack {
             DS.Colors.background.ignoresSafeArea()
             MangaTabPage(title: dashboard.greeting(for: session.session?.fullName), eyebrow: eyebrow,
-                         mood: stageMood, mark: stageMark, onRefresh: { await model.refresh() }) {
+                         mood: stageMood, mark: stageMark, game: isBare ? .keys : .coins, isRoomy: isBare, onRefresh: { await model.refresh() }) {
                 SayBubble { Text(stageLine) }
             } trailing: {
                 headerButtons
             } content: {
                 if let error = dashboard.error {
                     DSErrorView(error: error) { await model.refresh() }.inkPanel()
+                }
+                if isBare {
+                    SakugaButton(title: "Add Your First Home", symbol: "plus", isFullWidth: true) { router.present(.newProperty) }
+                        .padding(.bottom, 6)
                 }
                 if model.hasLoaded {
                     HomeRentCard(model: model) { router.push(.rentCollection) }
@@ -160,6 +164,9 @@ struct DashboardView: View {
             }
         }
     }
+
+    /// Loaded, and not one home: a new account.
+    private var isBare: Bool { model.hasLoaded && model.properties.isEmpty }
 
     private var eyebrow: String {
         var line = Date.now.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())

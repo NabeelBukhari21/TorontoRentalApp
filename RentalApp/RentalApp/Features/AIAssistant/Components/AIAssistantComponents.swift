@@ -27,26 +27,6 @@ struct AIHeroPanel<Content: View>: View {
     }
 }
 
-// MARK: - Section Label
-
-struct AISectionLabel: View {
-
-    let text: String
-
-    var body: some View {
-        HStack(spacing: DS.Spacing.xs) {
-            Image(systemName: DS.Icons.ai)
-                .font(DS.Typography.brandFixed(10, weight: .bold))
-                .foregroundStyle(DS.Colors.brand)
-
-            Text(text.uppercased())
-                .font(DS.Typography.brandFixed(10, weight: .semibold))
-                .kerning(1.2)
-                .foregroundStyle(DS.Colors.textTertiary)
-        }
-    }
-}
-
 // MARK: - Recommended Action Card
 
 struct AIActionCard: View {
@@ -299,36 +279,6 @@ struct AIActivityRow: View {
                 .foregroundStyle(entry.time == "Now" ? DS.Colors.brand : DS.Colors.textTertiary)
         }
         .transition(.opacity.combined(with: .move(edge: .top)))
-    }
-}
-
-// MARK: - Loading Skeleton
-
-struct AILoadingState: View {
-
-    var body: some View {
-        VStack(spacing: DS.Spacing.lg) {
-            HStack(spacing: DS.Spacing.md) {
-                PurrMascot(mood: .assistantThinking, size: 84)
-
-                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                    Text("Analyzing your portfolio…")
-                        .font(DS.Typography.headline)
-                        .foregroundStyle(DS.Colors.textPrimary)
-
-                    Text("Reading your properties, requests and renewals")
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(DS.Colors.textTertiary)
-                }
-
-                Spacer()
-            }
-
-            DSSkeleton(shape: .rect(height: 120, cornerRadius: DS.Radius.xl))
-            DSSkeletonCard()
-            DSSkeletonCard()
-        }
-        .transition(.opacity)
     }
 }
 

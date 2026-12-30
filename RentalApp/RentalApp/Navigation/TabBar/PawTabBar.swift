@@ -9,28 +9,60 @@
 //  scrolls.
 //
 //  Tap a tab, or slide a finger along the bar (each tab ticks as you cross
-//  it) and let go. VoiceOver and Switch Control get five plain buttons.
+//  it) and let go. VoiceOver and Switch Control get plain buttons.
+//
+//  `PawBar` draws any odd number of tabs, the middle one on the paw. The
+//  staff app's five are `PawTabBar`; the vendor portal has three.
 //
 
 import SwiftUI
 
+/// One tab on the bar.
+struct PawBarItem: Equatable {
+    let title: String
+    let icon: String
+    /// Things waiting there; none at zero.
+    var badge = 0
+}
+
+/// The staff app's bar.
 struct PawTabBar: View {
 
     /// Room a screen leaves for it.
-    static let height: CGFloat = 88
+    static let height: CGFloat = PawBar.height
 
     @Binding var selection: AppTab
     let model: TabBarModel
 
-    @State private var walk: (from: Int, to: Int) = (2, 2)
+    var body: some View {
+        PawBar(
+            items: AppTab.pawOrder.map { PawBarItem(title: $0.title, icon: $0.icon) },
+            selection: Binding(get: { AppTab.pawOrder.firstIndex(of: selection) ?? 2 },
+                               set: { selection = AppTab.pawOrder[$0] }),
+            model: model
+        )
+    }
+}
+
+struct PawBar: View {
+
+    /// Room a screen leaves for it.
+    static let height: CGFloat = 88
+
+    /// An odd number: the middle one is the paw.
+    let items: [PawBarItem]
+    @Binding var selection: Int
+    let model: TabBarModel
+
+    @State private var walk: (from: Int, to: Int) = (0, 0)
     @State private var steps = 0
     @Environment(\.feedback) private var feedback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// What the bar shows as active: the finger leads.
-    private var active: AppTab { model.hovered ?? selection }
-    private var index: Int { AppTab.pawOrder.firstIndex(of: active) ?? 2 }
-    private var isOnPaw: Bool { active == .properties }
+    private var index: Int { model.hovered ?? selection }
+    private var pawIndex: Int { items.count / 2 }
+    private var isOnPaw: Bool { index == pawIndex }
 
     var body: some View {
         let dip: CGFloat = isOnPaw ? 52 : 44
@@ -51,12 +83,14 @@ struct PawTabBar: View {
             prints.frame(height: 66).padding(.top, 22)
 
             HStack(spacing: 0) {
-                ForEach(AppTab.pawOrder) { tab in
-                    if tab == .properties {
+                ForEach(items.indices, id: \.self) { i in
+                    if i == pawIndex {
                         paw.frame(maxWidth: .infinity)
                     } else {
-                        TabGlyph(tab: tab, isActive: active == tab, showsTitle: !model.isCollapsed && active != tab, activeInk: DS.Colors.textOnBrand)
-                            .scaleEffect(active == tab ? 1.08 : 1)
+                        TabGlyph(title: items[i].title, icon: items[i].icon, isActive: index == i,
+                                 showsTitle: !model.isCollapsed && index != i, activeInk: DS.Colors.textOnBrand)
+                            .overlay(alignment: .topTrailing) { badge(items[i]).offset(x: 10, y: -6) }
+                            .scaleEffect(index == i ? 1.08 : 1)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 22)
                             .frame(height: model.isCollapsed ? 76 : 88)
@@ -65,7 +99,7 @@ struct PawTabBar: View {
             }
         }
         .frame(height: Self.height, alignment: .top)
-        .animation(reduceMotion ? nil : DS.Motion.bouncy, value: active)
+        .animation(reduceMotion ? nil : DS.Motion.bouncy, value: index)
         .frame(maxWidth: 460)
         .overlay { GeometryReader { proxy in touchLayer(proxy.size) } }
         .padding(.horizontal, 14)
@@ -81,7 +115,7 @@ struct PawTabBar: View {
     /// The ink blob behind the picked tab; it springs from tab to tab.
     private var blob: some View {
         GeometryReader { proxy in
-            let cell = proxy.size.width / 5
+            let cell = proxy.size.width / CGFloat(items.count)
             let size: CGFloat = model.isCollapsed ? 48 : 56
             ZStack {
                 InkBlob().fill(DS.Ink.line).offset(x: 3, y: 4)
@@ -109,22 +143,34 @@ struct PawTabBar: View {
         }
         .frame(width: 76, height: 72)
         .overlay {
-            Image(systemName: AppTab.properties.icon)
+            Image(systemName: items[pawIndex].icon)
                 .font(DS.Typography.brandFixed(19, weight: .bold))
                 .foregroundStyle(isOnPaw ? DS.Colors.textOnBrand : DS.Ink.line)
                 .symbolVariant(isOnPaw ? .fill : .none)
                 .symbolEffect(.bounce, value: isOnPaw)
                 .offset(y: 15)
         }
+        .overlay(alignment: .topTrailing) { badge(items[pawIndex]).offset(x: 2, y: 12) }
         .rotationEffect(.degrees(reduceMotion ? 0 : Double(model.energy) * 14))
         .scaleEffect(model.isCollapsed ? 0.86 : 1)
         .offset(y: (isOnPaw ? -14 : -10) + (reduceMotion ? 0 : model.energy * 5))
     }
 
+    @ViewBuilder private func badge(_ item: PawBarItem) -> some View {
+        if item.badge > 0 {
+            Text(item.badge, format: .number)
+                .font(DS.Typography.brandFixed(11, weight: .bold))
+                .foregroundStyle(Color(hex: 0x2B1712))
+                .frame(minWidth: 20, minHeight: 20)
+                .background(DS.Ink.gold, in: Circle())
+                .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2))
+        }
+    }
+
     /// Prints from the old tab to the new, one after another, then fading.
     private var prints: some View {
         GeometryReader { proxy in
-            let cell = proxy.size.width / 5
+            let cell = proxy.size.width / CGFloat(items.count)
             let count = 5
             ForEach(0..<count, id: \.self) { i in
                 let p = CGFloat(i + 1) / CGFloat(count + 1)
@@ -171,16 +217,17 @@ struct PawTabBar: View {
             )
             .accessibilityRepresentation {
                 HStack {
-                    ForEach(AppTab.pawOrder) { tab in
-                        Button(tab.title) { selection = tab }
-                            .accessibilityAddTraits(selection == tab ? .isSelected : [])
+                    ForEach(items.indices, id: \.self) { i in
+                        Button(items[i].title) { selection = i }
+                            .accessibilityValue(items[i].badge > 0 ? "\(items[i].badge) new" : "")
+                            .accessibilityAddTraits(selection == i ? .isSelected : [])
                     }
                 }
             }
     }
 
-    private func tab(at x: CGFloat, width: CGFloat) -> AppTab {
-        AppTab.pawOrder[min(4, max(0, Int(x / max(1, width) * 5)))]
+    private func tab(at x: CGFloat, width: CGFloat) -> Int {
+        min(items.count - 1, max(0, Int(x / max(1, width) * CGFloat(items.count))))
     }
 }
 
@@ -188,7 +235,8 @@ struct PawTabBar: View {
 
 /// A tab's icon (filled when active) and name.
 struct TabGlyph: View {
-    let tab: AppTab
+    let title: String
+    let icon: String
     let isActive: Bool
     var size: CGFloat = 21
     var showsTitle = true
@@ -198,14 +246,14 @@ struct TabGlyph: View {
     var body: some View {
         VStack(spacing: 3) {
             // Outline at rest, filled when picked, as iOS's own bars do.
-            Image(systemName: tab.icon)
+            Image(systemName: icon)
                 .font(.system(size: size, weight: .semibold))
                 .symbolVariant(isActive ? .fill : .none)
                 .contentTransition(.symbolEffect(.replace))
                 .symbolEffect(.bounce, value: isActive)
                 .frame(height: size + 5)
             if showsTitle {
-                Text(tab.title)
+                Text(title)
                     .font(DS.Typography.brandFixed(11, weight: isActive ? .semibold : .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

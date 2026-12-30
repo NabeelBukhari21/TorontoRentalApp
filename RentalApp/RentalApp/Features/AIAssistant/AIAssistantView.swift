@@ -2,10 +2,10 @@
 //  AIAssistantView.swift
 //  RentalApp (Purrperty)
 //
-//  AI Assistant — The operations copilot. Analyzing state, a briefing
-//  that types itself, questions you ask and its answers, recommended
-//  actions, insights, portfolio health, quick actions, and a live
-//  activity log.
+//  AI Assistant — Copilot, which is Purr with his thinking cap on. He
+//  gives the day's briefing from the stage, then waits for questions:
+//  cards to tap or a line to type, answers below. What he'd do next, the
+//  portfolio's health and what he's been up to follow, when there is any.
 //
 
 import SwiftUI
@@ -38,21 +38,24 @@ struct AIAssistantView: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: DS.Spacing.lg) {
-                    switch viewModel.phase {
-                    case .analyzing:
-                        AILoadingState()
-                            .padding(.top, DS.Spacing.lg)
+                    stage
 
-                    case .briefing:
-                        briefingPanel
+                    switch viewModel.phase {
+                    case .analyzing, .briefing:
+                        EmptyView()
 
                     case .ready:
-                        briefingPanel
-                        conversation
+                        if viewModel.turns.isEmpty { questions } else { conversation }
                         readyContent
 
                     case .failed(let error):
-                        DSErrorView(error: error) { await viewModel.retry() }
+                        VStack(spacing: DS.Spacing.md) {
+                            Text(error.errorDescription ?? "Something went wrong.")
+                                .font(DS.Typography.brand(.callout))
+                                .foregroundStyle(DS.Colors.textSecondary)
+                                .multilineTextAlignment(.center)
+                            SakugaButton(title: "Try Again") { Task { await viewModel.retry() } }
+                        }
                     }
                 }
                 .padding(DS.Spacing.lg)
@@ -60,7 +63,7 @@ struct AIAssistantView: View {
             }
         }
         .navigationTitle("Copilot")
-        .navigationSubtitle("Your operations copilot")
+        .navigationSubtitle(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
         .navigationBarTitleDisplayMode(.large)
         .safeAreaInset(edge: .bottom) {
             if viewModel.phase == .ready { composer }
@@ -87,49 +90,69 @@ struct AIAssistantView: View {
         }
     }
 
-    /// The question box, with starters while nothing has been asked.
-    private var composer: some View {
-        VStack(spacing: DS.Spacing.sm) {
-            if viewModel.turns.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: DS.Spacing.sm) {
-                        ForEach(AIAssistantViewModel.suggestions, id: \.self) { suggestion in
-                            Button(suggestion) { send(suggestion) }
-                                .font(DS.Typography.brand(.footnote, weight: .semibold))
+    /// Starters, as cards: the quickest way in.
+    private var questions: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            title("Ask me")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 16) {
+                ForEach(Array(zip(AIAssistantViewModel.suggestions, Self.looks)), id: \.0) { suggestion, look in
+                    Button { send(suggestion) } label: {
+                        VStack(alignment: .leading, spacing: 10) {
+                            IconTile(symbol: look.symbol, accent: look.accent, size: 42)
+                            Text(suggestion)
+                                .font(DS.Typography.brand(.headline, weight: .bold))
                                 .foregroundStyle(DS.Colors.textPrimary)
-                                .padding(.horizontal, DS.Spacing.md)
-                                .frame(minHeight: 36)
-                                .background(DS.Colors.surfaceRaised, in: Capsule())
-                                .buttonStyle(DSPressStyle(scale: 0.93))
+                                .multilineTextAlignment(.leading)
+                                .lineLimit(2, reservesSpace: true)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .inkPanel(radius: 18)
                     }
-                    .padding(.horizontal, DS.Spacing.lg)
+                    .buttonStyle(SquishStyle(scale: 0.95))
                 }
             }
-            HStack(spacing: DS.Spacing.sm) {
-                TextField("Ask about rent, repairs, units or leases", text: $draft, axis: .vertical)
-                    .font(DS.Typography.brand(.body))
-                    .lineLimit(1...4)
-                    .focused($isTyping)
-                    .submitLabel(.send)
-                    .onSubmit { send(draft) }
-                Button("Ask", systemImage: "arrow.up") { send(draft) }
-                    .labelStyle(.iconOnly)
-                    .font(DS.Typography.brandFixed(16, weight: .bold))
-                    .foregroundStyle(DS.Colors.textOnBrand)
-                    .frame(width: 38, height: 38)
-                    .background(Circle().fill(DS.Colors.brand))
-                    .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty || viewModel.isAsking)
-                    .opacity(draft.trimmingCharacters(in: .whitespaces).isEmpty ? 0.5 : 1)
-            }
-            .padding(.leading, DS.Spacing.lg).padding(.trailing, 6).padding(.vertical, 6)
-            .frame(minHeight: 50)
-            .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).strokeBorder(DS.Colors.brand.opacity(0.25), lineWidth: 1))
-            .padding(.horizontal, DS.Spacing.lg)
         }
-        .padding(.vertical, DS.Spacing.sm)
-        .background(.bar)
+    }
+
+    /// A tile for each starter question, in their order.
+    private static let looks: [(symbol: String, accent: DSAccent)] = [
+        ("dollarsign", .gold), ("flame.fill", .cherry), ("door.left.hand.open", .sky), ("calendar.badge.clock", .blush),
+    ]
+
+    private func title(_ text: String) -> some View {
+        Text(text)
+            .font(DS.Typography.brand(.title3, weight: .bold))
+            .foregroundStyle(DS.Colors.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// The question box.
+    private var composer: some View {
+        let isBlank = draft.trimmingCharacters(in: .whitespaces).isEmpty
+        return HStack(alignment: .bottom, spacing: 10) {
+            TextField("Ask Purr anything", text: $draft, axis: .vertical)
+                .font(DS.Typography.brand(.body))
+                .foregroundStyle(DS.Colors.textPrimary)
+                .lineLimit(1...4)
+                .focused($isTyping)
+                .submitLabel(.send)
+                .onSubmit { send(draft) }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .inkPanel(radius: 20, lift: isTyping ? .hot : .ink, drop: CGSize(width: 3, height: 4))
+            InkIconButton(symbol: "arrow.up", label: "Ask", isHot: !isBlank) { send(draft) }
+                .disabled(isBlank || viewModel.isAsking)
+        }
+        .padding(.horizontal, DS.Spacing.lg)
+        .padding(.top, 10)
+        .padding(.bottom, 12)
+        .background {
+            DS.Colors.background
+                .overlay(alignment: .top) { Rectangle().fill(DS.Ink.line).frame(height: 2) }
+                .ignoresSafeArea(edges: .bottom)
+        }
     }
 
     private func send(_ text: String) {
@@ -138,69 +161,52 @@ struct AIAssistantView: View {
         isTyping = false
     }
 
-    // MARK: Briefing
+    // MARK: Stage
 
-    private var briefingPanel: some View {
-        AIHeroPanel {
-            VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-                HStack(spacing: DS.Spacing.md) {
-                    PurrMascot(mood: viewModel.isWorking ? .assistantThinking : .assistantAnswer, size: 72)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("DAILY BRIEFING")
-                            .font(DS.Typography.brandFixed(10, weight: .semibold))
-                            .kerning(1.2)
-                            .foregroundStyle(DS.Colors.textOnBrand)
-
-                        Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
-                            .font(DS.Typography.brandFixed(13, weight: .semibold))
-                            .foregroundStyle(DS.Colors.textOnBrand)
-                    }
-
-                    Spacer()
-
-                    if viewModel.phase == .briefing {
-                        DSStatusDot(kind: .warning, pulses: true, size: 8)
-                    }
+    /// Purr, thinking or telling: the briefing types itself in his bubble.
+    private var stage: some View {
+        PurrPlayStage(mood: stageMood, mark: stageMark, game: .ideas, purrSize: viewModel.turns.isEmpty ? 230 : 170) {
+            SayBubble {
+                switch viewModel.phase {
+                case .analyzing: Text("Hmm, let me read everything…")
+                case .failed: Text("I lost my notes!")
+                case .briefing, .ready: Text(viewModel.typedBriefing.isEmpty ? "…" : viewModel.typedBriefing)
                 }
-
-                // Typed briefing with cursor.
-                HStack(alignment: .bottom, spacing: 1) {
-                    Text(viewModel.typedBriefing)
-                        .font(DS.Typography.brandFixed(14.5, weight: .medium))
-                        .foregroundStyle(DS.Colors.textOnBrand)
-                        .lineSpacing(4)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if viewModel.phase == .briefing {
-                        BriefingCursor()
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .dsEntrance(index: 0)
+        .padding(.top, 6)
+    }
+
+    private var stageMood: PurrMood {
+        if case .failed = viewModel.phase { return .assistantConfused }
+        if viewModel.phase == .analyzing || viewModel.isWorking || viewModel.isAsking { return .assistantThinking }
+        return viewModel.phase == .briefing ? .assistantAnswer : .assistantIdle
+    }
+
+    private var stageMark: EmotionMark? {
+        if case .failed = viewModel.phase { return .scribble }
+        return viewModel.isAsking || viewModel.phase == .analyzing ? .question : nil
     }
 
     // MARK: Ready Content
 
     @ViewBuilder
     private var readyContent: some View {
-        // Recommended actions.
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            AISectionLabel(text: "Recommended actions")
-
-            if viewModel.actions.isEmpty {
-                DSCard(style: .raised) {
-                    HStack(spacing: DS.Spacing.md) {
-                        PurrMascot(mood: .allCaughtUp, size: 64)
-                        Text("All caught up — nothing needs your attention.")
-                            .font(DS.Typography.footnote)
-                            .foregroundStyle(DS.Colors.textSecondary)
-                        Spacer()
-                    }
-                }
-            } else {
+        // What he'd do next. Nothing to do is good news, in one line.
+        if viewModel.actions.isEmpty {
+            HStack(spacing: 12) {
+                IconTile(symbol: "checkmark", accent: .mint, size: 40, lifts: false)
+                Text("Nothing needs you right now.")
+                    .font(DS.Typography.brand(.headline, weight: .semibold))
+                    .foregroundStyle(DS.Colors.textPrimary)
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .inkPanel(radius: 20)
+        } else {
+            VStack(alignment: .leading, spacing: DS.Spacing.md) {
+                title("I'd do this next")
                 ForEach(Array(viewModel.actions.enumerated()), id: \.element.id) { index, action in
                     AIActionCard(
                         action: action,
@@ -210,13 +216,13 @@ struct AIAssistantView: View {
                     .dsEntrance(index: index)
                 }
             }
+            .animation(DS.Motion.smooth, value: viewModel.actions.map(\.id))
         }
-        .animation(DS.Motion.smooth, value: viewModel.actions.map(\.id))
 
         // Quick actions, when Copilot has something to offer.
         if !viewModel.quickActions.isEmpty {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                AISectionLabel(text: "Quick actions")
+                title("Quick jobs")
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: DS.Spacing.sm) {
@@ -230,29 +236,24 @@ struct AIAssistantView: View {
                                     Text(quickAction.title)
                                         .font(DS.Typography.brandFixed(12.5, weight: .semibold))
                                 }
-                                .foregroundStyle(DS.Colors.brand)
-                                .padding(.horizontal, DS.Spacing.md + 2)
-                                .padding(.vertical, DS.Spacing.sm + 2)
-                                .background(DS.Colors.surfaceRaised, in: Capsule())
-                                .overlay(
-                                    Capsule().strokeBorder(DS.Colors.brand.opacity(0.35), lineWidth: 1)
-                                )
+                                .foregroundStyle(DS.Colors.textPrimary)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 44)
+                                .inkPanel(radius: 14, line: 2.5, drop: CGSize(width: 2, height: 3))
                             }
                             .buttonStyle(DSPressStyle(scale: 0.93))
                             .disabled(viewModel.isWorking)
                         }
                     }
                     .padding(.horizontal, 1)
+                    .padding(.bottom, 4)
                 }
+                .scrollClipDisabled()
 
                 if viewModel.isWorking {
-                    HStack(spacing: DS.Spacing.sm) {
-                        PurrMascot(mood: .assistantThinking, size: 48, isInteractive: false)
-
-                        Text("Copilot is working on it…")
-                            .font(DS.Typography.caption)
-                            .foregroundStyle(DS.Colors.textSecondary)
-                    }
+                    Text("On it…")
+                        .font(DS.Typography.brand(.subheadline, weight: .semibold))
+                        .foregroundStyle(DS.Colors.textSecondary)
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
@@ -282,45 +283,18 @@ struct AIAssistantView: View {
             .dsEntrance(index: 4)
         }
 
-        // Recent activity.
-        DSCard(style: .raised) {
-            VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                HStack {
-                    AISectionLabel(text: "Recent AI activity")
-                    Spacer()
-                    DSStatusDot(kind: .success, pulses: true, size: 7)
-                }
-
+        // What he's been up to, once he's been up to something.
+        if !viewModel.activity.isEmpty {
+            InkBannerCard(title: "What I've done", lift: .soft) {
                 VStack(spacing: DS.Spacing.md) {
                     ForEach(viewModel.activity) { entry in
                         AIActivityRow(entry: entry)
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .dsEntrance(index: 5)
+            .animation(DS.Motion.smooth, value: viewModel.activity.map(\.id))
         }
-        .dsEntrance(index: 5)
-        .animation(DS.Motion.smooth, value: viewModel.activity.map(\.id))
-    }
-}
-
-// MARK: - Cursor
-
-/// Blinking champagne cursor for the typewriter briefing.
-private struct BriefingCursor: View {
-
-    @State private var visible = true
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 1)
-            .fill(DS.Colors.textOnBrand)
-            .frame(width: 2.5, height: 16)
-            .opacity(visible ? 1 : 0.15)
-            .onAppear {
-                withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) {
-                    visible = false
-                }
-            }
     }
 }
 

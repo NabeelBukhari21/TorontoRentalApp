@@ -329,34 +329,35 @@ struct RepairQuotesCard: View {
 // MARK: - Vendor: quote
 
 /// The vendor's quotes on their job, and a way to send one.
-struct VendorQuoteSection: View {
+struct VendorQuoteCard: View {
     @Bindable var viewModel: RepairQuotesViewModel
     @State private var composing = false
 
     var body: some View {
-        Section {
-            ForEach(viewModel.quotes) { quote in
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack {
-                        Text(quote.amount.formatted(.currency(code: "CAD"))).bold()
-                        Spacer()
-                        Text(quote.status.title).font(.caption).foregroundStyle(quote.status == .approved ? DS.Colors.success : DS.Colors.textSecondary)
+        InkBannerCard(title: "Quote", lift: .soft) {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(viewModel.quotes) { quote in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(quote.amount.formatted(.currency(code: "CAD")))
+                                .font(DS.Typography.brand(.title3, weight: .bold))
+                                .foregroundStyle(DS.Colors.textPrimary)
+                            Spacer()
+                            InkChip(text: quote.status.title, style: quote.status == .approved ? .mint : quote.status == .pending ? .gold : .plain)
+                        }
+                        if let note = quote.decisionNote {
+                            Text(note).font(DS.Typography.brand(.footnote)).foregroundStyle(DS.Colors.textSecondary)
+                        }
                     }
-                    if let note = quote.decisionNote { Text(note).font(.caption).foregroundStyle(DS.Colors.textSecondary) }
                 }
+                InkPick(title: viewModel.quotes.contains { $0.status == .pending } ? "Change quote" : "Send a quote") { composing = true }
+                Text("The property manager approves it before you start, if the job needs one.")
+                    .font(DS.Typography.brand(.footnote))
+                    .foregroundStyle(DS.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Button(viewModel.quotes.contains { $0.status == .pending } ? "Change quote" : "Send a quote", systemImage: "dollarsign.circle") {
-                composing = true
-            }
-        } header: {
-            Text("Quote")
-        } footer: {
-            Text("The property manager approves it before you start, if the job needs one.")
         }
-        .inkFormRows()
-        .sheet(isPresented: $composing) {
-            NavigationStack { QuoteFormView(viewModel: viewModel) }.tint(DS.Colors.brand)
-        }
+        .sheet(isPresented: $composing) { QuoteFormView(viewModel: viewModel) }
     }
 }
 
@@ -366,34 +367,53 @@ private struct QuoteFormView: View {
     @State private var details = ""
     @State private var sending = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.toasts) private var toasts
 
     var body: some View {
-        Form {
-            Section {
-                TextField("Amount", value: $amount, format: .currency(code: "CAD")).keyboardType(.decimalPad)
+        PurrSheet(title: "Quote", mood: .moneyDance, line: "Name your price. They approve it before you start.",
+                  actionTitle: "Send Quote", canSubmit: (amount ?? 0) > 0, isWorking: sending, action: send) {
+            InkField(label: "Your price", help: "Include tax if you charge it.") {
+                InkAmount(amount: $amount)
+            }
+            HStack(spacing: 10) {
+                ForEach([25, 50, 100], id: \.self) { step in
+                    InkPick(title: "+$\(step)") { amount = (amount ?? 0) + Decimal(step) }
+                }
+            }
+            InkField(label: "What it covers") {
                 TextField("What it covers", text: $details, prompt: Text("Parts, labour, how long it takes"), axis: .vertical)
                     .lineLimit(3...8)
-            } footer: {
-                Text("Include tax if you charge it.")
             }
-            .inkFormRows()
+            if let error = viewModel.errorMessage { InkHelp(text: error, isProblem: true) }
         }
-        .inkList()
-        .navigationTitle("Quote")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Send") {
-                    guard let amount else { return }
-                    Task { sending = true; if await viewModel.submit(amount: amount, details: details) { dismiss() }; sending = false }
-                }
-                .disabled((amount ?? 0) <= 0 || sending)
+        .onAppear { viewModel.errorMessage = nil }
+    }
+
+    private func send() {
+        guard let amount else { return }
+        Task {
+            sending = true
+            defer { sending = false }
+            if await viewModel.submit(amount: amount, details: details) {
+                toasts.success("Quote sent", mood: .messageSent)
+                dismiss()
             }
         }
-        .alert("Something went wrong", isPresented: Binding(
-            get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.errorMessage = nil } }
-        )) { Button("OK", role: .cancel) {} } message: { Text(viewModel.errorMessage ?? "") }
+    }
+}
+
+/// A dollar amount, big.
+struct InkAmount: View {
+    @Binding var amount: Decimal?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text("$").foregroundStyle(DS.Colors.textSecondary)
+            TextField("Amount", value: $amount, format: .number.precision(.fractionLength(0...2)), prompt: Text("0"))
+                .keyboardType(.decimalPad)
+        }
+        .font(DS.Typography.brandFixed(36, weight: .bold))
+        .monospacedDigit()
     }
 }
 

@@ -346,7 +346,8 @@ struct SettingsAppearancePage: View {
     private func purrTile(_ style: PurrStyle, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: DS.Spacing.xs) {
-                PurrMascot(mood: .appearance, size: 64, isInteractive: false)
+                // Facing you: the Appearance pose spins, and side-on he's a sliver.
+                PurrMascot(mood: isSelected ? .celebrate : .welcome, size: 64, isInteractive: false)
                     .environment(\.purrStyle, style)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, DS.Spacing.xs)
@@ -359,6 +360,7 @@ struct SettingsAppearancePage: View {
             }
         }
         .buttonStyle(DSPressStyle())
+        .contentShape(.rect)
         .accessibilityLabel("\(style.title) look")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

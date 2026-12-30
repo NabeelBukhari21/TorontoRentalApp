@@ -55,11 +55,17 @@ struct PropertyListView: View {
 
             MangaTabPage(title: "Properties", eyebrow: eyebrow, mood: .properties,
                          mark: viewModel.totalUnits > 0 && viewModel.totalOccupied == viewModel.totalUnits ? .sparkles : nil,
-                         onRefresh: { await viewModel.refresh() }) {
+                         game: .keys, isRoomy: isBare, onRefresh: { await viewModel.refresh() }) {
                 SayBubble { Text(stageLine) }
             } trailing: {
                 headerButtons
             } content: {
+                if isBare {
+                    // No homes yet: one thing to do, and room to play.
+                    SakugaButton(title: "Add Your First Home", symbol: "plus", isFullWidth: true) { sheet = .create }
+                        .padding(.bottom, 6)
+                    PortfolioShortcuts()
+                } else {
                 rentedCard
                     .padding(.top, -10)
 
@@ -143,6 +149,7 @@ struct PropertyListView: View {
                     }
 
                     DSPaginationFooter(isLoading: viewModel.isLoadingMore)
+                }
                 }
                 }
             }
@@ -236,6 +243,11 @@ struct PropertyListView: View {
     }
 
     // MARK: Header
+
+    /// Loaded, and not one property: a new account.
+    private var isBare: Bool {
+        !viewModel.isLoading && viewModel.error == nil && viewModel.propertyCount == 0
+    }
 
     private var eyebrow: String {
         "\(viewModel.propertyCount) \(viewModel.propertyCount == 1 ? "home" : "homes") · \(viewModel.totalUnits) \(viewModel.totalUnits == 1 ? "unit" : "units")"

@@ -43,32 +43,9 @@ struct RentCollectionView: View {
     }
 
     var body: some View {
-        @Bindable var viewModel = viewModel
-
-        List {
-            // A CA$0 summary says nothing; the empty state below explains.
-            if !viewModel.roll.rows.isEmpty || viewModel.isLoading {
-                summarySection
-            }
-
-            // Filters only once there's rent to filter.
-            if !viewModel.roll.rows.isEmpty {
-                Section {
-                    SakugaTabs(values: RentCollectionViewModel.Filter.allCases, title: \.rawValue, selection: $viewModel.filter)
-                    .padding(.vertical, 18)
-                    .padding(.trailing, 5)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-            }
-
-            rowsSection
+        Group {
+            if isBare { bare } else { rentRoll }
         }
-        .inkList()
-        .listStyle(.insetGrouped)
-        .listSectionSpacing(6)
-        .overlay { overlay }
-        .searchable(text: $viewModel.searchText, prompt: "Tenant, unit or property")
         .navigationTitle("Rent")
         .navigationSubtitle(viewModel.month.monthTitle)
         .toolbar { toolbar }
@@ -96,6 +73,44 @@ struct RentCollectionView: View {
         } message: { row in
             Text(viewModel.reminderText(for: row))
         }
+    }
+
+    /// Nobody has a lease yet, so there's no rent to list.
+    private var isBare: Bool {
+        !viewModel.isLoading && viewModel.loadError == nil && viewModel.roll.rows.isEmpty
+    }
+
+    /// Before the first lease: Purr, his empty pockets and one button.
+    private var bare: some View {
+        PurrBarePage(mood: .moneyDance, game: .coins, line: "No rent to track yet. Got a coin for me?",
+                     detail: "Rent shows up here once a tenant has a lease.",
+                     actionTitle: "Add Tenant") { router.present(.newTenant) }
+    }
+
+    private var rentRoll: some View {
+        @Bindable var viewModel = viewModel
+
+        return List {
+            summarySection
+
+            // Filters only once there's rent to filter.
+            if !viewModel.roll.rows.isEmpty {
+                Section {
+                    SakugaTabs(values: RentCollectionViewModel.Filter.allCases, title: \.rawValue, selection: $viewModel.filter)
+                    .padding(.vertical, 18)
+                    .padding(.trailing, 5)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+            }
+
+            rowsSection
+        }
+        .inkList()
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(6)
+        .overlay { overlay }
+        .searchable(text: $viewModel.searchText, prompt: "Tenant, unit or property")
     }
 
     // MARK: Summary
@@ -191,20 +206,6 @@ struct RentCollectionView: View {
                     .foregroundStyle(DS.Colors.textPrimary)
                     .textCase(nil)
             }
-        } else if !viewModel.isLoading, viewModel.loadError == nil, viewModel.roll.rows.isEmpty {
-            // Nobody has a lease yet: say how rent starts, not "nothing here".
-            Section {
-                DSEmptyState(
-                    icon: AppSymbol.rent.rawValue,
-                    title: "No rent to track yet",
-                    message: "Rent shows up here once a tenant has a lease.",
-                    mood: .paymentHistory,
-                    actionTitle: "Add Tenant",
-                    action: { router.present(.newTenant) },
-                    isCompact: true
-                )
-                .listRowBackground(Color.clear)
-            }
         } else if !viewModel.isLoading, viewModel.loadError == nil {
             // A row, not an overlay: it must not cover the summary.
             Section {
@@ -265,20 +266,24 @@ struct RentCollectionView: View {
     private var toolbar: some ToolbarContent {
         @Bindable var viewModel = viewModel
 
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu("Rent tools", systemImage: "creditcard") {
+        InkToolbarItem {
+            Menu {
                 Button("Online payments", systemImage: "creditcard") { isShowingOnlineSetup = true }
                 Button("Rent reporting", systemImage: "chart.line.uptrend.xyaxis") { isShowingRentReporting = true }
+            } label: {
+                InkIcon(symbol: "creditcard.fill", size: 38)
             }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu("Month", systemImage: AppSymbol.calendar.rawValue) {
+            .accessibilityLabel("Rent tools")
+            Menu {
                 Picker("Month", selection: $viewModel.month) {
                     ForEach(viewModel.monthOptions, id: \.self) { month in
                         Text(month.monthTitle).tag(month)
                     }
                 }
+            } label: {
+                InkIcon(symbol: AppSymbol.calendar.rawValue, size: 38)
             }
+            .accessibilityLabel("Month")
         }
     }
 

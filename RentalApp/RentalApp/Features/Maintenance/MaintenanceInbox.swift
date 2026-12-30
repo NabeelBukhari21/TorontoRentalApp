@@ -48,7 +48,7 @@ struct MaintenanceSearchField: View {
     }
 }
 
-/// Loading, failed or nothing found.
+/// Loading, failed or nothing found. Purr, on stage above, does the acting.
 struct MaintenanceListStates: View {
     let viewModel: MaintenanceInboxViewModel
 
@@ -60,7 +60,6 @@ struct MaintenanceListStates: View {
         } else if viewModel.isEmpty {
             let searching = !viewModel.searchText.trimmingCharacters(in: .whitespaces).isEmpty
             VStack(spacing: 8) {
-                PurrMascot(mood: searching ? .noResults : .noRequests, size: 120, isInteractive: false)
                 Text(searching ? "No repairs match \u{201C}\(viewModel.searchText)\u{201D}" : "Nothing broken")
                     .font(DS.Typography.brand(.title3, weight: .bold))
                     .foregroundStyle(DS.Colors.textPrimary)
@@ -182,7 +181,7 @@ struct MaintenanceInbox: View {
     }
 
     var body: some View {
-        MangaTabPage(title: "Maintenance", eyebrow: eyebrow, mood: mood, mark: urgent.isEmpty ? nil : .anger,
+        MangaTabPage(title: "Maintenance", eyebrow: eyebrow, mood: mood, mark: urgent.isEmpty ? nil : .anger, game: .tools, isRoomy: isBare,
                      onRefresh: { await viewModel.refresh() }) {
             if let first = urgent.first {
                 ShoutBubble {
@@ -195,8 +194,13 @@ struct MaintenanceInbox: View {
         } trailing: {
             InkIconButton(symbol: "plus", label: "New request", isHot: true, action: onNew)
         } content: {
-            MaintenanceSearchField(text: $viewModel.searchText)
+            // Nothing to search yet: Purr has the page.
+            if !isBare { MaintenanceSearchField(text: $viewModel.searchText) }
             MaintenanceListStates(viewModel: viewModel)
+
+            if isBare {
+                SakugaButton(title: "Report a Repair", symbol: "plus", isFullWidth: true, action: onNew)
+            }
 
             if !viewModel.isLoading, viewModel.error == nil, !viewModel.isEmpty {
                 urgentSection
@@ -210,6 +214,12 @@ struct MaintenanceInbox: View {
             }
         }
         .animation(DS.Motion.smooth, value: viewModel.filteredTickets.map(\.id))
+    }
+
+    /// No requests at all, rather than none matching.
+    private var isBare: Bool {
+        !viewModel.isLoading && viewModel.error == nil && viewModel.isEmpty
+            && viewModel.searchText.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     private var eyebrow: String {

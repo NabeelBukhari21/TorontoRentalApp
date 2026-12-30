@@ -106,6 +106,7 @@ struct MessageSearchField: View {
 /// Loading, failed or empty.
 struct MessageListStates: View {
     let viewModel: ConversationListViewModel
+    var showsPurr = true
 
     var body: some View {
         if viewModel.isLoading {
@@ -114,7 +115,9 @@ struct MessageListStates: View {
             DSErrorView(error: error) { await viewModel.retry() }
         } else if viewModel.isEmpty {
             VStack(spacing: 8) {
-                PurrMascot(mood: mood, size: 120, isInteractive: false)
+                // On iPhone Purr is already on stage above; on iPad this
+                // list has no stage, so he stands in here.
+                if showsPurr { PurrMascot(mood: mood, size: 120, isInteractive: false) }
                 Text(title)
                     .font(DS.Typography.brand(.title3, weight: .bold))
                     .foregroundStyle(DS.Colors.textPrimary)
@@ -182,7 +185,8 @@ struct MessagesInbox: View {
     var body: some View {
         if showsHeader {
             MangaTabPage(title: "Messages", eyebrow: unreadLine, mood: viewModel.totalUnread > 0 ? .newMessage : .allCaughtUp,
-                         mark: viewModel.totalUnread > 0 ? .exclaim : .sleepy, onRefresh: { await viewModel.refresh() }) {
+                         mark: viewModel.totalUnread > 0 ? .exclaim : isBare ? nil : .sleepy, game: .letters,
+                         isRoomy: isBare, onRefresh: { await viewModel.refresh() }) {
                 SayBubble { Text(stageLine).lineLimit(3) }
             } trailing: {
                 if viewModel.totalUnread > 0 {
@@ -207,6 +211,12 @@ struct MessagesInbox: View {
         }
     }
 
+    /// No conversations at all, rather than none matching.
+    private var isBare: Bool {
+        !viewModel.isLoading && viewModel.error == nil && viewModel.isEmpty && viewModel.inboxFilter == .all
+            && viewModel.searchText.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
     private var unreadLine: String {
         viewModel.totalUnread > 0 ? "\(viewModel.totalUnread) unread" : "All caught up"
     }
@@ -214,16 +224,18 @@ struct MessagesInbox: View {
     /// What Purr says: the newest unread message, or that there's none.
     private var stageLine: String {
         guard let first = viewModel.filteredConversations.first(where: { $0.unreadCount > 0 }),
-              viewModel.totalUnread > 0 else { return "You've read every message." }
+              viewModel.totalUnread > 0 else { return isBare ? "No mail yet. Play while we wait?" : "You've read every message." }
         let name = first.name.split(separator: " ").first.map(String.init) ?? first.name
         return "\(name) wrote: \u{201C}\(first.lastMessage)\u{201D}"
     }
 
     @ViewBuilder private var list: some View {
         if !viewModel.isLoading, viewModel.searchText.isEmpty, !viewModel.filteredConversations.isEmpty { peopleRow }
-        MessageSearchField(text: $viewModel.searchText)
-        MessageFilterTabs(viewModel: viewModel)
-        MessageListStates(viewModel: viewModel)
+        if !isBare {
+            MessageSearchField(text: $viewModel.searchText)
+            MessageFilterTabs(viewModel: viewModel)
+        }
+        MessageListStates(viewModel: viewModel, showsPurr: !showsHeader)
         LazyVStack(spacing: 14) {
             ForEach(viewModel.filteredConversations) { conversation in
                 Button { onOpen(conversation) } label: { card(conversation) }

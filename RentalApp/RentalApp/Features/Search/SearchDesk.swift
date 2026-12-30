@@ -282,9 +282,14 @@ struct SearchDesk: View {
     @Bindable var viewModel: GlobalSearchViewModel
     @FocusState private var isFocused: Bool
 
+    /// Nothing typed and nothing counted: Purr has the page to himself.
+    private var isBare: Bool {
+        viewModel.presentation == .suggestions && !isFocused && viewModel.filterCounts.values.allSatisfy { $0 == 0 }
+    }
+
     var body: some View {
         // While typing, results need the room Purr's stage takes.
-        MangaTabPage(title: "Search", mood: viewModel.purrMood, mark: viewModel.stageMark,
+        MangaTabPage(title: "Search", mood: viewModel.purrMood, mark: viewModel.stageMark, game: .clues, isRoomy: isBare,
                      hidesStage: isFocused && !viewModel.text.isEmpty) {
             SayBubble { Text(viewModel.stageLine).contentTransition(.opacity) }
                 .overlay(alignment: .topTrailing) {

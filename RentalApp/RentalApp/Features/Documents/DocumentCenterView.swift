@@ -41,7 +41,13 @@ struct DocumentCenterView: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: DS.Spacing.lg) {
 
-                    // Drop zone.
+                    if isBare {
+                        PurrPlayStage(mood: .documentsEmpty, game: .papers, purrSize: 240) {
+                            SayBubble { Text("No papers yet. Drop some, I'll file them!") }
+                        }
+                    }
+
+                    // Drop zone: the one way in, by drag or by tap.
                     DocDropZone(isTargeted: viewModel.isDropTargeted) {
                         isImporting = true
                     }
@@ -84,6 +90,7 @@ struct DocumentCenterView: View {
                         .padding(.horizontal, 1)
                         .padding(.vertical, 3)
                     }
+                    .scrollClipDisabled()
 
                     // Search and filters only once there are files to sort.
                     if viewModel.totalFileCount > 0 {
@@ -134,15 +141,10 @@ struct DocumentCenterView: View {
             : "\(viewModel.totalFileCount) files · \(viewModel.folders.count) folders")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: AppRoute.signatures) {
-                    Label("Signatures", systemImage: "signature")
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Import", systemImage: "square.and.arrow.down") {
-                    isImporting = true
-                }
+            InkToolbarItem {
+                NavigationLink(value: AppRoute.signatures) { InkIcon(symbol: "signature", size: 38) }
+                    .buttonStyle(SquishStyle(scale: 0.9))
+                    .accessibilityLabel("Signatures")
             }
         }
         .task { await viewModel.load() }
@@ -211,23 +213,26 @@ struct DocumentCenterView: View {
             || viewModel.selectedFolderID != nil || viewModel.typeFilter != nil || !viewModel.selectedTags.isEmpty
     }
 
+    /// Loaded, and not one file.
+    private var isBare: Bool {
+        !viewModel.isLoading && viewModel.error == nil && viewModel.totalFileCount == 0 && !isNarrowed
+    }
+
     @ViewBuilder
     private var filesContent: some View {
         if viewModel.isLoading {
             DSCardSkeleton(cards: 3)
         } else if let error = viewModel.error {
             DSErrorView(error: error) { await viewModel.retry() }
+        } else if isBare {
+            // Purr and the drop zone, above, say it all.
+            EmptyView()
         } else if viewModel.isEmpty {
-            // Only mention search and filters when one is on.
             DSEmptyState(
                 icon: DS.Icons.documents,
-                title: isNarrowed ? "No documents found" : "No documents yet",
-                message: isNarrowed
-                    ? "Try a different search or filter."
-                    : "Upload leases, receipts and photos to keep them in one place.",
-                mood: .documentsEmpty,
-                actionTitle: "Upload",
-                action: { Task { await viewModel.importSampleFile() } },
+                title: "No documents found",
+                message: "Try a different search or filter.",
+                mood: .noResults,
                 isCompact: true
             )
             .padding(.top, DS.Spacing.xl)

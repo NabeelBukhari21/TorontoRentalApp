@@ -52,52 +52,97 @@ struct ScheduleVisitView: View {
         OntarioTenancyRules.entryProblem(at: date, tenantConsented: tenantConsented, isEmergency: isEmergency)
     }
 
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    DatePicker("Visit", selection: $date, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
-                    TextField("Note for the tenant", text: $note, prompt: Text("Note (optional)"), axis: .vertical)
-                        .lineLimit(1...4)
-                    if !tenantConsented, job.priority == .urgent {
-                        Toggle("Emergency entry", isOn: $isEmergency)
-                    }
-                } footer: {
-                    if let problem {
-                        Label(problem, symbol: .caution)
-                            .foregroundStyle(.red)
-                    } else if isEmergency {
-                        Text("In an emergency, entry needs no notice. Use it only for real emergencies, such as a flood or no heat.")
-                    } else if tenantConsented {
-                        Text("The tenant has agreed to entry\(job.access.map { " (\($0.window.rawValue.lowercased()))" } ?? "").")
-                    } else {
-                        Text("The property manager gives the tenant written notice for this time.")
-                    }
-                }
+    private var calendar: Calendar { .current }
 
-                if let error = viewModel.errorMessage {
-                    Section {
-                        Label(error, symbol: .caution).foregroundStyle(.red)
+    /// The next two weeks.
+    private var days: [Date] {
+        let today = calendar.startOfDay(for: .now)
+        return (0..<14).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+    }
+
+    /// Times you can start, on the hour.
+    private static let hours = Array(8...19)
+
+    private func moment(_ hour: Int, on day: Date) -> Date {
+        calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+    }
+
+    /// Not past, and allowed by the entry rules.
+    private func isOpen(_ moment: Date) -> Bool {
+        moment > .now && OntarioTenancyRules.entryProblem(at: moment, tenantConsented: tenantConsented, isEmergency: isEmergency) == nil
+    }
+
+    private func pick(_ day: Date) {
+        let hour = calendar.component(.hour, from: date)
+        // Keep the time if it works that day, else the first that does.
+        let kept = moment(hour, on: day)
+        date = isOpen(kept) ? kept : Self.hours.map { moment($0, on: day) }.first(where: isOpen) ?? kept
+    }
+
+    var body: some View {
+        PurrSheet(title: job.scheduledVisit == nil ? "Book a visit" : "Change the visit", mood: .scheduledVisit,
+                  line: "\(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())), \(date.formatted(.dateTime.hour().minute())). Good?",
+                  actionTitle: job.scheduledVisit == nil ? "Book It" : "Save Visit",
+                  canSubmit: problem == nil, isWorking: viewModel.isWorking, action: book) {
+            VStack(alignment: .leading, spacing: 10) {
+                heading("Which day?")
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) {
+                        ForEach(days, id: \.self) { day in
+                            InkPick(title: day.formatted(.dateTime.day()), detail: day.formatted(.dateTime.weekday(.abbreviated)),
+                                    isOn: calendar.isDate(day, inSameDayAs: date)) { pick(day) }
+                                .frame(width: 62)
+                                .disabled(!Self.hours.contains { isOpen(moment($0, on: day)) })
+                                .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+                        }
+                    }
+                    .padding(.trailing, 4)
+                    .padding(.bottom, 5)
+                }
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                heading("What time?")
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 12) {
+                    ForEach(Self.hours, id: \.self) { hour in
+                        let slot = moment(hour, on: date)
+                        InkPick(title: slot.formatted(.dateTime.hour()), isOn: slot == date) { date = slot }
+                            .disabled(!isOpen(slot))
                     }
                 }
+                DatePicker("Another time", selection: $date, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
+                    .font(DS.Typography.brand(.subheadline, weight: .semibold))
+                    .padding(.top, 6)
+                InkHelp(text: problem ?? rule, isProblem: problem != nil)
             }
-            .navigationTitle(job.scheduledVisit == nil ? "Book Visit" : "Rebook Visit")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", systemImage: AppSymbol.close.rawValue) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if viewModel.isWorking {
-                        ProgressView()
-                    } else {
-                        Button("Book", systemImage: AppSymbol.done.rawValue) { book() }
-                            .disabled(problem != nil)
-                    }
+
+            if !tenantConsented, job.priority == .urgent {
+                InkField(label: "Is it an emergency?", help: isEmergency ? nil : "Only for the likes of a flood or no heat.") {
+                    Toggle("Enter without notice", isOn: $isEmergency)
                 }
             }
+
+            InkField(label: "Note for the tenant") {
+                TextField("Note for the tenant", text: $note, prompt: Text("Optional. Please clear under the sink."), axis: .vertical)
+                    .lineLimit(1...4)
+            }
+            if let error = viewModel.errorMessage { InkHelp(text: error, isProblem: true) }
         }
-        .presentationDetents([.medium, .large])
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text)
+            .font(DS.Typography.brand(.headline, weight: .bold))
+            .foregroundStyle(DS.Colors.textPrimary)
+    }
+
+    /// Why this time is fine.
+    private var rule: String {
+        if isEmergency { return "In an emergency, entry needs no notice. Use it only for real emergencies, such as a flood or no heat." }
+        if tenantConsented { return "The tenant has agreed to entry\(job.access.map { " (\($0.window.rawValue.lowercased()))" } ?? "")." }
+        return "The property manager gives the tenant written notice for this time."
     }
 
     private func book() {

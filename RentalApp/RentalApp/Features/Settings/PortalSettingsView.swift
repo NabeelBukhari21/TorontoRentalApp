@@ -16,17 +16,20 @@ struct PortalSettingsView: View {
     let session: AuthSession
     let onDeleteAccount: () -> Void
     let onSignOut: () -> Void
+    /// A tab in the vendor portal; a sheet, with a way out, in the tenant's.
+    let isSheet: Bool
 
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: PreferencesSettingsViewModel
     private let container: AppContainer
 
-    init(session: AuthSession, container: AppContainer,
+    init(session: AuthSession, container: AppContainer, isSheet: Bool = true,
          onDeleteAccount: @escaping () -> Void, onSignOut: @escaping () -> Void) {
         self.session = session
         self.container = container
         self.onDeleteAccount = onDeleteAccount
         self.onSignOut = onSignOut
+        self.isSheet = isSheet
         _viewModel = State(initialValue: PreferencesSettingsViewModel(repository: container.preferences))
     }
 
@@ -38,30 +41,11 @@ struct PortalSettingsView: View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: DS.Spacing.lg) {
-                    // Who's signed in.
-                    HStack(spacing: DS.Spacing.md) {
-                        DSAvatar(name: session.fullName, size: .large)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(session.fullName)
-                                .font(DS.Typography.brand(.title3, weight: .bold))
-                                .foregroundStyle(DS.Colors.textPrimary)
-                            Text(session.email)
-                                .font(DS.Typography.footnote)
-                                .foregroundStyle(DS.Colors.textSecondary)
-                            InkChip(text: session.role.title)
-                        }
-                        Spacer(minLength: 0)
+                    header
+                    PurrPlayStage(mood: .settings, game: isTenant ? .hearts : .tools, purrSize: 170) {
+                        SayBubble { Text("Make it yours, \(session.fullName.split(separator: " ").first.map(String.init) ?? "friend").") }
                     }
-                    .padding(DS.Spacing.lg)
-                    .inkPanel()
-
-                    Text(isTenant
-                         ? "Your name and contact details are on your lease. To change them, message your landlord."
-                         : "Your name and contact details come from the company that sends you jobs. To change them, message them.")
-                        .font(DS.Typography.footnote)
-                        .foregroundStyle(DS.Colors.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 4)
+                    account
 
                     // Alerts, worded for the role.
                     SettingsSectionCard(title: "Notifications") {
@@ -94,9 +78,6 @@ struct PortalSettingsView: View {
                         }
                     }
 
-                    Text("Appearance").dsOverline()
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 4)
                     SettingsAppearancePage(container: container, showsHomeOptions: false)
 
                     HelpAndFeedbackCard(configuration: container.configuration)
@@ -121,12 +102,45 @@ struct PortalSettingsView: View {
                 .padding(.bottom, DS.Spacing.huge)
             }
             .background(DS.Colors.background)
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Settings")
+                .font(DS.Typography.brand(.title, weight: .bold))
+                .foregroundStyle(DS.Colors.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            if isSheet { InkIconButton(symbol: "checkmark", label: "Done", isHot: true) { dismiss() } }
+        }
+    }
+
+    /// Who's signed in, and where their details come from.
+    private var account: some View {
+        InkBannerCard(title: session.role.title) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 14) {
+                    DSAvatar(name: session.fullName, size: .large)
+                        .overlay(Circle().strokeBorder(DS.Ink.line, lineWidth: 2.5))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(session.fullName)
+                            .font(DS.Typography.brand(.title3, weight: .bold))
+                            .foregroundStyle(DS.Colors.textPrimary)
+                        Text(session.email)
+                            .font(DS.Typography.brand(.subheadline))
+                            .foregroundStyle(DS.Colors.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
                 }
+                Text(isTenant
+                     ? "Your name and contact details are on your lease. To change them, message your landlord."
+                     : "The company that sends you jobs keeps your name and contact details. To change them, message them.")
+                    .font(DS.Typography.brand(.footnote))
+                    .foregroundStyle(DS.Colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

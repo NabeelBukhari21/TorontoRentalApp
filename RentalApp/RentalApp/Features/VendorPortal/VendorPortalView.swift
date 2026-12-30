@@ -3,11 +3,13 @@
 //  RentalApp (Purrperty)
 //
 //  Vendor Portal — The app a contractor signs in to: their jobs and their
-//  thread with the organization that sends them work. Nothing else from
-//  the management app is reachable.
+//  thread with the organization that sends them work, on the same paw bar
+//  as the staff app. Nothing else from the management app is reachable.
 //
 
+import Combine
 import SwiftUI
+import UIKit
 
 struct VendorPortalView: View {
 
@@ -15,8 +17,20 @@ struct VendorPortalView: View {
 
     @Environment(SessionViewModel.self) private var sessionModel
     @State private var showDeleteAccount = false
-    @State private var showSettings = false
+    @State private var tab: VendorTab = .jobs
+    /// The open job, pushed over the board.
+    @State private var path: [String] = []
+    @State private var tabBar = TabBarModel()
+    @State private var isKeyboardUp = false
     @Environment(\.container) private var container
+    @Environment(\.feedback) private var feedback
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// As in the staff app: iPad and the largest text keep the system bar.
+    private var usesPawBar: Bool { sizeClass == .compact && !typeSize.isAccessibilitySize }
+    /// A job has its own buttons at the bottom, and typing needs the room.
+    private var showsPawBar: Bool { usesPawBar && !isKeyboardUp && (tab != .jobs || path.isEmpty) }
 
     init(session: AuthSession, container: AppContainer) {
         _viewModel = State(initialValue: VendorPortalViewModel(
@@ -67,11 +81,6 @@ struct VendorPortalView: View {
         }
         .task { await viewModel.load() }
         .sheet(isPresented: $showDeleteAccount) { DeleteAccountView(session: sessionModel) }
-        .sheet(isPresented: $showSettings) {
-            PortalSettingsView(session: viewModel.session, container: .shared,
-                               onDeleteAccount: { showDeleteAccount = true },
-                               onSignOut: { Task { await sessionModel.signOut() } })
-        }
         .liveUpdates(container.sync) {
             LiveList.reloadSubscription(topic: .maintenanceRequests) { await viewModel.load() }
         }
@@ -79,23 +88,64 @@ struct VendorPortalView: View {
 
     // MARK: Tabs
 
+    private enum VendorTab: Int, CaseIterable {
+        case messages, jobs, settings
+    }
+
     private var tabs: some View {
-        TabView {
-            Tab("Jobs", systemImage: AppSymbol.vendor.rawValue) {
+        TabView(selection: $tab) {
+            Tab("Messages", systemImage: AppSymbol.messages.rawValue, value: VendorTab.messages) {
                 NavigationStack {
+                    messages
+                        .safeAreaPadding(.bottom, showsPawBar ? PawBar.height : 0)
+                        .toolbar(usesPawBar ? .hidden : .automatic, for: .tabBar)
+                }
+            }
+            Tab("Jobs", systemImage: AppSymbol.vendor.rawValue, value: VendorTab.jobs) {
+                NavigationStack(path: $path) {
                     VendorJobsView(viewModel: viewModel)
-                        .toolbar { accountMenu }
+                        .reportsScroll(to: usesPawBar ? tabBar : nil)
+                        .toolbar(usesPawBar ? .hidden : .automatic, for: .tabBar)
+                        .navigationDestination(for: String.self) { id in
+                            VendorJobDetailView(jobID: id, viewModel: viewModel)
+                        }
                 }
             }
             .badge(viewModel.newJobs.count)
-
-            Tab("Messages", systemImage: AppSymbol.messages.rawValue) {
-                NavigationStack {
-                    messages
-                }
+            Tab("Settings", systemImage: "gearshape", value: VendorTab.settings) {
+                PortalSettingsView(session: viewModel.session, container: .shared, isSheet: false,
+                                   onDeleteAccount: { showDeleteAccount = true },
+                                   onSignOut: { Task { await sessionModel.signOut() } })
+                    .safeAreaPadding(.bottom, showsPawBar ? PawBar.height : 0)
+                    .toolbar(usesPawBar ? .hidden : .automatic, for: .tabBar)
             }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
+        .overlay { if usesPawBar { PanelCut(trigger: tab) } }
+        .overlay(alignment: .bottom) {
+            if showsPawBar {
+                PawBar(items: [
+                    PawBarItem(title: "Messages", icon: AppSymbol.messages.rawValue),
+                    PawBarItem(title: "Jobs", icon: AppSymbol.vendor.rawValue, badge: viewModel.newJobs.count),
+                    PawBarItem(title: "Settings", icon: "gearshape"),
+                ], selection: tabIndex, model: tabBar)
+                .ignoresSafeArea(.keyboard)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(DS.Motion.smooth, value: showsPawBar)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardUp = false }
+        .onAppear { tabBar.feedback = feedback }
+        .onChange(of: tab) { _, _ in tabBar.reset() }
+    }
+
+    /// Picking the tab you're on goes back to its start, as in the staff app.
+    private var tabIndex: Binding<Int> {
+        Binding(get: { tab.rawValue }, set: { index in
+            let picked = VendorTab(rawValue: index) ?? .jobs
+            if picked == tab, picked == .jobs { path = [] }
+            tab = picked
+        })
     }
 
     @ViewBuilder
@@ -124,10 +174,9 @@ struct VendorPortalView: View {
 
     @ToolbarContentBuilder
     private var accountMenu: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu("Account", systemImage: AppSymbol.person.rawValue) {
-                Button("Settings", systemImage: "gearshape") { showSettings = true }
-                Section(viewModel.account.map { "\($0.contactName) · \($0.company)" } ?? viewModel.session.email) {
+        InkToolbarItem {
+            Menu {
+                Section(viewModel.session.email) {
                     Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                         Task { await sessionModel.signOut() }
                     }
@@ -135,7 +184,10 @@ struct VendorPortalView: View {
                         showDeleteAccount = true
                     }
                 }
+            } label: {
+                InkIcon(symbol: "person.fill", size: 38)
             }
+            .accessibilityLabel("Account")
         }
     }
 }

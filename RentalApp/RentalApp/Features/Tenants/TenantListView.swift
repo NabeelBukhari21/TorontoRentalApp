@@ -27,6 +27,11 @@ struct TenantListView: View {
         ZStack {
             DSAmbientBackground()
 
+            if isBare {
+                PurrBarePage(mood: .tenants, game: .hearts, line: "Nobody lives here yet. Let's find someone!",
+                             detail: "Add your first tenant to track their lease and rent.",
+                             actionTitle: "Add Tenant") { router.present(.newTenant) }
+            } else {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: DS.Spacing.lg) {
 
@@ -69,12 +74,8 @@ struct TenantListView: View {
                             Image(systemName: DS.Icons.sort)
                                 .font(DS.Typography.brandFixed(15, weight: .semibold))
                                 .foregroundStyle(DS.Colors.brand)
-                                .frame(width: 46, height: 46)
-                                .background(DS.Colors.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                                        .strokeBorder(DS.Colors.outline, lineWidth: 1)
-                                )
+                                .frame(width: 48, height: 48)
+                                .inkPanel(radius: 16, lift: .ink)
                         }
                         .accessibilityLabel("Sort tenants")
                     }
@@ -94,14 +95,9 @@ struct TenantListView: View {
                     } else if viewModel.isEmpty {
                         DSEmptyState(
                             icon: DS.Icons.tenants,
-                            // Only blame the search when there is one.
-                            title: isNarrowed ? "No tenants found" : "No tenants yet",
-                            message: isNarrowed
-                                ? "Try a different search or filter."
-                                : "Add your first tenant to track their lease and rent.",
-                            mood: .tenants,
-                            actionTitle: "Add Tenant",
-                            action: { router.present(.newTenant) }
+                            title: "No tenants found",
+                            message: "Try a different search or filter.",
+                            mood: .noResults
                         )
                         .padding(.top, DS.Spacing.xxl)
                     } else {
@@ -123,6 +119,7 @@ struct TenantListView: View {
                 .animation(DS.Motion.smooth, value: viewModel.filteredTenants.map(\.id))
             }
             .purrRefreshable { await viewModel.refresh() }
+            }
         }
         .task { await viewModel.load() }
         .liveUpdates(container.sync) {
@@ -139,17 +136,17 @@ struct TenantListView: View {
         .navigationSubtitle("\(viewModel.activeCount) active leases")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Add tenant", systemImage: AppSymbol.invite.rawValue) {
-                    router.present(.newTenant)
-                }
+            InkToolbarItem {
+                InkIconButton(symbol: "plus", label: "Add tenant", isHot: true, size: 38) { router.present(.newTenant) }
             }
         }
     }
 
-    /// True when a search or filter is hiding tenants.
-    private var isNarrowed: Bool {
-        !viewModel.searchText.trimmingCharacters(in: .whitespaces).isEmpty || viewModel.filter != .all
+    /// No tenants at all, rather than none matching: no zeros to sum up and
+    /// nothing to search or filter.
+    private var isBare: Bool {
+        !viewModel.isLoading && viewModel.error == nil && viewModel.isEmpty
+            && viewModel.searchText.trimmingCharacters(in: .whitespaces).isEmpty && viewModel.filter == .all
     }
 
     private var divider: some View {
